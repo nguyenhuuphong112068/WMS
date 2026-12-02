@@ -10,9 +10,8 @@
     <li><b>Nhóm Mua Hàng</b> và <b>Đơn Vị</b> lấy từ danh mục công ty (chỉ xem).</li>
     <li><b>Phân Loại Của Phòng</b>: bộ nhóm riêng phòng tự khai.</li>
     <li><b>Ngưỡng Tồn Tối Thiểu / Tối Đa</b>, <b>Định Khu</b>, <b>Ghi Chú</b>: phần phòng tự sửa.</li>
-    <li><b>Sử Dụng</b> theo trạng thái của mã ở danh mục công ty: <span class="ug-chip">Đang dùng</span>,
-        <span class="ug-chip is-warn">Chờ duyệt</span> (mã chưa được duyệt ở danh mục công ty) hoặc
-        <span class="ug-chip is-danger">Đã khoá</span> (mã đã khoá ở danh mục công ty). Bộ lọc <b>Sử dụng</b> lọc theo ba trạng thái này.</li>
+    <li><b>Sử Dụng</b> theo trạng thái của mã ở danh mục công ty: <span class="ug-chip">Đang dùng</span> hoặc
+        <span class="ug-chip is-danger">Đã khoá</span>. Bộ lọc <b>Sử dụng</b> lọc theo hai trạng thái này.</li>
 </ul>
 
 <h3>Sửa phần riêng của phòng</h3>

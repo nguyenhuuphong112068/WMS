@@ -103,6 +103,14 @@ return [
                         ." document.querySelector('#zs-layout-btn').click(); await w(2000);"
                         ." const shelf = document.querySelector('.zl-shelf'); if (shelf) { shelf.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0 }));"
                         ." document.dispatchEvent(new PointerEvent('pointerup', { bubbles: true })); } return true; })()"],
+                // Chồng tủ trên mặt bằng (cần kho có tủ xếp chồng): chọn khối Chồng N
+                ['name' => 'dinh-khu-xep-chong', 'clip' => '#zoneStructure', 'maxHeight' => 1100, 'pad' => 0, 'afterJs' => 1500,
+                    'js' => "(async () => { const w = ms => new Promise(r => setTimeout(r, ms));"
+                        ." for (let i = 0; i < 20 && !document.querySelector('#zs-warehouses .zs-tile'); i++) await w(300);"
+                        ." document.querySelector('#zs-warehouses .zs-tile').click(); await w(1500);"
+                        ." document.querySelector('#zs-layout-btn').click(); await w(2000);"
+                        ." const shelf = document.querySelector('.zl-shelf[title^=Chồng]'); if (shelf) { shelf.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0 }));"
+                        ." document.dispatchEvent(new PointerEvent('pointerup', { bubbles: true })); } return true; })()"],
             ],
             'keywords' => 'kho phong ke tu cot tang vi tri cau truc kho biet tru du phong thong so 3d mat bang so do phong cua ra vao chia se bo phan khac kho chung'],
         ['id' => 'doi-tuong', 'file' => 'consumptionObject', 'title' => 'Đối Tượng', 'icon' => 'fas fa-cogs',

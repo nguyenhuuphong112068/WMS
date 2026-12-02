@@ -43,7 +43,12 @@ return [
         ['id' => 'so-nhap', 'file' => 'importBook', 'title' => 'Sổ Nhập Hoá Chất', 'icon' => 'fas fa-book',
             'path' => 'Nhập › Hoá Chất › tab Sổ nhập hoá chất',
             'route' => 'pages.import.chemicalImport.list', 'pane' => 'impPaneBook', 'params' => ['tab' => 'book'], 'perm' => 'import_chemical_view',
-            'keywords' => 'in nhan qr dieu chinh khoa'],
+            // Trang in nhãn phụ (chỉ nhãn) và thanh công cụ trang in nhãn (ảnh dùng chung ở shared/labelPrint)
+            'extraShots' => [
+                ['name' => 'so-nhap-nhan-phu', 'tab' => ['impPaneBook'], 'clip' => '#labelStack .label', 'pad' => 10, 'afterJs' => 6000, 'js' => "(async () => { for (let i = 0; i < 30 && !document.querySelector('#impPaneBook a[href*=\"/subLabel?\"]'); i++) await new Promise(r => setTimeout(r, 400)); location.href = document.querySelector('#impPaneBook a[href*=\"/subLabel?\"]').href; return true; })()"],
+                ['name' => 'so-nhap-in-nhan', 'tab' => ['impPaneBook'], 'clip' => '.toolbar', 'pad' => 0, 'afterJs' => 8000, 'width' => 1100, 'js' => "(async () => { for (let i = 0; i < 30 && !document.querySelector('#impPaneBook a[href*=\"/label?\"]'); i++) await new Promise(r => setTimeout(r, 400)); location.href = document.querySelector('#impPaneBook a[href*=\"/label?\"]').href; return true; })()"],
+            ],
+            'keywords' => 'in nhan phu qr dieu chinh khoa may in zebra mang loai nhap'],
         ['id' => 'bao-cao-nhap', 'file' => 'importReport', 'title' => 'Báo Cáo Nhập Hoá Chất', 'icon' => 'fas fa-chart-bar',
             'path' => 'Nhập › Hoá Chất › tab Báo cáo nhập hoá chất',
             'route' => 'pages.import.chemicalImport.list', 'pane' => 'impPaneReport', 'params' => ['tab' => 'report'], 'perm' => 'import_chemical_view',

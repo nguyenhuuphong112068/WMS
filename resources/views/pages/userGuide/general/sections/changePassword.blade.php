@@ -36,7 +36,7 @@
 @include('pages.userGuide.shared.shot', ['src' => 'img/userGuide/general/change-password.png', 'caption' => 'Khung Đổi Mật Khẩu khi đăng nhập lần đầu', 'width' => 340])
 
 @include('pages.userGuide.shared.fields', ['fields' => [
-    ['Tên tài khoản', true, 'Tự điền sẵn khi hệ thống buộc đổi.'],
+    ['Tên tài khoản', true, 'Khi hệ thống buộc đổi (lần đăng nhập đầu, mật khẩu hết hạn): tự điền đúng tài khoản vừa đăng nhập và <b>khoá lại, không sửa được</b>, trình duyệt cũng không tự điền tài khoản khác đã lưu. Tự đổi chủ động thì gõ tên tài khoản.'],
     ['Mật khẩu hiện tại', true, 'Mật khẩu đang dùng, hoặc mật khẩu tạm quản trị viên vừa cấp.'],
     ['Mật khẩu mới', true, 'Tối thiểu <b>6 ký tự</b>, có đủ <b>chữ hoa, chữ thường, số và ký tự đặc biệt</b> (ví dụ <span class="ug-key">Kho@2026</span>). Không được trùng mật khẩu hiện tại và <b>5 mật khẩu gần nhất</b>.'],
     ['Xác nhận mật khẩu mới', true, 'Gõ lại đúng mật khẩu mới.'],

@@ -135,4 +135,15 @@ return [
         // Độ phân giải đầu in Zebra (ZD421: bản 203 hoặc 300 dpi - xem tem dưới đáy máy).
         'dpi' => 300,
     ],
+
+    /*
+     | NHÃN PHỤ HOÁ CHẤT - cùng cuộn tem với nhãn lô, chỉ có tên hoá chất, mã xuất nhập,
+     | định khu và mã QR.
+     */
+    'sub_label' => [
+        'width_mm' => 60,
+        'height_mm' => 40,
+        'qr_size_mm' => 18,
+        'dpi' => 300,
+    ],
 ];

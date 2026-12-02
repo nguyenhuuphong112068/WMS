@@ -39,8 +39,8 @@
     ['VPP Đề Nghị / Mua Hàng', true, 'Chọn VPP, số lượng, mục đích. Đơn vị theo <a href="#danh-muc-cong-ty">Danh mục VPP công ty</a>.'],
 ]])
 
-<p>VPP không có danh sách đề nghị <b>nội bộ</b> theo chu kỳ: dùng VPP trong phòng thì ghi thẳng ở tab
-    <a href="#su-dung-vpp">Sử Dụng VPP</a>.</p>
+<p>VPP không có danh sách đề nghị <b>nội bộ</b> theo chu kỳ: dùng VPP trong phòng thì ghi thẳng bằng nút
+    <a href="#su-dung-vpp">Sử dụng VPP</a>.</p>
 
 <div class="ug-callout">
     <i class="fas fa-lightbulb"></i>

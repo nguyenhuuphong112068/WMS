@@ -1,5 +1,5 @@
 <h3>Mã xuất nhập (mã lô)</h3>
-<p>Mỗi lần nhập, hệ thống cấp cho mỗi lô một <b>mã xuất nhập</b> riêng, ví dụ <span class="ug-key">M-07-7KPMR9J4WD</span>.
+<p>Mỗi lần nhập, hệ thống cấp cho mỗi lô một <b>mã xuất nhập</b> riêng, ví dụ <span class="ug-key">P-07-7KPMR9J4WD</span>.
     Mọi thao tác sau đó (sử dụng, cấp phát liên phòng ban, cách ly, kiểm kê, cân đối) đều chỉ định đúng mã này. Mã được in thành <b>mã QR</b>
     trên nhãn dán lô; ở các màn hình có ô quét, chỉ cần quét QR là hệ thống nhảy tới đúng lô.</p>
 
@@ -14,8 +14,8 @@
 
 <h3>FEFO / FIFO</h3>
 <p>Khi cấp phát liên phòng ban, hệ thống đề xuất lô theo nguyên tắc <b>hết hạn trước - xuất trước</b> (FEFO). Lô không có hạn dùng thì
-    theo <b>nhập trước - xuất trước</b> (FIFO). Một dòng đề nghị có thể được cấp từ nhiều lô nếu lô đầu không đủ. Ở tab
-    <a href="#su-dung-vpp">Sử Dụng VPP</a> người dùng tự quét / chọn lô cần dùng.</p>
+    theo <b>nhập trước - xuất trước</b> (FIFO). Một dòng đề nghị có thể được cấp từ nhiều lô nếu lô đầu không đủ. Khi bấm
+    <a href="#su-dung-vpp">Sử dụng VPP</a>, người dùng tự quét / chọn lô cần dùng.</p>
 
 <h3>Ký điện tử bằng mật khẩu</h3>
 <p>Các thao tác <span class="ug-chip is-warn">Ký bằng mật khẩu</span> (ký duyệt, từ chối, quyết định loại bỏ, huỷ...) bắt buộc <b>nhập lại mật khẩu đăng nhập</b> ngay trong hộp xác nhận. Đây là chữ ký điện tử theo
@@ -33,8 +33,8 @@
 
 @include('pages.userGuide.shared.locationPicker3d')
 
-<h3>Sửa, duyệt, khoá ở Danh Mục không tải lại trang</h3>
-<p>Ở Danh Mục VPP (tab Công Ty, VPP Của Phòng và các danh sách theo chu kỳ), <b>Sửa</b>, <b>Duyệt</b> và
+<h3>Sửa, khoá ở Danh Mục không tải lại trang</h3>
+<p>Ở Danh Mục VPP (tab Công Ty, VPP Của Phòng và các danh sách theo chu kỳ), <b>Sửa</b> và
     <b>Khoá / Mở khoá</b> (tab VPP Của Phòng chỉ có Sửa) lưu ngay tại chỗ: bảng tự cập nhật dòng vừa đổi, giữ nguyên tab, ô tìm kiếm, bộ lọc, trang
     đang xem và vị trí cuộn. Lỗi nhập hiện ngay dưới ô trong cửa sổ Sửa. <b>Thêm mới</b> vẫn tải lại trang.</p>
 

@@ -16,6 +16,7 @@
         <b>3D</b> dựng từng kệ/tủ, <b>Mặt bằng</b> xem cả kho/phòng. Vị trí khớp từ khoá tô <b>xanh ngọc</b> và <b>nhấp nháy</b>;
         ở chế độ 3D khung tự phóng tới chỗ đó, ở chế độ Mặt bằng trên đầu kệ có hàng khớp hiện thẻ chi tiết (tên, mã, tồn, vị trí)
         luôn quay về phía người xem, nút <b><i class="fas fa-tags"></i> Nhãn vị trí</b> in mã ô (01.1, 02.1…) trên mọi ô của tủ, nút <b><i class="fas fa-walking"></i> Di chuyển vào kho</b> để đi bộ trong kho như game 3D (W A S D đi, Space / E lên, C / Q xuống, Shift chạy, bấm vào khung rồi rê chuột để nhìn quanh, Esc thả chuột; đi xuyên qua tủ, không phóng to; nút 80° / 100° / 120° chọn độ rộng góc nhìn),
+        tủ xếp chồng vẽ đúng độ cao và ghi <span class="ug-key">×N</span> trên sơ đồ thu nhỏ,
         <span class="ug-key">Shift</span> + lăn chuột để phóng to / thu nhỏ, kéo thanh ở mép dưới khung để đổi chiều cao. Bấm thẻ hoặc thùng hàng để xem chi tiết: tồn, số lô, {{ $ugLookup['lot'] }}, hạn gần nhất.
         Phòng ban chưa khai định khu chỉ có kiểu Thẻ.</li>
     <li>Vị trí chia sẻ giữa 2 bộ phận (khai ở Dữ Liệu Gốc › Định Khu): ô phòng khác giao cho phòng đang tra hiện trong kho mang tên

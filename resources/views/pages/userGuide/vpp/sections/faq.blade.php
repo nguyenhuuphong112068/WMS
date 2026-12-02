@@ -9,8 +9,8 @@
         <tbody>
             <tr>
                 <td>Không tìm thấy VPP khi nhập kho hoặc sử dụng</td>
-                <td style="font-weight: 400">Mã ở <a href="#danh-muc-cong-ty">Danh mục VPP công ty</a> chưa được duyệt hoặc
-                    đã khoá (cột Sử Dụng ở <a href="#vat-tu-cua-phong">VPP Của Phòng</a> hiện Chờ duyệt / Đã khoá). Khi sử dụng: lô
+                <td style="font-weight: 400">Mã chưa khai ở <a href="#danh-muc-cong-ty">Danh mục VPP công ty</a> hoặc
+                    đã khoá (cột Sử Dụng ở <a href="#vat-tu-cua-phong">VPP Của Phòng</a> hiện Đã khoá). Khi sử dụng: lô
                     chưa kiểm tra Đạt, đã hết hạn hoặc đã hết tồn.</td>
             </tr>
             <tr>
@@ -42,8 +42,23 @@
             </tr>
             <tr>
                 <td>Không thêm được VPP vào đề nghị VPP</td>
-                <td style="font-weight: 400">VPP chưa có trong danh mục (hoặc danh mục chưa duyệt / đã khoá). Khai và duyệt ở
+                <td style="font-weight: 400">VPP chưa có trong danh mục (hoặc đã khoá). Khai ở
                     <a href="#danh-muc-cong-ty">Danh mục VPP công ty</a>, hoặc báo Hành Chánh lập <a href="#du-tru">phiếu mua hàng</a>.</td>
+            </tr>
+            <tr>
+                <td>"VPP đã có trong phiếu" / "Mỗi mã VPP chỉ được một dòng trong phiếu đề nghị - vui lòng gộp số lượng vào một dòng."</td>
+                <td style="font-weight: 400">Đề nghị VPP đến HC và đề nghị liên phòng ban: mỗi mã VPP chỉ một dòng. Chọn trùng thì ô trở về
+                    lựa chọn cũ - sửa số lượng ở dòng đã có.</td>
+            </tr>
+            <tr>
+                <td>"Đề nghị nháp được chọn không còn ở trạng thái Lưu tạm, vui lòng chọn lại."</td>
+                <td style="font-weight: 400">Trong lúc bạn chọn, phiếu nháp đó đã được gửi hoặc huỷ. Chọn phiếu nháp khác hoặc
+                    <b>Tạo đề nghị mới</b>.</td>
+            </tr>
+            <tr>
+                <td>Không thấy tab "Sử Dụng VPP" / "Theo dõi mua hàng" như trước</td>
+                <td style="font-weight: 400">Hai tab này đã bỏ. Ghi sử dụng bằng nút <a href="#su-dung-vpp">Sử dụng VPP</a> trên tab Sổ sử
+                    dụng VPP; Hoàn thành / Huỷ mặt hàng mua làm trên <a href="#theo-doi-du-tru">chi tiết phiếu mua hàng</a>.</td>
             </tr>
             <tr>
                 <td>Nút Lập phiếu mua hàng bị khoá / "Chỉ phòng Hành Chánh (phòng giữ kho VPP) lập được phiếu mua hàng VPP!"</td>

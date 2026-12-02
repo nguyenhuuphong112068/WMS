@@ -157,6 +157,8 @@
 
         return {
             zpl: '^GFA,' + total + ',' + total + ',' + bytesPerRow + ',' + hex,
+            hex: hex,
+            bytesPerRow: bytesPerRow,
             widthDots: bytesPerRow * 8,
             heightDots: h
         };
@@ -168,7 +170,8 @@
     }
 
     /**
-     * Render 1 phần tử HTML nhãn -> chuỗi ZPL hoàn chỉnh (^XA...^XZ).
+     * Render 1 phần tử HTML nhãn -> ảnh 1-bit kèm kích thước cuộn tem (chấm), dùng chung
+     * cho in qua Browser Print (elementToZpl) và in qua mạng (printNetwork).
      * opts: {
      *   widthMm, heightMm,            kích thước KHUNG nhãn (nội dung)
      *   mediaWidthMm, mediaHeightMm,  kích thước CUỘN nhãn thực (mặc định = khung);
@@ -176,10 +179,9 @@
      *   dpi=203, copies=1, threshold=180
      * }
      */
-    function elementToZpl(element, opts) {
+    function elementToGraphic(element, opts) {
         opts = opts || {};
         var dpi = opts.dpi || 203;
-        var copies = Math.max(1, parseInt(opts.copies, 10) || 1);
         var scale = dpi / 96;                       // 1 CSS px = 1/96 inch
         var mediaWMm = opts.mediaWidthMm || opts.widthMm;
         var mediaHMm = opts.mediaHeightMm || opts.heightMm;
@@ -215,22 +217,74 @@
             // Canh khung nhãn vào giữa cuộn tem: nếu tem to hơn ảnh thì chừa lề đều.
             var mediaWDots = mediaWMm ? Math.max(g.widthDots, mmToDots(mediaWMm, dpi)) : g.widthDots;
             var mediaHDots = mediaHMm ? Math.max(g.heightDots, mmToDots(mediaHMm, dpi)) : g.heightDots;
-            var offsetX = Math.max(0, Math.round((mediaWDots - g.widthDots) / 2));
-            var offsetY = Math.max(0, Math.round((mediaHDots - g.heightDots) / 2));
+            g.mediaWDots = mediaWDots;
+            g.mediaHDots = mediaHDots;
+
+            return g;
+        }).catch(function (e) {
+            if (host.parentNode) document.body.removeChild(host);
+            throw e;
+        });
+    }
+
+    /** Render 1 phần tử HTML nhãn -> chuỗi ZPL hoàn chỉnh (^XA...^XZ), opts như elementToGraphic. */
+    function elementToZpl(element, opts) {
+        var copies = Math.max(1, parseInt((opts || {}).copies, 10) || 1);
+
+        return elementToGraphic(element, opts).then(function (g) {
+            var offsetX = Math.max(0, Math.round((g.mediaWDots - g.widthDots) / 2));
+            var offsetY = Math.max(0, Math.round((g.mediaHDots - g.heightDots) / 2));
 
             return [
                 '^XA',
                 '^CI28',
-                '^PW' + mediaWDots,
-                '^LL' + mediaHDots,
+                '^PW' + g.mediaWDots,
+                '^LL' + g.mediaHDots,
                 '^LH0,0',
                 '^FO' + offsetX + ',' + offsetY + g.zpl + '^FS',
                 '^PQ' + copies + ',0,0,Y',
                 '^XZ'
             ].join('\n');
-        }).catch(function (e) {
-            if (host.parentNode) document.body.removeChild(host);
-            throw e;
+        });
+    }
+
+    /** Đọc JSON { ok, message } của LabelPrinterController, lỗi thì reject kèm câu báo. */
+    function networkResult(response) {
+        return response.json().catch(function () { return {}; }).then(function (res) {
+            if (response.ok && res.ok) return true;
+            if (response.status === 419 || response.redirected) {
+                throw new Error('Phiên làm việc đã hết hạn, vui lòng đăng nhập lại');
+            }
+            throw new Error(String(res.message || 'Server báo lỗi ' + response.status).replace(/\.$/, ''));
+        });
+    }
+
+    /** Hỏi server: máy in mạng có sẵn sàng không. */
+    function networkStatus(device) {
+        return fetch(device.statusUrl, {
+            credentials: 'same-origin',
+            headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
+        }).then(networkResult);
+    }
+
+    /** Render nhãn rồi gửi ảnh lên server, server in ra máy in mạng. opts như printElement + token. */
+    function printNetwork(opts) {
+        return elementToGraphic(opts.element, opts).then(function (g) {
+            var body = new FormData();
+            body.append('_token', opts.token);
+            body.append('copies', opts.copies);
+            body.append('bytes_per_row', g.bytesPerRow);
+            body.append('height', g.heightDots);
+            body.append('media_width', g.mediaWDots);
+            body.append('media_height', g.mediaHDots);
+            body.append('hex', g.hex);
+
+            return fetch(opts.device.printUrl, {
+                method: 'POST',
+                body: body,
+                credentials: 'same-origin',
+                headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
+            }).then(networkResult);
         });
     }
 
@@ -242,6 +296,8 @@
         opts = opts || {};
         if (!opts.element) return Promise.reject(new Error('Chưa có phần tử nhãn để in.'));
         if (!opts.device) return Promise.reject(new Error('Chưa chọn máy in.'));
+
+        if (opts.device.network) return printNetwork(opts);
 
         return elementToZpl(opts.element, opts).then(function (zpl) {
             return sendRaw(opts.device, zpl);
@@ -255,6 +311,7 @@
         resolvePrinter: resolvePrinter,
         sendRaw: sendRaw,
         readStatus: readStatus,
+        networkStatus: networkStatus,
         elementToZpl: elementToZpl,
         printElement: printElement,
         deviceLabel: function (d) {

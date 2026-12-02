@@ -6,6 +6,8 @@
 |  1. "In ra máy Zebra"  (mặc định) - render phần tử nhãn thành ảnh 1-bit bằng
 |     html2canvas rồi gửi thẳng lệnh ^GFA tới máy in qua Zebra Browser Print. Không
 |     mở hộp thoại in, không header/footer, khổ luôn đúng, tiếng Việt có dấu.
+|     Ô Máy in gồm máy in MẠNG (config/label_printers.php, server gửi lệnh tới IP máy in -
+|     tablet cũng in được) và máy in cắm USB qua Browser Print. Thiết bị nhớ máy đã chọn.
 |
 |  2. "In bằng trình duyệt" - cách cũ: window.print(). Dùng khi máy trạm chưa cài
 |     Zebra Browser Print. Nhân bản nhãn ngay trên trang (#labelStack) để xem trước
@@ -26,12 +28,27 @@
 |   $printerNote (tuỳ chọn) câu nhắc thêm về máy in
 --}}
 
-@php($lblDpi = $dpi ?? 203)
-@php($lblMediaW = $mediaW ?? $lblWidth)
-@php($lblMediaH = $mediaH ?? $lblHeight)
+@php
+    $lblDpi = $dpi ?? 203;
+    $lblMediaW = $mediaW ?? $lblWidth;
+    $lblMediaH = $mediaH ?? $lblHeight;
+
+    // Máy in mạng của phòng ban đang chọn - không đưa IP máy in ra trình duyệt
+    $lblNetPrinters = [];
+    foreach (\App\Support\LabelPrinter::forDepartment((int) (session('user')['selected_department_id'] ?? 0)) as $lblKey => $lblPrinter) {
+        $lblNetPrinters[] = [
+            'uid' => 'net:' . $lblKey,
+            'name' => $lblPrinter['name'] . ' · Mạng',
+            'network' => true,
+            'dpi' => (int) $lblPrinter['dpi'],
+            'statusUrl' => route('labelPrinter.status', $lblKey, false),
+            'printUrl' => route('labelPrinter.print', $lblKey, false),
+        ];
+    }
+@endphp
 
 <script src="{{ asset('js/html2canvas.min.js') }}"></script>
-<script src="{{ asset('js/zebra-print.js') }}"></script>
+<script src="{{ asset('js/zebra-print.js') }}?v={{ filemtime(public_path('js/zebra-print.js')) }}"></script>
 
 <style>
     .toolbar {
@@ -263,7 +280,7 @@
 
     <div class="printer">
         <label for="zebraPrinter">Máy in</label>
-        <select id="zebraPrinter" title="Máy in Zebra qua Browser Print">
+        <select id="zebraPrinter" title="Máy in mạng hoặc máy in Zebra cắm USB (Browser Print)">
             <option value="">— đang dò —</option>
         </select>
         <button type="button" class="rescan" id="btnRescan" title="Dò lại máy in">&#8635;</button>
@@ -313,6 +330,7 @@
         // Bản gốc của nhãn (1 cái), giữ lại để nhân ra khi in trình duyệt và để rasterize khi in Zebra
         var master = stack.firstElementChild.cloneNode(true);
 
+        var NETWORK_PRINTERS = @json($lblNetPrinters);
         var zebraDevices = [];
         var alreadyLogged = false;   // tránh ghi nhật ký 2 lần khi bấm nút rồi beforeprint lại chạy
 
@@ -391,6 +409,11 @@
             var saved = null;
             try { saved = localStorage.getItem(PRINTER_KEY); } catch (e) {}
 
+            // Máy đã nhớ đang không thấy: bắt chọn lại, không tự chuyển sang máy in ở chỗ khác
+            if (saved && !zebraDevices.some(function (d) { return d.uid === saved; })) {
+                selPrinter.innerHTML = '<option value="">— chọn máy in —</option>';
+            }
+
             zebraDevices.forEach(function (d, i) {
                 var opt = document.createElement('option');
                 opt.value = String(i);
@@ -399,7 +422,7 @@
                 selPrinter.appendChild(opt);
             });
 
-            btnPrint.disabled = false;
+            btnPrint.disabled = !selectedDevice();
         }
 
         function selectedDevice() {
@@ -410,23 +433,42 @@
         selPrinter.addEventListener('change', function () {
             var d = selectedDevice();
             try { if (d) localStorage.setItem(PRINTER_KEY, d.uid); } catch (e) {}
+            btnPrint.disabled = !d;
+            showPrinterState();
         });
+
+        // Máy in mạng: hỏi server trạng thái thật (hết tem, mở nắp, mất mạng...)
+        function showPrinterState() {
+            var d = selectedDevice();
+
+            if (!d) return setPrinterState('wait', 'chưa chọn máy in');
+            if (!d.network) return setPrinterState('ok', 'USB');
+
+            setPrinterState('wait', 'đang kiểm tra…');
+            ZebraPrint.networkStatus(d).then(function () {
+                if (selectedDevice() === d) setPrinterState('ok', 'sẵn sàng');
+            }).catch(function (e) {
+                if (selectedDevice() === d) setPrinterState('bad', e.message);
+            });
+        }
 
         function scanPrinters() {
             setPrinterState('wait', 'đang dò…');
             btnPrint.disabled = true;
             selPrinter.innerHTML = '<option value="">— đang dò —</option>';
 
-            var saved = null;
-            try { saved = localStorage.getItem(PRINTER_KEY); } catch (e) {}
+            // Máy cắm USB đứng trước: máy trạm đang in USB không tự đổi sang máy in mạng.
+            // Không chờ Browser Print quá 3 giây (tablet không có dịch vụ này).
+            Promise.race([
+                ZebraPrint.listDevices(),
+                new Promise(function (resolve) { setTimeout(function () { resolve([]); }, 3000); })
+            ])
+                .catch(function () { return []; })
+                .then(function (usb) {
+                    fillPrinters(usb.concat(NETWORK_PRINTERS));
 
-            ZebraPrint.resolvePrinter(saved)
-                .then(function (res) {
-                    fillPrinters(res.devices);
-                    setPrinterState('ok', res.devices.length + ' máy in');
-                })
-                .catch(function (e) {
-                    fillPrinters([]);
+                    if (zebraDevices.length) return showPrinterState();
+
                     setPrinterState('bad', 'không kết nối Browser Print');
                     say('Không thấy Zebra Browser Print trên máy này. Dùng nút "In bằng trình duyệt".', false);
                 });
@@ -446,9 +488,21 @@
             var n = copies();
             btnPrint.disabled = true;
             btnBrowserPrint.disabled = true;
-            say('Đang ghi nhật ký in nhãn…', true);
+            say(device.network ? 'Đang kiểm tra máy in…' : 'Đang ghi nhật ký in nhãn…', true);
 
-            logPrint(n, false).then(function (ok) {
+            // Máy in mạng đang lỗi thì dừng trước khi ghi nhật ký
+            (device.network ? ZebraPrint.networkStatus(device) : Promise.resolve()).then(function () {
+                return logPrint(n, false);
+            }, function (e) {
+                setPrinterState('bad', e.message);
+                say('Chưa in: ' + e.message + '.', false);
+                btnPrint.disabled = false;
+                btnBrowserPrint.disabled = false;
+
+                return null;
+            }).then(function (ok) {
+                if (ok === null) return;
+
                 if (!ok) {
                     btnPrint.disabled = false;
                     btnBrowserPrint.disabled = false;
@@ -465,9 +519,11 @@
                     heightMm: LBL_H,
                     mediaWidthMm: MEDIA_W,
                     mediaHeightMm: MEDIA_H,
-                    dpi: DPI,
-                    copies: n
+                    dpi: device.dpi || DPI,
+                    copies: n,
+                    token: TOKEN
                 }).then(function () {
+                    if (device.network) setPrinterState('ok', 'sẵn sàng');
                     say('Đã gửi ' + n + ' nhãn tới "' + ZebraPrint.deviceLabel(device) + '" và ghi Audit Trail.', true);
                 }).catch(function (e) {
                     say('Đã ghi nhật ký nhưng gửi máy in lỗi: ' + e.message + '. Thử "In bằng trình duyệt".', false);

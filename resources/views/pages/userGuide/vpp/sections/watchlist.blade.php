@@ -13,7 +13,7 @@
 <h3>Lập phiếu mua hàng từ danh sách</h3>
 <ol class="ug-steps">
     <li>Tick chọn các VPP cần mua (một VPP thuộc nhiều nguồn chỉ hiện một dòng).</li>
-    <li>Khai số lượng và tháng cần dùng cho từng dòng.</li>
+    <li>Bấm <b>Lập phiếu mua hàng</b>, khai số lượng, đơn vị, tháng cần dùng và mục đích cho từng dòng.</li>
     <li>Lưu. Hệ thống tạo phiếu mua hàng <b>Nháp</b> và mở thẳng trang chi tiết để bổ sung rồi <a href="#du-tru">trình ký</a>.</li>
 </ol>
 
@@ -21,8 +21,8 @@
     <i class="fas fa-info-circle"></i>
     <div>
         <ul class="mb-0 pl-3">
-            <li>Phòng <b>Hành Chánh</b> (giữ kho VPP) thấy mọi VPP cần mua hàng để lập phiếu mua. Phòng khác chỉ thấy VPP
-                ngoài danh mục; VPP trong danh mục xin từ kho ở <a href="#de-nghi-vpp">Danh sách VPP cần đề nghị Hành Chính</a> bên Sử Dụng.</li>
+            <li>Phòng <b>Hành Chánh</b> (giữ kho VPP) thấy mọi VPP cần mua hàng để lập phiếu mua. Phòng khác không có
+                tab này; cần VPP thì xin từ kho Hành Chánh ở <a href="#de-nghi-vpp">Danh sách VPP cần đề nghị Hành Chính</a> bên Sử Dụng.</li>
             <li>Bấm <b>Bỏ ghi nhớ</b> để gỡ một VPP. Nếu tồn vẫn dưới ngưỡng thì VPP sẽ tự hiện lại.</li>
         </ul>
     </div>

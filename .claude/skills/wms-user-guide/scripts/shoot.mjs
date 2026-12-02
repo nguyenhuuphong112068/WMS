@@ -105,7 +105,8 @@ for (const shot of plan) {
 
     // Không chụp ngoài khung nhìn được (xem ghi chú captureBeyondViewport) nên cuộn vùng cần chụp lên đầu
     await evaluate(`(() => { const e = [...document.querySelectorAll(${JSON.stringify(shot.clip || 'body')})].find(x => x.getClientRects().length);
-        if (e && e.getBoundingClientRect().bottom > innerHeight) e.scrollIntoView({ block: 'start' }); })()`);
+        if (!e) return; const r = e.getBoundingClientRect();
+        if (Math.min(r.bottom, r.top + ${shot.maxHeight || 1400}) > innerHeight) e.scrollIntoView({ block: 'start' }); })()`);
     await sleep(400);
     const rect = await evaluate(`(() => {
         const els = [...document.querySelectorAll(${JSON.stringify(shot.clip || 'body')})].filter(e => e.getClientRects().length);

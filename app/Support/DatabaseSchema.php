@@ -68,6 +68,7 @@ class DatabaseSchema
         'user'       => ['user_management'],
         'department' => ['deparments'],
         'parent'     => ['@self'],
+        'below'      => ['@self'],
     ];
 
     /**

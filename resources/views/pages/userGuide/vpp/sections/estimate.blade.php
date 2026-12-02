@@ -1,7 +1,7 @@
 @include('pages.userGuide.shared.flowMapLink', ['lane' => 'du-tru', 'no' => 1, 'label' => 'Mua hàng'])
 
 <p><b>Chỉ phòng Hành Chánh</b> (phòng giữ kho VPP, cũng là bộ phận mua VPP) lập <b>phiếu mua hàng</b> để mua VPP cho một hoặc nhiều
-    tháng. Các phòng khác không mua hàng VPP mà lấy VPP từ kho Hành Chánh qua <a href="#de-nghi-vpp">Đề nghị VPP đến Hành Chánh</a>.
+    tháng. Các phòng khác không lập phiếu mua VPP mà lấy VPP từ kho Hành Chánh qua <a href="#de-nghi-vpp">Đề nghị VPP đến Hành Chánh</a>.
     Phiếu phải được ký đủ 2 bước rồi kho VPP Hành Chánh tự tiếp nhận.</p>
 <div class="ug-callout">
     <i class="fas fa-lock"></i>
@@ -17,8 +17,8 @@
     <li>Mở chi tiết phiếu, thêm VPP: chọn từ danh mục của phòng (hiện sẵn đơn vị, tồn hiện tại, tồn tối thiểu / tối đa) hoặc gõ tên
         VPP <b>chưa có trong danh mục</b> kèm thông tin kỹ thuật. VPP không có Quy Cách / P/N và không có thời gian đặt hàng
         nên không có cảnh báo "Không kịp đặt hàng".</li>
-    <li>Nhập <b>Số Lượng Mua Hàng</b> cho từng tháng cần dùng (thêm hoặc bỏ cột tháng được), <b>Ngày Mong Muốn Giao</b>, mục đích
-        sử dụng. Đính kèm báo giá, ảnh, catalogue cho từng VPP nếu có.</li>
+    <li>Nhập <b>Số Lượng Mua Hàng</b> cho từng tháng cần dùng (thêm hoặc bỏ cột tháng được), thông tin kỹ thuật, mục
+        đích sử dụng. VPP không khai ngày mong muốn giao. Đính kèm báo giá, ảnh, catalogue cho từng VPP nếu có.</li>
     <li>Bấm <b>Trình ký</b>, chọn đích danh người <b>Ban Giám Đốc</b> ký bước 2, nhập lại mật khẩu.</li>
 </ol>
 

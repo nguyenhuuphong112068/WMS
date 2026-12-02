@@ -1,6 +1,6 @@
-<p>Nhật ký mọi lần VPP rời kho của phòng: <b>Sử dụng</b> (ghi ở tab <a href="#su-dung-vpp">Sử Dụng VPP</a>, và các phiếu cấp
-    phát theo đề nghị cũ), <b>Loại bỏ</b> (từ quy trình cách ly) và cấp phát liên phòng ban. Mỗi dòng ghi mã xuất nhập, mã phiếu
-    đề nghị (nếu có), VPP, số lượng, loại, thời gian, mục đích và <b>Người Sử Dụng</b>.</p>
+<p>Nhật ký mọi lần VPP rời kho của phòng: <b>Sử dụng</b> (ghi bằng nút <a href="#su-dung-vpp">Sử dụng VPP</a> ngay trên tab này, và
+    các phiếu cấp phát theo đề nghị cũ), <b>Loại bỏ</b> (từ quy trình cách ly) và cấp phát liên phòng ban. Mỗi dòng ghi mã xuất nhập, VPP,
+    mã phiếu đề nghị (nếu có), số lượng, loại, thời gian, mục đích và <b>Người Sử Dụng</b>. Đây là tab mở sẵn khi vào màn hình.</p>
 @include('pages.userGuide.shared.shot', ['src' => 'img/userGuide/vpp/so-cap-phat.png', 'caption' => 'Màn hình Đề Nghị - Sử Dụng › VPP › tab Sổ sử dụng VPP'])
 
 <p>Lọc theo khoảng <b>Ngày sử dụng</b> và tìm theo mã xuất nhập, mã phiếu đề nghị, tên VPP, người sử dụng, mục đích.</p>

@@ -69,7 +69,7 @@
                         <a class="m-doc m-node" data-n="3" href="#du-tru"><span class="k">Chi tiết phiếu</span><span class="s">Chờ BGĐ ký</span></a>
                         <div class="m-act"><span>ký bước 2</span></div>
                         <a class="m-doc m-node" data-n="4" href="#theo-doi-du-tru"><span class="k">Chi tiết phiếu</span><span class="s">Đã phê duyệt · Chờ tiếp nhận</span></a>
-                        <div class="m-act"><span>kho VPP HC tiếp nhận · hẹn ngày</span></div>
+                        <div class="m-act"><span>kho VPP HC tiếp nhận · mua về</span></div>
                         <a class="m-doc m-node" data-n="5" href="#theo-doi-du-tru"><span class="k">tab Đơn mua hàng đã được phê duyệt</span><span class="s">Đang giải quyết</span></a>
                     </div></td>
                     <td class="m-cell NH"><div class="m-flow">
@@ -78,7 +78,7 @@
                         <div class="m-act"><span>kiểm tra Đạt</span></div>
                         <a class="m-doc m-node" data-n="7" href="#nhap-vat-tu"><span class="k">tab Sổ nhập VPP</span><span class="s">Lô vào tồn</span></a>
                         <div class="m-act"><span>kho VPP HC xác nhận ở Mua Hàng</span></div>
-                        <a class="m-doc m-node done" data-n="8" href="#theo-doi-du-tru"><span class="k">tab Theo dõi mua hàng</span><span class="s">Hoàn thành</span></a>
+                        <a class="m-doc m-node done" data-n="8" href="#theo-doi-du-tru"><span class="k">Chi tiết phiếu · từng mục</span><span class="s">Hoàn thành</span></a>
                     </div></td>
                     <td class="m-cell KQ"><div class="m-flow">
                         <div class="m-eff m-node up" data-from="7">▲ Kho VPP Hành Chánh tăng</div>
@@ -230,17 +230,17 @@
         <tbody>
             <tr>
                 <td><span class="ugfm-no k1">1</span> Mua hàng</td>
-                <td><b>Chỉ phòng Hành Chánh</b> (kho VPP) lập; phòng khác không mua hàng VPP mà đi đường 2. VPP cần mua của kho Hành Chánh
+                <td><b>Chỉ phòng Hành Chánh</b> (kho VPP) lập; phòng khác không lập phiếu mua mà đi đường 2. VPP cần mua của kho Hành Chánh
                     được gom vào <a href="#can-du-tru">Danh sách VPP cần mua hàng</a> từ 2 nguồn (dưới ngưỡng, nút Đề nghị mua hàng VPP), hoặc lập sẵn bằng <a href="#danh-sach-chu-ky">DS mua hàng theo chu kỳ</a>.
                     Phiếu <a href="#du-tru">ký 2 bước</a> (Quản Lý Bộ Phận Hành Chánh, Ban Giám Đốc) rồi chính kho VPP Hành Chánh
-                    <a href="#theo-doi-du-tru">tiếp nhận</a>, hẹn ngày đáp ứng. Hàng về được <a href="#nhap-vat-tu">nhập kho</a>,
+                    <a href="#theo-doi-du-tru">tiếp nhận</a> và mua về. Hàng về được <a href="#nhap-vat-tu">nhập kho</a>,
                     <a href="#cho-kiem-tra">kiểm tra Đạt</a> thì mới vào tồn; kho VPP Hành Chánh bấm <b>Hoàn thành</b> mục mua hàng.</td>
                 <td>Kho VPP Hành Chánh tăng khi lô kiểm tra Đạt.</td>
             </tr>
             <tr>
                 <td><span class="ugfm-no k2">2</span> Đề nghị VPP đến HC</td>
                 <td>Phòng cần VPP xin thẳng kho VPP của Hành Chánh (<a href="#de-nghi-vpp">Đề nghị cấp phát VPP đến HC</a>), lập từ
-                    <b>Danh sách VPP cần đề nghị Hành Chính</b> hoặc bấm Tạo đề nghị. Phiếu ký 2 bước (Quản Lý Bộ Phận phòng đề nghị →
+                    <b>Danh sách VPP cần đề nghị Hành Chính</b> (phiếu mới hoặc thêm vào đề nghị nháp) hoặc bấm Tạo đề nghị. Phiếu ký 2 bước (Quản Lý Bộ Phận phòng đề nghị →
                     Quản Lý Bộ Phận Hành Chánh) mới tới Hành Chánh. Hành Chánh xuất chuyển kho (cấp đủ hoặc một phần); phòng đề nghị
                     nhận từng mục bằng <b>xác nhận kiểm tra</b>: Đạt thì hệ thống tự tạo lô nhập chuyển kho, Không đạt là <b>từ chối nhận</b>.</td>
                 <td>Kho HC giảm lúc xuất; phòng đề nghị tăng khi Đạt; từ chối nhận thì hoàn lại kho HC.</td>
@@ -253,7 +253,7 @@
             </tr>
             <tr>
                 <td><span class="ugfm-no k3">3</span> Sử dụng - ghi sổ</td>
-                <td>Dùng VPP trong kho của chính phòng: bấm <a href="#su-dung-vpp">Sử dụng VPP</a>, chọn lô, nhập số lượng
+                <td>Dùng VPP trong kho của chính phòng: bấm <a href="#su-dung-vpp">Sử dụng VPP</a> trên tab Sổ, chọn lô, nhập số lượng
                     rồi Lưu là ghi thẳng vào <a href="#so-cap-phat">Sổ sử dụng VPP</a>. Không đề nghị, không ký, không cấp phát.</td>
                 <td>Giảm ngay khi Lưu.</td>
             </tr>

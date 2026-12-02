@@ -9,8 +9,8 @@
 <ol class="ug-steps">
     <li>Ở tab <b>Nhập VPP</b>, bấm <span class="btn btn-sm btn-primary ug-ui"><i class="fas fa-plus mr-1"></i> Nhập VPP</span>.</li>
     <li>Bấm vào ô <b>VPP</b> để mở danh sách VPP <b>phòng đang dùng</b>. Có thể lọc theo nhà sản xuất, nhóm mua hàng /
-        phân loại của phòng, tình trạng tồn. Mọi mã đã duyệt ở <a href="#danh-muc-cong-ty">Danh mục VPP công ty</a> đều có sẵn ở
-        phòng; mã chưa thấy là mã chưa duyệt hoặc đã khoá.</li>
+        phân loại của phòng, tình trạng tồn. Mọi mã ở <a href="#danh-muc-cong-ty">Danh mục VPP công ty</a> đều có sẵn ở
+        phòng; mã không thấy là mã chưa khai hoặc đã khoá.</li>
     <li>Nhập <b>Số lượng / lô</b> theo đơn vị của danh mục công ty. Nhập nhiều lô cùng thông tin thì tăng <b>Số lần nhập</b> (tối đa 50),
         mỗi lô một mã.</li>
     <li>Điền thông tin chứng từ nếu có, chọn <b>Định Khu Tạm</b> trong khu Biệt Trữ, đính kèm hồ sơ rồi bấm <b>Lưu</b>.</li>
@@ -19,7 +19,7 @@
 @include('pages.userGuide.shared.shot', ['src' => 'img/userGuide/vpp/nhap-vat-tu-form.png', 'caption' => 'Hộp thoại thêm mới - Nhập VPP & Sổ Nhập'])
 
 @include('pages.userGuide.shared.fields', ['fields' => [
-    ['VPP', true, 'Chỉ VPP đã duyệt, chưa khoá ở danh mục công ty.'],
+    ['VPP', true, 'Chỉ VPP đang dùng (chưa khoá) ở danh mục công ty.'],
     ['Số lượng / lô', true, 'Lớn hơn 0.'],
     ['Số lần nhập', false, '1 - 50. Tạo nhiều lô giống hệt nhau trong một lần lưu.'],
     ['Hạn sử dụng', false, 'Để trống nếu VPP không có hạn. Lô hết hạn sẽ không sử dụng / cấp phát được.'],
@@ -33,7 +33,7 @@
 <div class="ug-callout">
     <i class="fas fa-info-circle"></i>
     <div><b>Ngày nhập</b> là ngày bấm Lưu, hệ thống tự ghi và không sửa được. Mã xuất nhập có dạng
-        <span class="ug-key">M-07-7KPMR9J4WD</span> (M + mã phòng + chuỗi ngẫu nhiên).</div>
+        <span class="ug-key">P-07-7KPMR9J4WD</span> (P + mã phòng + chuỗi ngẫu nhiên).</div>
 </div>
 
 <h3>Các nút trên sổ nhập</h3>
@@ -42,8 +42,14 @@
         Không đổi gì thì hệ thống không ghi nhận. Lô chưa kiểm tra vẫn chỉ được đặt trong khu Biệt Trữ. Ngày nhập không sửa
         được. Số nhỏ ở góc nút là số lần đã điều chỉnh, bấm vào để mở bảng <b>Lịch Sử Điều Chỉnh</b>: mỗi lần thay đổi là một dòng gồm người - thời điểm thay đổi, cột <b>Lý Do Điều Chỉnh</b> và các cột giống bảng danh sách; ô đã đổi so với lần trước được tô vàng, cột chữ nhạt là giá trị hiện tại của mục không lưu trong lịch sử.</li>
     <li><span class="btn btn-sm btn-outline-secondary ug-ui"><i class="fas fa-qrcode"></i></span> <b>In nhãn</b>: in nhãn dán lô
-        có mã QR (tên VPP, vị trí, người nhập, ngày nhập, hạn dùng, mục đích sử dụng), chọn số nhãn cần in (tối đa 100). Mỗi lần in được ghi vào Audit Trail.</li>
+        có mã QR (tên VPP, vị trí, người nhập, ngày nhập, hạn dùng, mục đích sử dụng), chọn số nhãn cần in (tối đa 100), xem
+        <a href="#in-nhan">Trang in nhãn</a>. Mỗi lần in được ghi vào Audit Trail.</li>
 </ul>
-<p class="mb-0">Cột <b>Tình Trạng</b>: <span class="badge badge-warning">Chờ kiểm tra</span>
+@include('pages.userGuide.shared.importKind', ['ugTransfer' => '#lien-phong-ban'])
+
+<p>Cột <b>Tình Trạng</b>: <span class="badge badge-warning">Chờ kiểm tra</span>
     <span class="badge badge-success">Kiểm tra Đạt</span> <span class="badge badge-danger">Không đạt</span>.
     Biểu tượng cảnh báo bên cạnh VPP nghĩa là tồn đang dưới ngưỡng tối thiểu.</p>
+
+<h3 id="in-nhan">Trang in nhãn: chọn máy in</h3>
+@include('pages.userGuide.shared.labelPrint')

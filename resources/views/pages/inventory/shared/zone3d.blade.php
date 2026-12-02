@@ -521,6 +521,23 @@
         pointer-events: none;
     }
 
+    /* số tủ xếp chồng tại một chỗ */
+    .mz-plan-many {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        margin: 5px 0 0 -9px;
+        padding: 0 4px;
+        border-radius: 999px;
+        background: var(--primary-dark);
+        color: #fff;
+        font-size: 9px;
+        font-style: normal;
+        font-weight: 700;
+        line-height: 14px;
+        pointer-events: none;
+    }
+
     .mz-plan-note {
         font-size: 0.72rem;
         color: #64748b;
@@ -1002,6 +1019,8 @@
                             width: Number(shelf.layout_width) || defaultSize(shelf).width,
                             depth: Number(shelf.layout_depth) || defaultSize(shelf).depth,
                             height: Number(shelf.layout_height) || 0,
+                            // Tủ xếp chồng: độ cao đáy so với sàn (App\Support\ShelfStack)
+                            base: Number(shelf.layout_base) || 0,
                             rotation: Number(shelf.layout_rotation) || 0
                         });
                     });
@@ -1110,7 +1129,7 @@
                         return {
                             ghost: true,
                             label: (item.shelf.code || item.shelf.name || '') + ' · ' + item.shelf.ghost,
-                            x: item.x, y: item.y, width: item.width, depth: item.depth, height: item.height, rotation: item.rotation,
+                            x: item.x, y: item.y, width: item.width, depth: item.depth, height: item.height, base: item.base, rotation: item.rotation,
                             model: shelfModel(ctx, item.shelf, f, true)
                         };
                     }
@@ -1121,7 +1140,7 @@
                         label: (clashes ? '⚠ ' : '') + (item.shelf.code || item.shelf.name || '') + (f.active && hits ? ' · ' + hits + ' khớp' : '') +
                             (clashes ? ' · ' + clashes + ' tương kỵ' : ''),
                         clash: clashes > 0,
-                        x: item.x, y: item.y, width: item.width, depth: item.depth, height: item.height, rotation: item.rotation,
+                        x: item.x, y: item.y, width: item.width, depth: item.depth, height: item.height, base: item.base, rotation: item.rotation,
                         selected: f.active && hits > 0,
                         // Đang tìm (gõ / quét mã): thẻ chi tiết hàng khớp thay cho nhãn mã kệ
                         card: seeking && hits ? hitCard(ctx, item.shelf, f) : null,
@@ -1166,26 +1185,44 @@
                 html += '<span class="mz-plan-door" style="' + pos + '" title="Cửa ra vào"></span>';
             }
 
+            // Tủ xếp chồng (cùng tâm) gộp thành một khối trên sơ đồ: trạng thái cộng dồn, nhãn ×N
+            var stacks = {};
             room.items.forEach(function(item) {
+                var key = item.x.toFixed(2) + '|' + item.y.toFixed(2);
+                (stacks[key] = stacks[key] || []).push(item);
+            });
+
+            values(stacks).forEach(function(stack) {
+                stack.sort(function(a, b) { return (a.ghost ? 1 : 0) - (b.ghost ? 1 : 0) || (a.base || 0) - (b.base || 0); });
+                var own = stack.filter(function(i) { return !i.ghost; });
+                // Nhấp đúp mở tủ đầu tiên có vị trí khớp, không lọc thì tủ dưới cùng
+                var item = (f.active && own.filter(function(i) { return st.byShelf[i.shelf.id].hits; })[0]) || stack[0];
+                var many = stack.length > 1 ? '<i class="mz-plan-many" style="transform:rotate(' + (-item.rotation) + 'deg)">×' + stack.length + '</i>' : '';
+                var codes = stack.length > 1 ? 'Chồng ' + stack.length + ' tủ (từ dưới lên): ' + stack.slice()
+                    .sort(function(a, b) { return (a.base || 0) - (b.base || 0); })
+                    .map(function(i) { return i.shelf.code || i.shelf.name || ''; }).join(', ') + ' · ' : '';
                 if (item.ghost) {
-                    html += '<span class="mz-plan-shelf is-ghost" title="' + esc((item.shelf.code || '') + ' - ' + (item.shelf.name || '') + ' · kệ của module ' + item.shelf.ghost + ', không thuộc màn hình này') + '"' +
+                    html += '<span class="mz-plan-shelf is-ghost" title="' + esc(codes + (item.shelf.code || '') + ' - ' + (item.shelf.name || '') + ' · kệ của module ' + item.shelf.ghost + ', không thuộc màn hình này') + '"' +
                         ' style="left:' + ((item.x - item.width / 2) * sc) + 'px;top:' + ((item.y - item.depth / 2) * sc) + 'px;width:' +
                         (item.width * sc) + 'px;height:' + (item.depth * sc) + 'px;transform:rotate(' + item.rotation + 'deg)">' +
                         '<span style="transform:translate(-50%,-50%) rotate(' + (-item.rotation) + 'deg)">' + esc(item.shelf.code || '') +
-                        '<br>' + esc(item.shelf.ghost) + '</span></span>';
+                        '<br>' + esc(item.shelf.ghost) + '</span>' + many + '</span>';
                     return;
                 }
-                var ss = st.byShelf[item.shelf.id];
+                var ss = { hits: 0, compat: 0, alerts: 0, filled: 0, locations: 0, shared: 0 };
+                own.forEach(function(i) {
+                    Object.keys(ss).forEach(function(k) { ss[k] += st.byShelf[i.shelf.id][k] || 0; });
+                });
                 var cls = (f.active ? (ss.hits ? ' is-hit' : ' is-miss') : (ss.compat ? ' is-compat' : (ss.alerts ? ' is-alert' : (ss.filled ? ' is-stocked' : '')))) +
                     (ss.shared ? ' is-share' : '');
                 html += '<button type="button" class="mz-plan-shelf' + cls + '" data-plan-shelf="' + esc(item.shelf.id) + '"' +
-                    ' title="' + esc((item.shelf.code || '') + ' - ' + (item.shelf.name || '') + ' · ' + ss.filled + '/' + ss.locations +
+                    ' title="' + esc((codes || (item.shelf.code || '') + ' - ' + (item.shelf.name || '') + ' · ') + ss.filled + '/' + ss.locations +
                     ' vị trí có hàng' + (ss.compat ? ' · ' + ss.compat + ' vị trí tương kỵ' : '') +
                     (ss.shared ? ' · ' + ss.shared + ' vị trí chia sẻ' : '') +
-                    (f.active ? ' · ' + ss.hits + ' khớp' : '') + ' · nhấp đúp để xem 3D kệ này') + '"' +
+                    (f.active ? ' · ' + ss.hits + ' khớp' : '') + ' · nhấp đúp để xem 3D kệ ' + (codes ? item.shelf.code || '' : 'này')) + '"' +
                     ' style="left:' + ((item.x - item.width / 2) * sc) + 'px;top:' + ((item.y - item.depth / 2) * sc) + 'px;width:' +
                     (item.width * sc) + 'px;height:' + (item.depth * sc) + 'px;transform:rotate(' + item.rotation + 'deg)">' +
-                    '<span style="transform:translate(-50%,-50%) rotate(' + (-item.rotation) + 'deg)">' + esc(item.shelf.code || '') + '</span></button>';
+                    '<span style="transform:translate(-50%,-50%) rotate(' + (-item.rotation) + 'deg)">' + esc(item.shelf.code || '') + '</span>' + many + '</button>';
             });
 
             return html + '</div>';

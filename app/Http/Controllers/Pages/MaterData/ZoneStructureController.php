@@ -642,6 +642,9 @@ class ZoneStructureController extends Controller
             ->orderBy('code')
             ->get(['id', 'code', 'name', 'tier_order', 'layout_x', 'layout_y', 'layout_width', 'layout_depth', 'layout_height', 'layout_rotation']);
 
+        // Tủ xếp chồng: tủ nằm ngay bên dưới (đã bỏ qua tủ bị khoá)
+        $below = \App\Support\ShelfStack::below(\App\Support\ShelfStack::rows([$warehouse->id]));
+
         $ids = $shelves->pluck('id')->all();
 
         $columns = DB::table('columns')
@@ -663,7 +666,7 @@ class ZoneStructureController extends Controller
         $busy = $this->busyIds($cells->pluck('id')->all());
         $cells = $cells->groupBy('tier_id');
 
-        $out = $shelves->map(function ($shelf) use ($columns, $tiers, $cells, $busy) {
+        $out = $shelves->map(function ($shelf) use ($columns, $tiers, $cells, $busy, $below) {
             $total = 0;
             $used = 0;
 
@@ -712,6 +715,7 @@ class ZoneStructureController extends Controller
                 // 0 = tự tính theo số tầng
                 'height' => (float) $shelf->layout_height,
                 'rotation' => (int) $shelf->layout_rotation,
+                'below' => $below[(int) $shelf->id] ?? null,
             ];
 
             return $shelf;
@@ -760,6 +764,7 @@ class ZoneStructureController extends Controller
             'shelves.*.depth' => ['nullable', 'numeric', 'min:' . self::LAYOUT_MIN_SHELF, 'max:' . self::LAYOUT_MAX_SHELF],
             'shelves.*.height' => ['nullable', 'numeric', 'min:0', 'max:' . self::LAYOUT_MAX_HEIGHT],
             'shelves.*.rotation' => ['nullable', Rule::in(self::ROTATIONS)],
+            'shelves.*.below' => ['nullable', 'integer'],
         ], [
             'room.polygon.required' => 'Chưa vẽ hình dạng phòng.',
             'room.polygon.min' => 'Hình dạng phòng cần ít nhất 3 góc.',
@@ -774,6 +779,7 @@ class ZoneStructureController extends Controller
             'shelves.*.depth.max' => 'Bề sâu kệ tối đa ' . self::LAYOUT_MAX_SHELF . ' m.',
             'shelves.*.height.max' => 'Chiều cao kệ tối đa ' . self::LAYOUT_MAX_HEIGHT . ' m.',
             'shelves.*.rotation.in' => 'Hướng mặt trước của kệ không hợp lệ.',
+            'shelves.*.below.integer' => 'Tủ nằm bên dưới không hợp lệ.',
         ]);
 
         if ($validator->fails()) {
@@ -845,7 +851,7 @@ class ZoneStructureController extends Controller
         $current = DB::table('shelves')
             ->where('department_id', $this->departmentId())
             ->where('warehouse_id', $warehouse->id)
-            ->get(['id', 'code', 'layout_x', 'layout_y', 'layout_width', 'layout_depth', 'layout_height', 'layout_rotation'])
+            ->get(['id', 'code', 'layout_x', 'layout_y', 'layout_width', 'layout_depth', 'layout_height', 'layout_rotation', 'layout_below_id'])
             ->keyBy('id');
 
         $plans = [];
@@ -865,13 +871,20 @@ class ZoneStructureController extends Controller
                 'layout_height' => (float) ($item['height'] ?? 0) > 0
                     ? $this->metre(min((float) $item['height'], self::LAYOUT_MAX_HEIGHT)) : null,
                 'layout_rotation' => (int) ($item['rotation'] ?? 0),
-            ] : array_fill_keys(['layout_x', 'layout_y', 'layout_width', 'layout_depth', 'layout_height', 'layout_rotation'], null);
+                // Tủ xếp chồng: kệ nằm ngay bên dưới, trống = đặt trên sàn
+                'layout_below_id' => ! empty($item['below']) ? (int) $item['below'] : null,
+            ] : array_fill_keys(['layout_x', 'layout_y', 'layout_width', 'layout_depth', 'layout_height', 'layout_rotation', 'layout_below_id'], null);
         }
 
-        // Kệ phải nằm trọn trong phòng và không chồng lên nhau (kệ xoay 90/270 thì đổi ngang - sâu).
+        if ($stackError = $this->stackError($plans, $current)) {
+            return $this->fail($stackError);
+        }
+
+        // Kệ phải nằm trọn trong phòng và không trùng chỗ nhau (kệ xoay 90/270 thì đổi ngang - sâu).
+        // Tủ xếp chồng dùng chung chỗ với tủ dưới cùng nên chỉ xét tủ đặt trên sàn.
         $boxes = [];
         foreach ($plans as $id => $plan) {
-            if ($plan['layout_x'] === null) {
+            if ($plan['layout_x'] === null || $plan['layout_below_id'] !== null) {
                 continue;
             }
             $box = $this->footprint($plan);
@@ -896,9 +909,11 @@ class ZoneStructureController extends Controller
             'layout_width' => 'Mặt bằng - bề ngang kệ (m)', 'layout_depth' => 'Mặt bằng - bề sâu kệ (m)',
             'layout_height' => 'Mặt bằng - chiều cao kệ (m)',
             'layout_rotation' => 'Mặt bằng - hướng mặt trước',
+            'layout_below_id' => 'Mặt bằng - xếp chồng trên tủ',
         ];
         $roomMaps = ['layout_door_wall' => ['' => 'Chưa khai'] + self::DOOR_WALLS, 'layout_polygon' => ['' => 'Hình chữ nhật'], 'layout_door' => ['' => 'Chưa có cửa']];
-        $shelfMaps = ['layout_height' => ['' => 'Tự tính theo số tầng'], 'layout_rotation' => ['' => 'Chưa đặt'] + self::ROTATION_LABELS];
+        $shelfMaps = ['layout_height' => ['' => 'Tự tính theo số tầng'], 'layout_rotation' => ['' => 'Chưa đặt'] + self::ROTATION_LABELS,
+            'layout_below_id' => ['' => 'Không xếp chồng'] + $current->pluck('code', 'id')->all()];
 
         $changed = DB::transaction(function () use ($warehouse, $room, $plans, $current, $roomFields, $shelfFields, $roomMaps, $shelfMaps, $polygon) {
             $actor = $this->actor();
@@ -949,6 +964,58 @@ class ZoneStructureController extends Controller
             'doorMax' => \App\Support\RoomLayout::DOOR_MAX,
             'maxPoints' => \App\Support\RoomLayout::MAX_POINTS,
         ];
+    }
+
+    /**
+     * Kiểm tra tủ xếp chồng của một lượt lưu mặt bằng: tủ dưới phải đang đặt trong cùng kho, cùng chỗ - cùng kích thước -
+     * cùng hướng, mỗi tủ chỉ đỡ một tủ, không xếp vòng tròn, cả chồng không vượt chiều cao tối đa.
+     */
+    private function stackError(array $plans, $current): ?string
+    {
+        $on = [];
+        foreach ($plans as $id => $plan) {
+            $below = $plan['layout_below_id'];
+            if ($below === null) {
+                continue;
+            }
+
+            $code = $current[$id]->code;
+            $under = $plans[$below] ?? null;
+
+            if ($below === $id || ! $under || $under['layout_x'] === null) {
+                return 'Tủ nằm dưới '.$code.' chưa đặt trong kho/phòng này. Hãy xếp chồng lại.';
+            }
+            if (! \App\Support\ShelfStack::sameSpot($plan, $under)) {
+                return 'Tủ '.$code.' và '.$current[$below]->code.' không cùng chỗ đặt, kích thước hoặc hướng nên không xếp chồng được.';
+            }
+            if (isset($on[$below])) {
+                return 'Tủ '.$code.' và '.$current[$on[$below]]->code.' cùng nằm trên tủ '.$current[$below]->code.'. Mỗi tủ chỉ đỡ được một tủ.';
+            }
+            $on[$below] = $id;
+        }
+
+        if (! $on) {
+            return null;
+        }
+
+        $auto = \App\Support\ShelfStack::autoHeights(array_keys($plans));
+
+        foreach ($plans as $id => $plan) {
+            $height = 0.0;
+            $seen = [];
+            for ($at = $id; $at !== null; $at = $plans[$at]['layout_below_id']) {
+                if (isset($seen[$at])) {
+                    return 'Tủ '.$current[$id]->code.' đang bị xếp chồng vòng tròn. Hãy xếp lại.';
+                }
+                $seen[$at] = true;
+                $height += \App\Support\ShelfStack::height((object) ($plans[$at] + ['id' => $at]), $auto);
+            }
+            if (count($seen) > 1 && $height > self::LAYOUT_MAX_HEIGHT + 0.001) {
+                return 'Chồng tủ có '.$current[$id]->code.' cao '.round($height, 2).' m, vượt quá '.self::LAYOUT_MAX_HEIGHT.' m.';
+            }
+        }
+
+        return null;
     }
 
     /** Khung chiếm chỗ của một kệ trên mặt bằng: [trái, trên, phải, dưới] (m). */

@@ -231,13 +231,21 @@
                                                 @endif
                                             </span>
 
-                                            <a class="btn btn-sm btn-outline-secondary" target="_blank"
-                                                title="In nhãn dán lô hàng (mã vạch Code 128) - chọn được số lượng nhãn cần in"
-                                                @perm('import_chemical_label')
-                                                    href="{{ route($impRoute . 'label', ['id' => $row->id]) }}">
-                                                    <i class="fas fa-tag"></i>
-                                                </a>
-                                                @endperm
+                                            @perm('import_chemical_label')
+                                                {{-- Nhãn lô + nhãn phụ xếp dọc để cột Thao Tác không rộng thêm --}}
+                                                <span class="imp-label-btns">
+                                                    <a class="btn btn-sm btn-outline-secondary" target="_blank"
+                                                        title="In nhãn dán lô hàng (mã QR) - chọn được số lượng nhãn cần in"
+                                                        href="{{ route($impRoute . 'label', ['id' => $row->id]) }}">
+                                                        <i class="fas fa-tag"></i>
+                                                    </a>
+                                                    <a class="btn btn-sm btn-outline-primary" target="_blank"
+                                                        title="In nhãn phụ (tên hoá chất, mã xuất nhập, định khu, mã QR)"
+                                                        href="{{ route($impRoute . 'subLabel', ['id' => $row->id]) }}">
+                                                        <i class="fas fa-tags"></i>
+                                                    </a>
+                                                </span>
+                                            @endperm
                                         </div>
                                     </td>
                                 </tr>
@@ -468,6 +476,14 @@
         </div>
     </div>
 </div>
+
+<style>
+    .imp-label-btns {
+        display: inline-flex;
+        flex-direction: column;
+        gap: 4px;
+    }
+</style>
 
 <script>
     document.addEventListener('DOMContentLoaded', function() {

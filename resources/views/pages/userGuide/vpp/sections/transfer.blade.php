@@ -6,8 +6,8 @@
 
 <h3>Các bước</h3>
 <ol class="ug-steps">
-    <li><b>A lập đề nghị</b>: bấm tạo đề nghị, chọn <b>Gửi Đến Phòng Ban</b>, thêm VPP (chọn được mọi VPP đã duyệt của
-        danh mục công ty), nhập số lượng, ngày mong muốn. Bấm
+    <li><b>A lập đề nghị</b>: bấm tạo đề nghị, chọn <b>Gửi Đến Phòng Ban</b>, thêm VPP (chọn được mọi VPP đang dùng của
+        danh mục công ty, <b>mỗi mã VPP chỉ một dòng</b> trong phiếu), nhập số lượng, ngày mong muốn. Bấm
         <span class="btn btn-sm btn-outline-primary ug-ui"><i class="fas fa-save mr-1"></i> Lưu tạm</span> hoặc
         <span class="btn btn-sm btn-primary ug-ui"><i class="fas fa-paper-plane mr-1"></i> Gửi đề nghị</span>.
         Gửi là trình ký: phiếu chuyển <span class="ug-chip is-warn">Chờ ký</span> và phải qua đủ

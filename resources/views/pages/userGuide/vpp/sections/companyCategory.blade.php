@@ -1,5 +1,6 @@
 <p>Mô tả <b>bản chất</b> của VPP, dùng chung cho toàn công ty. Mỗi dòng là một tổ hợp <b>Tên VPP + Nhà sản
-    xuất</b>. Các phòng chỉ khai và dùng được VPP đã có ở đây và đã <b>Đã duyệt</b>.</p>
+    xuất</b>. Các phòng chỉ dùng được VPP đã có ở đây. Danh mục này <b>không qua bước duyệt</b>: thêm là dùng
+    được ngay.</p>
 @include('pages.userGuide.shared.shot', ['src' => 'img/userGuide/vpp/danh-muc-cong-ty.png', 'caption' => 'Màn hình Danh Mục › VPP › tab Danh mục VPP công ty'])
 
 <h3>Thêm nhiều mã một lần</h3>
@@ -53,6 +54,8 @@
 
 <div class="ug-callout is-warn">
     <i class="fas fa-exclamation-triangle"></i>
-    <div>Bản ghi mới ở trạng thái <b>Chờ duyệt</b>. Duyệt phải nhập lại mật khẩu. Sửa bản ghi đã duyệt sẽ đưa về Chờ duyệt.
-        Sửa và Khoá bắt buộc ghi lý do điều chỉnh. Bộ lọc <b>Trạng thái duyệt</b> trên bảng thu gọn danh sách theo Chờ duyệt / Đã duyệt / Từ chối / Đã khoá; bấm thẻ <b>Danh mục chờ duyệt</b> ở Trang chủ sẽ mở sẵn bộ lọc <b>Chờ duyệt</b>.</div>
+    <div>Mã mới <b>dùng được ngay sau khi Lưu</b>, sửa cũng có hiệu lực ngay: bảng không có cột Duyệt, nút Duyệt hay bộ lọc trạng
+        thái duyệt, Trang chủ không có thẻ chờ duyệt danh mục VPP (khác Vật Tư, Hoá Chất, Chất Chuẩn). Vì vậy hãy kiểm tra kỹ
+        trước khi Lưu. Sửa và Khoá bắt buộc ghi <b>lý do điều chỉnh</b>, mọi thay đổi đều lưu lịch sử. Riêng <b>Tên VPP</b> ở Dữ Liệu
+        Gốc vẫn phải được duyệt trước khi chọn vào danh mục.</div>
 </div>

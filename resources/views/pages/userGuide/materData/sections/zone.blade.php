@@ -177,6 +177,7 @@
         Phím tắt khi đang chọn kệ: mũi tên dời 0,1 m (giữ <span class="ug-key">Shift</span>: 0,5 m),
         <span class="ug-key">R</span> xoay 90°, <span class="ug-key">Delete</span> gỡ khỏi mặt bằng,
         <span class="ug-key">Esc</span> bỏ chọn.</li>
+    <li>Tủ đặt chồng lên tủ khác: xem <a href="#xep-chong-tu">Xếp chồng kệ/tủ</a> ngay bên dưới.</li>
     <li>Khung 3D bên dưới vẽ cả phòng: sàn đúng hình dạng phòng kẻ ô 1 m, tường, cửa, các kệ đúng chỗ, đúng hướng, mỗi tầng cao 0,4 m; vị trí
         đang có lô hàng hiện thành thùng hàng. Kéo chuột để xoay; bấm một kệ trên 3D để chọn, nhấp đúp (trên sơ đồ hoặc 3D) hay
         bấm <b>Mở cấu trúc kệ</b> để sang sửa cấu trúc kệ đó.
@@ -189,10 +190,40 @@
 </ol>
 <div class="ug-callout is-warn">
     <i class="fas fa-exclamation-triangle"></i>
-    <div>Không lưu được khi còn kệ <b>chồng lên nhau</b> hoặc <b>nằm ra ngoài phòng</b> (kệ đó tô đỏ, dòng trạng thái ghi số kệ
+    <div>Không lưu được khi còn kệ <b>trùng chỗ nhau</b> (mà không phải xếp chồng), <b>nằm ra ngoài phòng</b> hoặc thuộc chồng <b>cao quá 15 m</b> (kệ đó tô đỏ, dòng trạng thái ghi số kệ
         lỗi), khi các cạnh phòng cắt nhau, hay khi cửa vượt ra ngoài tường. Thu nhỏ phòng hoặc kéo góc vào trong có thể làm kệ
         đang đặt lọt ra ngoài: hãy dời kệ trước.
         Mặt bằng chỉ là vị trí đặt kệ, không đổi mã hay cấu trúc cột / tầng / vị trí.</div>
+</div>
+
+<h3 id="xep-chong-tu">Xếp chồng kệ/tủ</h3>
+<p>Hai hay nhiều tủ <b>cùng bề ngang và bề sâu</b> đặt chồng lên nhau thì khai là một <b>chồng</b>: cả chồng dùng chung chỗ đặt, kích thước và
+    hướng; chiều cao khai riêng từng tủ. Kệ chưa từng khai kích thước thì tự lấy kích thước của tủ bên dưới.</p>
+@include('pages.userGuide.shared.shot', ['src' => 'img/userGuide/materData/dinh-khu-xep-chong.png', 'caption' => 'Chồng 3 tủ trên mặt bằng: khối ghi Chồng 3, danh sách tủ trong chồng và 3D cả phòng'])
+<ol class="ug-steps">
+    <li><b>Kéo thả</b>: kéo một tủ (hoặc tên tủ chưa đặt) thả đè lên tủ khác cùng kích thước - tủ nhận viền <b>xanh lá</b>. Hệ thống hỏi
+        <i>"Xếp chồng tủ?"</i> kèm số tủ và chiều cao của chồng; bấm <b>Xếp chồng</b>, bấm <b>Không</b> thì tủ về chỗ cũ. Kéo khối đang xếp
+        chồng là kéo <b>cả chồng</b>.</li>
+    <li>Hoặc chọn ở ô <b>Đặt trên tủ</b> của kệ đang chọn: danh sách chỉ có tủ cùng kích thước (ghi số tủ nếu đã là chồng). Chọn
+        <b>Trên sàn</b> để đưa tủ xuống chỗ trống đầu tiên; phòng hết chỗ thì tủ về danh sách chưa đặt.</li>
+    <li>Trên sơ đồ, mỗi chồng là một khối ghi mã các tủ (trên xuống, quá 3 tủ thì rút gọn) và chữ <span class="ug-key">Chồng N</span>. Bấm khối, ở danh sách
+        <b>Chồng N tủ, cao ... m (từ trên xuống)</b> bấm một dòng để chọn đúng tủ; mỗi dòng ghi chiều cao tủ và độ cao đáy.
+        Nút <span class="ug-key"><i class="fas fa-arrow-up"></i></span> <span class="ug-key"><i class="fas fa-arrow-down"></i></span> đổi thứ tự
+        trên dưới, <span class="ug-key"><i class="fas fa-sign-out-alt"></i></span> tách tủ khỏi chồng, đặt xuống sàn.</li>
+    <li>Nhấp đúp khối chồng để mở cấu trúc của tủ đang chọn trong chồng. Bấm <b>Lưu mặt bằng</b> để ghi lại.</li>
+</ol>
+<ul>
+    <li>Mỗi tủ chỉ đỡ được <b>một</b> tủ, cả chồng cao tối đa <b>15 m</b>.</li>
+    <li>3D Mặt bằng ở Định Khu, Tồn Kho và Tra cứu công khai vẽ tủ đúng độ cao, nhãn các tủ của chồng xếp dọc trên đỉnh. Sơ đồ thu nhỏ bên
+        trái của Tồn Kho ghi <span class="ug-key">×N</span>, rê chuột để xem mã các tủ từ dưới lên; nhấp đúp mở 3D của tủ có hàng khớp tìm kiếm, không
+        tìm thì mở tủ dưới cùng.</li>
+    <li>Tủ bên dưới bị khoá, gỡ khỏi mặt bằng hoặc chuyển kho thì tủ trên tự hạ xuống.</li>
+</ul>
+<div class="ug-callout is-warn">
+    <i class="fas fa-exclamation-triangle"></i>
+    <div><i>"Chỉ xếp chồng được các tủ cùng bề ngang và bề sâu: ..."</i>: sửa kích thước một trong hai tủ cho bằng nhau rồi xếp lại.
+        <i>"Chồng tủ sẽ cao ... m, vượt quá 15 m."</i>: giảm chiều cao tủ hoặc xếp vào chồng khác. <i>"Tủ nằm dưới ... chưa đặt trong
+        kho/phòng này. Hãy xếp chồng lại."</i>: tủ dưới vừa bị gỡ khỏi mặt bằng, đặt lại tủ dưới trước.</div>
 </div>
 
 <h3>Chế độ "Danh sách định khu"</h3>

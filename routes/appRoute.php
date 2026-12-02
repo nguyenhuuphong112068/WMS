@@ -9,6 +9,7 @@
 
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\General\HomeController;
+use App\Http\Controllers\General\LabelPrinterController;
 use App\Http\Controllers\General\PublicStockLookupController;
 use App\Http\Controllers\General\PrintTestController;
 use App\Http\Controllers\General\SwitchProductionController;
@@ -33,6 +34,13 @@ Route::get('/tra-cuu-vpp', [PublicStockLookupController::class, 'vpp'])->name('p
 // Trợ lý cài đặt tablet quét mã bằng camera khi server chạy HTTP - chỉ Admin (mục Quản Trị trên leftNAV)
 Route::get('/cai-dat-tablet', [TabletSetupController::class, 'index'])->name('tabletSetup')
     ->middleware([CheckLogin::class, 'role:Admin']);
+
+// In nhãn Zebra qua mạng: server gửi lệnh tới IP máy in (config/label_printers.php)
+Route::prefix('/label-printer')->name('labelPrinter.')->middleware(CheckLogin::class)
+    ->controller(LabelPrinterController::class)->group(function () {
+        Route::get('{key}/status', 'status')->name('status');
+        Route::post('{key}/print', 'print')->name('print');
+    });
 
 Route::post('/changePassword', [LoginController::class, 'changePassword'])->name('changePassword');
 

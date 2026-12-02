@@ -24,7 +24,7 @@
     <div class="ug-flow-step">
         <span class="ug-flow-no">4</span>
         <b>Sử dụng</b>
-        <a href="#su-dung-vpp">Sử dụng VPP</a>: quét / chọn lô, Lưu là trừ tồn ngay và ghi vào <a href="#so-cap-phat">Sổ sử dụng VPP</a>
+        Nút <a href="#su-dung-vpp">Sử dụng VPP</a>: quét / chọn lô, Lưu là trừ tồn ngay và ghi vào <a href="#so-cap-phat">Sổ sử dụng VPP</a>
     </div>
     <div class="ug-flow-step">
         <span class="ug-flow-no">5</span>
@@ -34,7 +34,7 @@
     <div class="ug-flow-step">
         <span class="ug-flow-no">6</span>
         <b>Bổ sung hàng</b>
-        (chỉ Hành Chánh) <a href="#can-du-tru">VPP cần mua hàng</a> → <a href="#du-tru">Phiếu mua hàng</a> → Hành Chánh mua → quay lại bước 2
+        (chỉ Hành Chánh) <a href="#can-du-tru">VPP cần mua hàng</a> → <a href="#du-tru">Phiếu mua hàng</a> → <a href="#theo-doi-du-tru">Hành Chánh tiếp nhận</a>, mua về → quay lại bước 2
     </div>
 </div>
 

@@ -68,6 +68,14 @@ return [
             'shots' => [['name' => 'cai-dat-tablet', 'clip' => '.ts-shell', 'maxHeight' => 1100, 'pad' => 0]],
             'keywords' => 'tablet may tinh bang camera quet ma qr chrome flags http insecure origin knox mdm co trang thu nho phong to zoom'],
     ],
+    'Quản trị hệ thống' => [
+        ['id' => 'co-so-du-lieu', 'file' => 'database', 'title' => 'Cơ Sở Dữ Liệu', 'icon' => 'fas fa-server',
+            'path' => 'Cơ Sở Dữ Liệu',
+            'route' => 'pages.database.list', 'perm' => 'Admin', 'chips' => [['Chỉ xem', '']],
+            'shots' => [['name' => 'co-so-du-lieu', 'clip' => '.db-page', 'maxHeight' => 760, 'pad' => 0, 'afterJs' => 2500,
+                'js' => "(async () => { const b = [...document.querySelectorAll('#db-table-list *')].find(e => e.textContent.trim() === 'chemical_imports'); if (b) b.click(); return true; })()"]],
+            'keywords' => 'co so du lieu csdl bang truong quan he so do migration kiem tra cau truc admin'],
+    ],
     'Hỗ trợ' => [
         ['id' => 'loi-thuong-gap', 'file' => 'faq', 'title' => 'Lỗi Thường Gặp', 'icon' => 'fas fa-question-circle'],
     ],

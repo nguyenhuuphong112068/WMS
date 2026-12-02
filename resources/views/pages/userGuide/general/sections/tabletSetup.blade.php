@@ -31,6 +31,11 @@
         cách làm tương tự khi quét bằng webcam trên máy tính.</div>
 </div>
 
+<h3>In nhãn từ tablet</h3>
+<p>Tablet không cài được Zebra Browser Print nhưng in được ra <b>máy in mạng</b>: ở trang in nhãn (Nhập Vật Tư / VPP / Hoá Chất, nhãn cấp phát
+    vật tư), chọn ở ô <b>Máy in</b> máy có đuôi <b>· Mạng</b>. Tablet nhớ máy đã chọn; trạng thái máy (sẵn sàng, hết tem, mở nắp...) hiện
+    ngay cạnh ô.</p>
+
 <h3 id="co-trang-tablet">Thu nhỏ / phóng to trang trên tablet</h3>
 <p>Trên thiết bị cảm ứng (tablet, điện thoại), thanh trên cùng có cụm nút cỡ trang
     <span class="btn btn-sm btn-outline-secondary ug-ui"><i class="fas fa-minus"></i></span>

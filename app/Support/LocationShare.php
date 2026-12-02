@@ -326,6 +326,8 @@ class LocationShare
         }
 
         $zones['locations'] = $locations->values();
+        // Độ cao đáy của tủ xếp chồng cho 3D Mặt bằng
+        $zones['shelves'] = ShelfStack::attach($zones['shelves'] ?? []);
 
         return $zones;
     }

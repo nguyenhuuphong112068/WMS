@@ -227,6 +227,22 @@ class ChemicalImportController extends Controller
      */
     public function label(Request $request)
     {
+        return $this->labelPage($request, 'pages.import.ChemicalImport.label', config('chemical.label'));
+    }
+
+    /**
+     * IN NHÃN PHỤ - như nhãn phụ của CMS 3.0: tên hoá chất, mã xuất nhập, định khu và mã QR.
+     *
+     * Mã QR cùng nội dung với nhãn lô (mã xuất nhập) nên quét nhãn nào cũng ra đúng lô.
+     */
+    public function subLabel(Request $request)
+    {
+        return $this->labelPage($request, 'pages.import.ChemicalImport.subLabel', config('chemical.sub_label'));
+    }
+
+    /** Trang in nhãn lô / nhãn phụ của một phiếu nhập. $label = khổ nhãn khai ở config/chemical.php. */
+    private function labelPage(Request $request, string $view, array $label)
+    {
         $row = DB::table(self::TABLE)
             ->leftJoin('chemical_categories', self::TABLE.'.category_id', '=', 'chemical_categories.id')
             ->leftJoin('chem_names', 'chemical_categories.chem_names_id', '=', 'chem_names.id')
@@ -251,9 +267,9 @@ class ChemicalImportController extends Controller
             abort(404, 'Không tìm thấy phiếu nhập cần in nhãn.');
         }
 
-        return view('pages.import.ChemicalImport.label', [
+        return view($view, [
             'import' => $row,
-            'label' => config('chemical.label'),
+            'label' => $label,
             // ECC Q (25%): chịu được logo Stella đè giữa mã. border 1 module: vùng trắng tối
             // thiểu để QR gọn trong góc nhãn.
             'qr' => QrCode::render($row->code, 'Q', 1),
@@ -266,6 +282,8 @@ class ChemicalImportController extends Controller
      *
      * Trang in gọi vào đây ngay trước khi mở hộp thoại In, kể cả khi người dùng bấm
      * Ctrl+P thay vì nút In nhãn. Chỉ ghi nhật ký, không đụng vào dữ liệu phiếu nhập.
+     *
+     * Nhãn phụ gọi kèm ?type=sub, nhật ký ghi rõ "In nhãn phụ".
      *
      * Nhật ký lưu: in nhãn của hoá chất nào (tên + mã xuất nhập), bao nhiêu nhãn và
      * thời điểm in - thời điểm chính là audittriallog.created_at, ghi thêm vào phần mô
@@ -296,7 +314,8 @@ class ChemicalImportController extends Controller
             self::TABLE,
             $row->id,
             'NA',
-            'In nhãn hoá chất: '.($row->chem_name ?: '(chưa có tên)')
+            ($request->query('type') === 'sub' ? 'In nhãn phụ hoá chất: ' : 'In nhãn hoá chất: ')
+                .($row->chem_name ?: '(chưa có tên)')
                 .' | Mã xuất nhập: '.$row->code
                 .' | Số lượng nhãn: '.$copies
                 .' | Thời điểm in: '.$printedAt->format('d/m/Y H:i:s')

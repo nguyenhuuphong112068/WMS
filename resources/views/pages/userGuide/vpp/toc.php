@@ -4,11 +4,10 @@
 |--------------------------------------------------------------------------
 | HƯỚNG DẪN SỬ DỤNG - VPP
 |--------------------------------------------------------------------------
-| Module VPP trải trên 5 nhóm menu (Danh Mục, Nhập, Đề Nghị - Sử Dụng, Tồn Kho, Dự Trù). Mỗi mục là một file trong sections/, thường ứng với một tab của màn hình
+| Module VPP trải trên 5 nhóm menu (Danh Mục, Nhập, Đề Nghị - Sử Dụng, Tồn Kho, Mua Hàng). Mỗi mục là một file trong sections/, thường ứng với một tab của màn hình
 | (xem App\Support\PageTabs). params['tab'] chỉ truyền cho màn hình đọc ?tab= trên URL.
 */
 
-$approve = ['Có bước duyệt', 'is-warn'];
 $sign = ['Ký bằng mật khẩu', 'is-warn'];
 $byDept = ['Theo phòng ban đang chọn', ''];
 
@@ -24,7 +23,7 @@ return [
     'Danh Mục › VPP' => [
         ['id' => 'danh-muc-cong-ty', 'file' => 'companyCategory', 'title' => 'Danh Mục VPP Công Ty', 'icon' => 'fas fa-cubes',
             'path' => 'Danh Mục › VPP › tab Danh mục VPP công ty',
-            'route' => 'pages.category.vppCategory.list', 'pane' => 'tabCompany', 'perm' => 'category_vpp_view', 'chips' => [$approve],
+            'route' => 'pages.category.vppCategory.list', 'pane' => 'tabCompany', 'perm' => 'category_vpp_view',
             'keywords' => 'nhom du tru don vi tinh van phong pham'],
         ['id' => 'vat-tu-cua-phong', 'file' => 'departmentVpp', 'title' => 'VPP Của Phòng', 'icon' => 'fas fa-boxes',
             'path' => 'Danh Mục › VPP › tab VPP của phòng',
@@ -35,7 +34,7 @@ return [
                 ['name' => 'vat-tu-cua-phong-form', 'tab' => ['tabDepartment'], 'js' => "__ug.click('#tabDepartment .btn-md-edit')", 'clip' => '.modal.show .modal-content', 'maxHeight' => 1400, 'pad' => 0],
             ],
             'keywords' => 'don vi tinh nguong ton toi thieu toi da dinh khu'],
-        ['id' => 'danh-sach-chu-ky', 'file' => 'periodicLists', 'title' => 'Danh Sách Theo Chu Kỳ', 'icon' => 'fas fa-sync-alt',
+        ['id' => 'danh-sach-chu-ky', 'file' => 'periodicLists', 'shotDept' => 20, 'title' => 'Danh Sách Theo Chu Kỳ', 'icon' => 'fas fa-sync-alt',
             'path' => 'Danh Mục › VPP › 2 tab DS ... theo chu kỳ',
             'route' => 'pages.category.vppCategory.list', 'pane' => ['tabPeriodicExternal', 'tabPeriodicEstimate'], 'perm' => 'category_vpp_view', 'chips' => [$byDept],
             'keywords' => 'dinh ky tu dong tao de nghi du tru hang thang cal'],
@@ -57,10 +56,23 @@ return [
     ],
     'Đề Nghị - Sử Dụng › VPP' => [
         ['id' => 'su-dung-vpp', 'file' => 'useTab', 'title' => 'Sử Dụng VPP (Ghi Sổ)', 'icon' => 'fas fa-hand-holding-medical',
-            'path' => 'Đề Nghị - Sử Dụng › VPP › tab Sử Dụng VPP',
-            'route' => 'pages.export.vppExport.list', 'pane' => 'mePaneUse', 'params' => ['tab' => 'use'], 'perm' => 'export_vpp_view',
+            'path' => 'Đề Nghị - Sử Dụng › VPP › tab Sổ sử dụng VPP',
+            'route' => 'pages.export.vppExport.list', 'pane' => 'mePaneBook', 'params' => ['tab' => 'book'], 'perm' => 'export_vpp_view',
+            // Nút Sử dụng VPP nằm trên tab Sổ: ảnh màn hình viền đỏ nút, ảnh hộp thoại là hộp Sử Dụng VPP
+            'shots' => [
+                ['name' => 'su-dung-vpp', 'tab' => ['mePaneBook'], 'clip' => '.content-wrapper', 'highlight' => ['.btn-vpp-use'], 'maxHeight' => 420, 'pad' => 0],
+                ['name' => 'su-dung-vpp-form', 'tab' => ['mePaneBook'], 'js' => "__ug.click('.btn-vpp-use')", 'clip' => '.modal.show .modal-content', 'maxHeight' => 1400, 'pad' => 0],
+            ],
             'keywords' => 'su dung vpp ghi so quet ma chon tu ton kho tru ton muc dich nguoi su dung'],
         ['id' => 'de-nghi-vpp', 'file' => 'vpp', 'shotDept' => 20, 'title' => 'Đề Nghị VPP Đến Hành Chánh', 'icon' => 'fas fa-paperclip',
+            // Tab con Danh sách VPP cần đề nghị Hành Chính + hộp thoại cách Thêm vào đề nghị nháp
+            'extraShots' => [
+                ['name' => 'de-nghi-vpp-can', 'tab' => ['mePaneVpp'], 'js' => "__ug.click('[href=\"#vppSubWatchlist\"]')", 'clip' => '.content-wrapper', 'maxHeight' => 560, 'pad' => 0],
+                ['name' => 'de-nghi-vpp-nhap', 'tab' => ['mePaneVpp'], 'clip' => '#vppWatchlistModal .modal-content', 'pad' => 0, 'afterJs' => 1500,
+                    'js' => "(async () => { const w = ms => new Promise(r => setTimeout(r, ms)); __ug.click('[href=\"#vppSubWatchlist\"]'); await w(800);"
+                        ." [...document.querySelectorAll('#vppSubWatchlist tbody input[type=checkbox]:not(:disabled)')].slice(0, 2).forEach(c => c.click()); await w(400);"
+                        ." __ug.click('.btn-wl-vpp[data-mode=append]'); await w(800); return true; })()"],
+            ],
             'path' => 'Đề Nghị - Sử Dụng › VPP › tab Đề nghị liên phòng ban - VPP đến HC',
             'route' => 'pages.export.vppExport.list', 'pane' => 'mePaneVpp', 'params' => ['tab' => 'vpp'], 'perm' => 'export_vpp_view',
             'keywords' => 'van phong pham hanh chinh hanh chanh kho vpp'],
@@ -96,10 +108,15 @@ return [
             'path' => 'Mua Hàng › VPP › tab Danh sách VPP cần mua hàng',
             'route' => 'pages.estimate.vppEstimate.list', 'pane' => 'watchlist', 'params' => ['tab' => 'watchlist'], 'perm' => 'estimate_vpp_view',
             'keywords' => 'duoi nguong ghi nho'],
-        ['id' => 'theo-doi-du-tru', 'file' => 'estimateFollowUp', 'title' => 'Theo Dõi & Tiếp Nhận Mua Hàng', 'icon' => 'fas fa-truck-loading',
-            'path' => 'Mua Hàng › VPP › tab Theo dõi mua hàng / Đơn mua hàng đã được phê duyệt',
-            'route' => 'pages.estimate.vppEstimate.list', 'pane' => ['tracking', 'approved'], 'params' => ['tab' => 'tracking'], 'perm' => 'estimate_vpp_view',
-            'keywords' => 'cung ung tiep nhan ngay hen huy muc trao doi'],
+        ['id' => 'theo-doi-du-tru', 'file' => 'estimateFollowUp', 'title' => 'Tiếp Nhận & Hoàn Thành Mua Hàng', 'icon' => 'fas fa-truck-loading',
+            'path' => 'Mua Hàng › VPP › tab Đơn mua hàng đã được phê duyệt',
+            'route' => 'pages.estimate.vppEstimate.list', 'pane' => 'approved', 'params' => ['tab' => 'approved'], 'perm' => 'estimate_vpp_view',
+            // Trang chi tiết phiếu đã duyệt: nút Hoàn thành / Huỷ trên từng mặt hàng
+            'extraShots' => [
+                ['name' => 'theo-doi-du-tru-chi-tiet', 'tab' => ['approved'], 'clip' => '.content-wrapper', 'maxHeight' => 560, 'pad' => 0, 'afterJs' => 4000,
+                    'js' => "(async () => { location.href = document.querySelector('#approvedListTable a[href*=\"detail\"]').href; return true; })()"],
+            ],
+            'keywords' => 'hanh chanh tiep nhan hoan thanh huy muc theo doi xuat excel'],
     ],
     'Hỗ trợ' => [
         ['id' => 'tra-cuu', 'file' => 'publicLookup', 'title' => 'Tra Cứu Không Cần Đăng Nhập', 'icon' => 'fas fa-search-location',

@@ -450,9 +450,27 @@
         pointer-events: none;
     }
 
-    .w3d-unit-label.w3d-bb {
+    .w3d-unit-label.w3d-bb,
+    .w3d-bb-stack .w3d-unit-label {
         font-size: 12px;
         box-shadow: 0 1px 4px rgba(15, 23, 42, 0.18);
+    }
+
+    /* tủ xếp chồng: nhãn / thẻ của cả chồng xếp dọc trên đỉnh chồng (trên cùng = tủ trên cùng) */
+    .w3d-bb-stack {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 3px;
+        width: max-content;
+    }
+
+    .w3d-bb-stack .w3d-card {
+        position: relative;
+    }
+
+    .w3d-bb-stack .w3d-card:not(:last-child)::after {
+        display: none;
     }
 
     /* thẻ chi tiết hàng hoá khớp tìm kiếm trên đầu kệ: tên, mã xuất nhập, tồn, vị trí */
@@ -1034,6 +1052,8 @@
             var top = box.cards ? Math.min(170, scene.clientHeight * 0.3) : 0;
             v.fit = Math.max(0.15, Math.min(scene.clientWidth / projW, (scene.clientHeight - 30 - top) / projH, 1.6));
             v.baseY = top / 2;
+            // Cả phòng: gốc toạ độ nằm ở sàn nên tủ cao / chồng tủ nhô hết lên phía trên - hạ cảnh xuống cho nằm giữa khung
+            if (stage._w3dRoom) v.baseY += Math.max(0, H * Math.cos(ax) * v.fit / 2 - scene.clientHeight * 0.05);
             apply(stage);
         }
 
@@ -1168,6 +1188,7 @@
          |           door: { edge, offset, width } (cạnh i đi từ góc i tới góc i+1, offset đo từ góc i)
          |                 hoặc kiểu cũ { wall: top|right|bottom|left, offset, width } | null,
          |           shelves: [{ key, label, x, y (tâm, m), width, depth, height (m, tuỳ chọn), rotation, selected, clash, model,
+         |                       base (độ cao đáy so với sàn, m - tủ xếp chồng),
          |                       card: { title, count, lines: [{ name, code, qty, loc }], more } }] }
          | Trục sơ đồ: x sang phải, y xuống dưới (= hướng về phía người xem ở 3D). rotation = hướng mặt trước
          | theo chiều kim đồng hồ trên sơ đồ: 0 xuống, 90 trái, 180 lên, 270 phải.
@@ -1199,20 +1220,28 @@
                 'scale(calc(var(--w3d-inv, 1) * ' + (factor || 1) + ')) translate(-50%, -100%)';
         }
 
-        function cardMarkup(s, X, Y, Z) {
+        // attrs = thuộc tính thêm của thẻ; place = chuỗi transform (trống khi thẻ nằm trong nhóm nhãn của chồng tủ)
+        function cardMarkup(s, place, attrs, max) {
             var c = s.card;
-            var html = '<div class="w3d-label w3d-bb w3d-card" style="transform:' + billboard(X, Y, Z, 0.85) + '">' +
+            var html = '<div' + attrs + ' class="w3d-label w3d-card' + (place ? ' w3d-bb" style="transform:' + place : '') + '">' +
                 '<div class="w3d-card-head"><i class="fas fa-layer-group"></i>' + esc(c.title || s.label || '') +
                 (c.count ? '<em>' + esc(c.count) + '</em>' : '') + '</div>';
 
-            (c.lines || []).forEach(function(line) {
+            var lines = c.lines || [], hidden = 0;
+            // Thẻ trong chồng tủ: cả chồng chỉ đủ chỗ cho vài dòng, phần còn lại ghi "+ N hàng hoá khớp khác"
+            if (max && lines.length > max) {
+                hidden = lines.length - max;
+                lines = lines.slice(0, max);
+            }
+
+            lines.forEach(function(line) {
                 html += '<div class="w3d-card-line"><b>' + esc(line.name || '—') + '</b>' +
                     '<span><i>Mã xuất nhập:</i> ' + esc(line.code || '—') + '</span>' +
                     '<span><i>Tồn:</i> ' + esc(line.qty || '—') + '</span>' +
                     '<span><i>Vị trí:</i> ' + esc(line.loc || '—') + '</span></div>';
             });
 
-            if (c.more > 0) html += '<div class="w3d-card-more">+ ' + c.more + ' hàng hoá khớp khác trên kệ này</div>';
+            if ((c.more || 0) + hidden > 0) html += '<div class="w3d-card-more">+ ' + ((c.more || 0) + hidden) + ' hàng hoá khớp khác trên kệ này</div>';
 
             return html + '</div>';
         }
@@ -1269,36 +1298,63 @@
             }
 
             var units = [];
+            // Tủ xếp chồng (cùng tâm): nhãn của cả chồng gom về đỉnh chồng, xếp theo độ cao đáy
+            var spotOf = function(s) { return Number(s.x).toFixed(2) + '|' + Number(s.y).toFixed(2); };
+            var stacks = {};
             (room.shelves || []).forEach(function(s, si) {
                 var built = buildShelf(s.model || {}, true);
                 var X = s.x * PPM - RW / 2, Z = s.y * PPM - RD / 2;
                 // Chiều cao thật đã khai ở Mặt bằng (m), chưa khai thì theo số tầng × tierMetre
                 var height = (Number(s.height) > 0 ? Number(s.height) : (built ? built.levels : 1) * (room.tierMetre || 0.4)) * PPM;
-                tallest = Math.max(tallest, height);
+                var base = (Number(s.base) || 0) * PPM;
+                tallest = Math.max(tallest, base + height);
                 units.push({ x: X, z: Z });
+                // Nhích 1px để sàn tủ trên không trùng mặt nóc tủ dưới
+                var Y = base ? -base - 1 : 0;
 
                 if (built) {
                     var sx = s.width * PPM / built.W, sz = s.depth * PPM / built.D, sy = height / built.H;
                     html += '<div data-w3d-i="' + si + '" class="w3d-unit' + (s.selected ? ' is-selected' : '') + (s.clash ? ' is-clash' : '') + (s.ghost ? ' is-ghost' : '') + '"' +
                         (s.key ? ' data-w3d-shelf="' + esc(s.key) + '"' : '') + (s.label ? ' title="' + esc(s.label) + '"' : '') +
-                        ' style="transform:translate3d(' + px(X) + ',0px,' + px(Z) + ') rotateY(' + (-(s.rotation || 0)) + 'deg) scale3d(' +
+                        ' style="transform:translate3d(' + px(X) + ',' + px(Y) + ',' + px(Z) + ') rotateY(' + (-(s.rotation || 0)) + 'deg) scale3d(' +
                         sx.toFixed(4) + ',' + sy.toFixed(4) + ',' + sz.toFixed(4) + ') translateY(' + px(-built.H / 2) + ')">' +
                         built.html + '</div>';
                 } else {
                     // Kệ chưa có cột/tầng: chỉ vẽ khung chiếm chỗ trên sàn
                     html += '<div data-w3d-i="' + si + '" class="w3d-unit-empty' + (s.selected ? ' is-selected' : '') + '"' +
                         (s.key ? ' data-w3d-shelf="' + esc(s.key) + '"' : '') +
-                        ' style="width:' + px(s.width * PPM) + ';height:' + px(s.depth * PPM) + ';transform:translate3d(' + px(X) + ',-1px,' + px(Z) +
+                        ' style="width:' + px(s.width * PPM) + ';height:' + px(s.depth * PPM) + ';transform:translate3d(' + px(X) + ',' + px(Y - 1) + ',' + px(Z) +
                         ') rotateY(' + (-(s.rotation || 0)) + 'deg) translate3d(' + px(-s.width * PPM / 2) + ',0px,' + px(-s.depth * PPM / 2) +
                         ') rotateX(90deg)"></div>';
                 }
 
-                if (s.card && s.card.lines && s.card.lines.length) {
-                    html += cardMarkup(s, X, -height - 10, Z).replace('<div ', '<div data-w3d-i="' + si + '" ');
-                } else if (s.label) {
-                    html += '<div data-w3d-i="' + si + '" class="w3d-label w3d-unit-label w3d-bb' + (s.selected ? ' is-selected' : '') +
-                        (s.clash ? ' is-clash' : '') + (s.ghost ? ' is-ghost' : '') + '" style="transform:' +
-                        billboard(X, -height - 8, Z, 0.85) + '">' + esc(s.label) + '</div>';
+                var stack = stacks[spotOf(s)] = stacks[spotOf(s)] || { X: X, Z: Z, top: 0, items: [] };
+                stack.top = Math.max(stack.top, base + height);
+                stack.items.push({ s: s, i: si, base: base });
+            });
+
+            var tagMarkup = function(item, place, lift, max) {
+                var s = item.s;
+                var attrs = place ? ' data-w3d-i="' + item.i + '"' : '';
+                if (s.card && s.card.lines && s.card.lines.length) return cardMarkup(s, place ? place(lift + 2) : '', attrs, max);
+                if (!s.label) return '';
+                return '<div' + attrs + ' class="w3d-label w3d-unit-label' + (place ? ' w3d-bb' : '') + (s.selected ? ' is-selected' : '') +
+                    (s.clash ? ' is-clash' : '') + (s.ghost ? ' is-ghost' : '') + '"' +
+                    (place ? ' style="transform:' + place(lift) + '"' : '') + '>' + esc(s.label) + '</div>';
+            };
+
+            Object.keys(stacks).forEach(function(k) {
+                var st = stacks[k];
+                var place = function(lift) { return billboard(st.X, -st.top - lift, st.Z, 0.85); };
+                if (st.items.length === 1) {
+                    html += tagMarkup(st.items[0], place, 8);
+                    return;
+                }
+                var cards = st.items.filter(function(item) { return item.s.card; }).length;
+                var tags = st.items.slice().sort(function(a, b) { return b.base - a.base; })
+                    .map(function(item) { return tagMarkup(item, null, 0, Math.max(1, Math.floor(4 / (cards || 1)))); }).join('');
+                if (tags) {
+                    html += '<div data-w3d-i="' + st.items[0].i + '" class="w3d-bb w3d-bb-stack" style="transform:' + place(8) + '">' + tags + '</div>';
                 }
             });
 

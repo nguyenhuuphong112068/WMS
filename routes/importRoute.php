@@ -28,6 +28,8 @@ Route::prefix('/import')
             Route::get('checkThreshold', 'checkThreshold')->name('checkThreshold');
             // Trang in nhãn dán lô hàng (mã vạch Code 128), mở tab mới rồi bấm In
             Route::get('label', 'label')->name('label');
+            // Nhãn phụ: tên hoá chất, mã xuất nhập, định khu, mã QR
+            Route::get('subLabel', 'subLabel')->name('subLabel');
             // Trang in nhãn báo về khi bấm In: ghi audit log in nhãn của lô nào, mấy cái, lúc nào
             Route::post('labelPrinted', 'labelPrinted')->name('labelPrinted');
             Route::get('history', 'history')->name('history');

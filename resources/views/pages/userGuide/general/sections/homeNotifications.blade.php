@@ -7,13 +7,14 @@
 
 <h3>Đọc một dòng</h3>
 <ol class="ug-steps">
-    <li>Viền trái và chip mang màu đối tượng giống thẻ Trang chủ: <b>Vật tư</b>, <b>Hoá chất</b>, <b>Chất chuẩn</b>, <b>Dùng chung</b>.</li>
+    <li>Viền trái và chip mang màu đối tượng giống thẻ Trang chủ: <b>Vật tư</b>, <b>VPP</b>, <b>Hoá chất</b>, <b>Chất chuẩn</b>, <b>Dùng chung</b>.</li>
     <li>Nhóm nghiệp vụ (Mua hàng, Đề nghị nội bộ, Liên phòng ban, Văn phòng phẩm, KS chất lượng / hàng hỏng, Phê duyệt dữ liệu) và nhãn
         ai phải làm: <span class="ug-chip"><i class="fas fa-signature"></i> Bạn ký duyệt</span>,
         <span class="ug-chip is-warn"><i class="fas fa-people-carry"></i> Phòng xử lý</span>,
         <span class="ug-chip is-success"><i class="fas fa-user-check"></i> Cấp cho bạn</span>.</li>
     <li>Trạng thái: <span class="ug-chip is-warn"><i class="fas fa-hourglass-half"></i> Đang chờ</span> phiếu còn trên Trang chủ;
-        <span class="ug-chip is-success"><i class="fas fa-check"></i> Đã xử lý</span> kèm giờ hệ thống phát hiện phiếu không còn chờ bạn.
+        <span class="ug-chip is-success"><i class="fas fa-check"></i> Đã xử lý</span> kèm giờ hệ thống phát hiện phiếu không còn chờ bạn;
+        dòng này tự được tính là <b>đã đọc</b>, số trên chuông giảm theo.
         Phiếu đã xử lý mà lại tới lượt bạn (ví dụ bạn ký tiếp bước sau) thì quay về <b>Đang chờ</b> và lên đầu danh sách.</li>
     <li>Tên loại việc (giống tên thẻ), dòng mã phiếu · tiêu đề · thông tin thêm, và thời điểm phiếu bắt đầu chờ.</li>
     <li>Dòng có nhãn <span class="ug-chip"><i class="fas fa-bell"></i> Hệ thống</span> hoặc tên người gửi là thông báo <b>kết quả</b>
@@ -56,7 +57,7 @@
 </div>
 
 <p>Bấm một dòng để đánh dấu đã đọc và mở màn hình xử lý của phiếu. Bấm một phiếu trên thẻ Trang chủ cũng đánh dấu dòng tương ứng
-    ở đây là đã đọc. Thanh Thông báo tự cập nhật mỗi phút ở mọi màn hình.</p>
+    ở đây là đã đọc. Thanh Thông báo tự cập nhật mỗi phút ở mọi màn hình và tải lại mỗi lần bạn mở thanh.</p>
 
 <div class="ug-callout">
     <i class="fas fa-exchange-alt"></i>
