@@ -76,6 +76,9 @@ class InitialDataImporter
     /** Giai đoạn của file riêng; null = file đủ 3 giai đoạn. Chỉ đọc / nạp sheet của giai đoạn này. */
     private ?int $stage = null;
 
+    /** Phiên bản mẫu của file (file cũ đọc theo cấu trúc cột cũ - InitialDataSchema::sheetForVersion). */
+    private ?string $version = null;
+
     /** Số thứ tự mã danh mục lớn nhất đã cấp trong lần nạp này: [bảng => số]. */
     private array $codeNumbers = [];
 
@@ -194,6 +197,7 @@ class InitialDataImporter
 
         $lists = $book->getSheetByName(InitialDataSchema::LIST_SHEET);
         $version = $lists?->getCell('A2')->getValue();
+        $this->version = is_string($version) ? $version : null;
         if ($version !== InitialDataSchema::VERSION && ! isset(InitialDataSchema::COMPATIBLE_VERSIONS[$version])) {
             $this->error(null, null, 'File không đúng mẫu khởi tạo dữ liệu (phiên bản '.InitialDataSchema::VERSION.'). Vui lòng tải file mẫu mới nhất trên hệ thống và điền lại.');
 
@@ -244,7 +248,10 @@ class InitialDataImporter
             return [];
         }
 
-        foreach ($sheet['columns'] as $i => $col) {
+        // File phiên bản cũ: vị trí cột theo cấu trúc cũ, cột thêm sau coi là trống
+        $fileColumns = InitialDataSchema::sheetForVersion($sheet, $this->version)['columns'];
+
+        foreach ($fileColumns as $i => $col) {
             $header = trim((string) $ws->getCell(InitialDataSchema::letter($i).InitialDataSchema::HEADER_ROW)->getValue());
             if ($header !== InitialDataSchema::headerLabel($col)) {
                 $this->error(InitialDataSchema::HEADER_ROW, null, 'Cột '.InitialDataSchema::letter($i).' phải là "'.InitialDataSchema::headerLabel($col).'" (đang là "'.$header.'"). Không được chèn / xoá / đổi thứ tự cột.');
@@ -261,8 +268,8 @@ class InitialDataImporter
         $start = InitialDataSchema::FIRST_DATA_ROW + ($this->prefilled[$this->sheetKey] ?? 0);
 
         for ($r = $start; $r <= $lastRow; $r++) {
-            $raw = [];
-            foreach ($sheet['columns'] as $i => $col) {
+            $raw = array_fill_keys(array_column($sheet['columns'], 'key'), null);
+            foreach ($fileColumns as $i => $col) {
                 if (in_array($col['type'], ['calc', 'auto'], true)) {
                     continue;
                 }
@@ -276,7 +283,7 @@ class InitialDataImporter
             }
 
             // Mã tự sinh là công thức: lấy giá trị Excel đã tính, file chưa mở bằng Excel thì tự tính
-            foreach ($sheet['columns'] as $i => $col) {
+            foreach ($fileColumns as $i => $col) {
                 if ($col['type'] === 'auto') {
                     $cell = $ws->getCell(InitialDataSchema::letter($i).$r);
                     $raw[$col['key']] = $cell->isFormula()
@@ -1053,6 +1060,7 @@ class InitialDataImporter
                 'code' => $this->categoryCode('material_categories', 'M', $row),
                 'material_names_id' => $nameId,
                 'manufacturers_id' => $makerId,
+                'part_number' => $row['part_number'],
                 'technical_specification' => $row['technical_specification'],
                 'classification' => MaterialClassification::encode($classification),
                 'purchasing_department' => $row['purchasing_department'],

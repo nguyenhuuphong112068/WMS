@@ -49,7 +49,9 @@ class InitialDataPreview
             [InitialDataSchema::LIST_SHEET, InitialDataSchema::GUIDE_SHEET],
             array_column(InitialDataSchema::referenceSheets(), 'title')
         );
-        $prefilled = self::prefillCounts($book->getSheetByName(InitialDataSchema::LIST_SHEET));
+        $lists = $book->getSheetByName(InitialDataSchema::LIST_SHEET);
+        $prefilled = self::prefillCounts($lists);
+        $version = $lists ? (string) $lists->getCell('A2')->getValue() : null;
 
         $sheets = [];
         foreach ($book->getWorksheetIterator() as $ws) {
@@ -58,7 +60,8 @@ class InitialDataPreview
             }
 
             $key = $keys[$ws->getTitle()] ?? null;
-            $spec = $key !== null ? InitialDataSchema::sheets()[$key] : null;
+            // File phiên bản cũ: hiện theo cấu trúc cột cũ (không có cột thêm sau)
+            $spec = $key !== null ? InitialDataSchema::sheetForVersion(InitialDataSchema::sheets()[$key], $version) : null;
             $sheets[] = $spec && self::matchesTemplate($ws, $spec)
                 ? self::templateSheet($ws, $spec, $prefilled[$key] ?? 0)
                 : self::genericSheet($ws);

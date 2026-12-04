@@ -72,6 +72,13 @@ Script nằm ở `.claude/skills/cms3-access-import/scripts/`. Thư mục dữ l
 - Bước 3 tra mã H → mã C bằng `cms3_category_of_access_code()` (đúng với mã tách ở bước 6 và mã gộp thêm ở bước 8).
 - Lần 04/11/2026: xoá 12 phiếu xuất, 7 phiếu nhập, 1 cách ly, 3 phiếu nháp, 2 phiếu chuyển; thêm H1083 → C01061, H1084 (Hydranal-Titrant 2 = Metanol + Iot) → C01062; tồn QC1 1.319 lô / 1.964.794,806, QC2 568 / 781.659,455 (= Q_Ton2), QC NM1 540 / 953.606,296, PTPT 557 / 514.654,089 - khớp 100% Access.
 
+- Lần 02/12/2026 (wms = dump server 01/12): chỉ chạy bước 0 + 8 → 12 mã mới H1085–H1098 → C01066–C01077, +1 tên "n-Butyl acetate; Butyl acetate"; bỏ H1087/H1088 (Active=False, không phòng nào dùng). Chưa khai danh mục phòng cho 12 mã này. Backup `C:\WMS_db_backups\wms_truoc_them_ma_cms3_20261202.sql`.
+
+### Tách danh mục công ty theo CSDL công ty (bước 9, 02/12/2026)
+- `php scripts/9_split_by_company.php <D> [--dry]`: QC1/QC2/AD thuộc `wms`, QC (NM1) thuộc `wms_nm1`. Mã chỉ QC dùng → xoá khỏi wms; mã chỉ QC1/QC2/AD dùng → không có ở wms_nm1; mã dùng chung / không ai dùng → có ở cả hai; mã người dùng tạo trên wms → chỉ wms. Đánh lại C00001… liên tục ở cả hai DB (wms ghi lịch sử "Cập nhật" mã cũ → mới, wms_nm1 ghi "Thêm mới" kèm mã H).
+- Đã chạy 02/12/2026: wms 1.077 → 900 (C00001–C00900, 341 mã đổi số), wms_nm1 611 (C00001–C00611). Báo cáo `Desktop\TachDanhMucHoaChat_wms_wms_nm1_20261202.csv`. Backup `C:\WMS_db_backups\wms(_nm1)_truoc_tach_dm_hc_20261202.sql`.
+- Từ đây chạy bước 8/7/3 cho QC trên wms_nm1 bằng `DB_DATABASE=wms_nm1 php …` (bước 8 đang lọc mã theo mọi bộ phận Access - cần lọc lại theo DB trước khi chạy).
+
 ### Thêm bộ phận khi đã có dữ liệu thật (bước 7, 04/11/2026)
 - Bước 2 xoá & dựng lại toàn bộ danh mục công ty → KHÔNG chạy lại; dùng bước 7. Mã Access → mã C qua `cms3_category_of_access_code()` (lịch sử "Thêm mới" theo id: mã tách ở bước 6 lấy danh mục mới).
 - Định khu: `cms3_parse_location_ext()` = cms3_parse_location + `T1-A1`/`T088.1-D2` → Tủ/Tầng/Vị trí, `TL1-10`/`T25V-3`/`T088.2-1` → Tủ (trước "-")/Tầng 1/Vị trí n, `TLA1` → Tủ TL/Tầng A/Vị trí 1. `Tủ lạnh`/`Tủ mát` → tủ "LẠNH"/"MÁT"; PTPT có ~110 mã chung tủ `TH`.

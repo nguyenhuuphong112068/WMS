@@ -39,13 +39,16 @@ use Illuminate\Support\Facades\Schema;
  *   auto   : mã danh mục tự sinh bằng công thức (`prefix` + 5 số), người điền không nhập; bộ nhập
  *            đọc làm khoá tham chiếu trong file và cấp mã thật lúc nạp
  *
+ * Cột thêm sau (`since` = số phiên bản có cột, KHÔNG bắt buộc): file phiên bản cũ hơn đọc theo
+ * cấu trúc cũ (sheetForVersion) và coi cột đó là trống, nên thêm cột không làm hỏng file đang điền.
+ *
  * Dòng dữ liệu đã có trong hệ thống được điền sẵn ở đầu mỗi sheet (khoá, nền xám); số dòng
  * điền sẵn ghi ở sheet ẩn LIST_SHEET để bộ nhập bỏ qua đúng các dòng đó.
  */
 class InitialDataSchema
 {
     /** Phiên bản cấu trúc file. Đổi cột / sheet thì tăng số này để chặn file mẫu cũ. */
-    public const VERSION = 'WMS-INITIAL-DATA-V7';
+    public const VERSION = 'WMS-INITIAL-DATA-V8';
 
     /**
      * Phiên bản cũ vẫn nhận cho các giai đoạn không đổi cấu trúc: [phiên bản => [giai đoạn]].
@@ -53,14 +56,47 @@ class InitialDataSchema
      * V6 (16/11/2026) thêm sheet 37.Tên VPP (tách khỏi 15.Tên vật tư) - chỉ đổi giai đoạn 3 - 4.
      * V7 (16/11/2026) bỏ sheet 12.Tên sản phẩm + 13.Đối tượng tiêu hao (cập nhật trực tiếp trên phần mềm)
      * - chỉ đổi giai đoạn 3, file V6 giai đoạn 4 vẫn dùng được.
+     * V8 (03/12/2026) thêm cột Part Number ở 19.DM vật tư (`since` 8) - file V7 mọi giai đoạn vẫn nạp
+     * được, cột này coi là trống.
      */
-    public const COMPATIBLE_VERSIONS = ['WMS-INITIAL-DATA-V4' => [1, 2], 'WMS-INITIAL-DATA-V5' => [1, 2], 'WMS-INITIAL-DATA-V6' => [1, 2, 4]];
+    public const COMPATIBLE_VERSIONS = [
+        'WMS-INITIAL-DATA-V4' => [1, 2],
+        'WMS-INITIAL-DATA-V5' => [1, 2],
+        'WMS-INITIAL-DATA-V6' => [1, 2, 4],
+        'WMS-INITIAL-DATA-V7' => [1, 2, 3, 4],
+    ];
 
     /** File mẫu phiên bản $version, giai đoạn $stage còn dùng được (null = file đủ mọi giai đoạn). */
     public static function acceptsVersion(?string $version, ?int $stage): bool
     {
-        return $version === self::VERSION
-            || ($stage !== null && in_array($stage, self::COMPATIBLE_VERSIONS[$version] ?? [], true));
+        if ($version === self::VERSION) {
+            return true;
+        }
+        $stages = self::COMPATIBLE_VERSIONS[$version] ?? [];
+
+        return $stage !== null
+            ? in_array($stage, $stages, true)
+            : ! array_diff(array_keys(self::STAGES), $stages);
+    }
+
+    /** Số phiên bản trong chuỗi "WMS-INITIAL-DATA-V7" (null = không đọc được). */
+    public static function versionNumber(?string $version): ?int
+    {
+        return preg_match('/-V(\d+)$/', (string) $version, $m) ? (int) $m[1] : null;
+    }
+
+    /**
+     * Sheet theo đúng cấu trúc file phiên bản $version: bỏ các cột thêm sau phiên bản đó (`since`)
+     * để đọc đúng vị trí cột của file cũ. Chỉ số cột đánh lại từ 0 theo file.
+     */
+    public static function sheetForVersion(array $sheet, ?string $version): array
+    {
+        $number = self::versionNumber($version);
+        if ($number !== null) {
+            $sheet['columns'] = array_values(array_filter($sheet['columns'], fn ($col) => ($col['since'] ?? 0) <= $number));
+        }
+
+        return $sheet;
     }
 
     /** Tên sheet ẩn chứa danh sách chọn cố định + phiên bản file. */
@@ -558,6 +594,7 @@ class InitialDataSchema
                     $autoCode('M'),
                     ['key' => 'material_name', 'label' => 'Tên vật tư', 'type' => 'ref', 'ref' => 'R_TEN_VT', 'req' => true, 'width' => 40, 'hint' => 'Chọn ở sheet 15'],
                     ['key' => 'manufacturer', 'label' => 'Nhà sản xuất', 'type' => 'ref', 'ref' => 'R_NSX', 'req' => true, 'width' => 16, 'hint' => 'Chọn ở sheet 09'],
+                    ['key' => 'part_number', 'label' => 'Part Number', 'type' => 'text', 'max' => 100, 'width' => 16, 'hint' => 'Mã linh kiện. VD: 228-35097-01', 'since' => 8],
                     ['key' => 'technical_specification', 'label' => 'Thông tin kỹ thuật', 'type' => 'text', 'max' => 100, 'width' => 24, 'hint' => 'VD: Size M, hộp 100 cái'],
                     ['key' => 'cls_importance', 'label' => 'Mức độ quan trọng', 'type' => 'list', 'list' => 'cls_importance', 'req' => true, 'width' => 12, 'hint' => 'Thấp / Cao'],
                     ['key' => 'cls_dangerous', 'label' => 'Hàng nguy hiểm', 'type' => 'list', 'list' => 'cls_dangerous', 'req' => true, 'width' => 11, 'hint' => 'Có / Không'],
