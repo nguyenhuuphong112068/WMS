@@ -1,5 +1,5 @@
-<p>Mô tả <b>bản chất</b> của VPP, dùng chung cho toàn công ty. Mỗi dòng là một tổ hợp <b>Tên VPP + Nhà sản
-    xuất</b>. Các phòng chỉ dùng được VPP đã có ở đây. Danh mục này <b>không qua bước duyệt</b>: thêm là dùng
+<p>Mô tả <b>bản chất</b> của VPP, dùng chung cho toàn công ty. Mỗi dòng là một <b>Tên VPP</b> (một tên chỉ có
+    một mã, VPP không khai nhà sản xuất). Các phòng chỉ dùng được VPP đã có ở đây. Danh mục này <b>không qua bước duyệt</b>: thêm là dùng
     được ngay.</p>
 @include('pages.userGuide.shared.shot', ['src' => 'img/userGuide/vpp/danh-muc-cong-ty.png', 'caption' => 'Màn hình Danh Mục › VPP › tab Danh mục VPP công ty'])
 
@@ -8,11 +8,11 @@
     thêm được tất cả các dòng.</p>
 <ol class="ug-steps">
     <li>Bấm <span class="btn btn-sm btn-primary ug-ui"><i class="fas fa-plus"></i> Thêm mới</span>, hộp thoại mở sẵn một dòng trống.</li>
-    <li>Nếu nhiều mã cùng nhà sản xuất / đơn vị / nhóm mua hàng: chọn trước ở hàng <b>Điền nhanh cho mọi dòng</b> (ngay dưới tiêu đề
+    <li>Nếu nhiều mã cùng đơn vị / nhóm mua hàng: chọn trước ở hàng <b>Điền nhanh cho mọi dòng</b> (ngay dưới tiêu đề
         bảng). Giá trị chọn ở đây áp ngay cho mọi dòng đang có và điền sẵn cho dòng thêm sau.</li>
     <li>Bấm <span class="btn btn-sm btn-primary ug-ui"><i class="fas fa-plus"></i> Thêm dòng</span> để thêm mã, hoặc
         <span class="btn btn-sm btn-outline-primary ug-ui"><i class="fas fa-clone"></i></span> ở một dòng để nhân bản dòng đó
-        (giữ nhà sản xuất, đơn vị, nhóm mua hàng - chỉ cần chọn lại tên). Nút
+        (giữ đơn vị, nhóm mua hàng - chỉ cần chọn lại tên). Nút
         <span class="btn btn-sm btn-outline-danger ug-ui"><i class="fas fa-trash-alt"></i></span> bỏ dòng.</li>
     <li>Bấm <b>Lưu</b>. Mã cấp liên tiếp theo thứ tự dòng (cột <b>Mã</b> là mã dự kiến). Dòng để trống hoàn toàn được bỏ qua.</li>
 </ol>
@@ -27,8 +27,7 @@
 
 @include('pages.userGuide.shared.fields', ['fields' => [
     ['Mã', false, 'Hệ thống tự sinh khi lưu, dạng <span class="ug-key">P00001</span> (mã chuyển từ Vật Tư giữ phần số, đổi chữ M thành P).'],
-    ['Tên VPP', true, 'Chọn từ <b>Dữ Liệu Gốc › VPP › Tên VPP</b> (đã duyệt), danh sách tên riêng của VPP, không dùng chung với Tên Vật Tư.'],
-    ['Nhà Sản Xuất', true, 'Chọn từ <b>Dữ Liệu Gốc › Nhà Sản Xuất</b>.'],
+    ['Tên VPP', true, 'Chọn từ <b>Dữ Liệu Gốc › VPP › Tên VPP</b> (đã duyệt), danh sách tên riêng của VPP, không dùng chung với Tên Vật Tư. Tên đã có mã thì báo <i>"Tên VPP này đã có trong danh mục."</i>; hai dòng cùng tên báo <i>"Trùng tên VPP với dòng N."</i>'],
     ['Đơn Vị Tính', true, '<b>Cả công ty dùng chung một đơn vị</b> cho mỗi mã VPP: mọi phòng nhập, xuất, ghi tồn, mua hàng theo đơn vị này. Phòng không tự đổi đơn vị.'],
     ['Nhóm Mua Hàng', true, 'Mỗi VPP thuộc đúng một nhóm theo <b>cách mua hàng</b>:<ul class="mb-0">'
         . collect(\App\Support\VppClassification::CRITERIA['group']['options'])->map(fn ($name) => '<li>' . e($name) . '</li>')->implode('')
@@ -48,7 +47,7 @@
 <h3>Nhóm mua hàng ảnh hưởng tới đâu?</h3>
 <ul>
     <li><b>Trình ký Đề nghị VPP</b>: Nhóm Mua Hàng (cùng Phân Loại Của Phòng) là tiêu chí điều kiện để xác định vai trò nào phải ký.</li>
-    <li><b>Bộ phận mua hàng</b>: không chọn trên form - mọi VPP do <b>Hành Chánh</b> mua và cấp phát, nên mọi mã đều đưa được vào <a href="#de-nghi-vpp">Đề nghị VPP đến HC</a>.</li>
+    <li><b>Bộ phận mua hàng</b>: không chọn trên form - mọi VPP do <b>kho VPP</b> mua và cấp phát, nên mọi mã đều đưa được vào <a href="#de-nghi-vpp">Đề nghị VPP đến HC</a>.</li>
     <li>VPP không có tiêu chí "Cần hiệu chuẩn" nên không qua bước QA hiệu chuẩn như Vật Tư.</li>
 </ul>
 

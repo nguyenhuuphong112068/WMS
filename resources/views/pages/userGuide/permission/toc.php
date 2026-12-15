@@ -55,6 +55,8 @@ return [
                 // Khung nhìn cao để trang không bị cuộn (cuộn thì thanh tiêu đề che mất thanh công cụ)
                 ['name' => 'thiet-lap-nhom-quyen', 'url' => '/user/role', 'height' => 3600, 'maxHeight' => 760, 'pad' => 0,
                     'clip' => '.perm-toolbar-card, .perm-model-card[data-model="materData"]'],
+                ['name' => 'thiet-lap-lich-su', 'url' => '/user/role', 'js' => "__ug.click('#btnRoleHistory')", 'afterJs' => 2000,
+                    'clip' => '#roleHistoryModal .modal-content', 'maxHeight' => 760, 'pad' => 0],
                 ['name' => 'thiet-lap-loc', 'url' => '/user/role', 'height' => 3600, 'maxHeight' => 640, 'pad' => 0,
                     'clip' => '.perm-toolbar-card, .perm-model-card[data-model="materData"]',
                     'js' => "__ug.click('.perm-kind-filter [data-kind=\"chemical\"]'); __ug.click('#btnRoleFilter')",
@@ -64,7 +66,7 @@ return [
                 ['name' => 'thiet-lap-quyen-rieng', 'url' => '/user/user', 'js' => "__ug.click('.btn-user-permission')", 'afterJs' => 2500,
                     'clip' => '#UserPermissionModal .modal-content', 'maxHeight' => 640, 'pad' => 0],
             ],
-            'keywords' => 'gan vai tro user pham vi phong ban cap quyen rieng cho phep tu choi tick'],
+            'keywords' => 'gan vai tro user pham vi phong ban cap quyen rieng cho phep tu choi tick lich su phan quyen'],
     ],
     // Một mục cho mỗi module trên menu trái, cùng thứ tự với các khối trên màn hình Nhóm Quyền
     'Bảng Phân Quyền Chung' => $matrixItems,

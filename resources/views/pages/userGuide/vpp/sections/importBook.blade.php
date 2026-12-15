@@ -7,7 +7,10 @@
 
 <h3>Tạo phiếu nhập</h3>
 <ol class="ug-steps">
-    <li>Ở tab <b>Nhập VPP</b>, bấm <span class="btn btn-sm btn-primary ug-ui"><i class="fas fa-plus mr-1"></i> Nhập VPP</span>.</li>
+    <li>Ở tab <b>Nhập VPP</b>, bấm <span class="btn btn-sm btn-primary ug-ui"><i class="fas fa-plus mr-1"></i> Nhập VPP</span>. Chỉ
+        <b>phòng giữ kho VPP</b> (cờ <i>Giữ kho VPP</i> ở Dữ Liệu Gốc › Phòng Ban) tạo được phiếu nhập; ở phòng khác nút bị khoá,
+        bên cạnh ghi <i>"Chỉ phòng giữ kho VPP được nhập VPP"</i>. Phòng khác nhận VPP qua đề nghị cấp phát (lô nhận chuyển vẫn
+        hiện, kiểm tra và sửa ở đây như thường).</li>
     <li>Bấm vào ô <b>VPP</b> để mở danh sách VPP <b>phòng đang dùng</b>. Có thể lọc theo nhà sản xuất, nhóm mua hàng /
         phân loại của phòng, tình trạng tồn. Mọi mã ở <a href="#danh-muc-cong-ty">Danh mục VPP công ty</a> đều có sẵn ở
         phòng; mã không thấy là mã chưa khai hoặc đã khoá.</li>

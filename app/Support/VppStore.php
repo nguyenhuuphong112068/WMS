@@ -14,8 +14,9 @@ use Illuminate\Support\Facades\DB;
  * Các bước sau (Hành Chính cấp phát -> phòng đề nghị nhận hàng) dùng nguyên luồng liên
  * phòng ban của VppExportController.
  *
- * Phòng Hành Chính nhận ra theo cùng quy tắc với bộ phận mua hàng "Hành Chánh"
- * (MaterialPurchasing, khoá admin).
+ * Phòng giữ kho VPP khai ở Dữ Liệu Gốc > Phòng Ban, ô "Giữ kho VPP" (deparments.is_vpp_store) -
+ * tách khỏi Bộ phận mua hàng từ 10/12/2026. Chỉ phòng này được Nhập VPP, lập mua hàng VPP và nhận
+ * đề nghị cấp phát VPP.
  *
  * Đề nghị gửi tới Hành Chính CHỈ gồm VPP có Bộ Phận Mua Hàng = Hành Chánh - VPP Hành
  * Chánh mua cũng là VPP Hành Chánh cấp phát (VppClassification::isAdminPurchased).
@@ -30,17 +31,67 @@ class VppStore
     /** Khoá bộ phận mua hàng của VPP phải đề nghị từ kho VPP. */
     public const PURCHASING_KEY = VppClassification::PURCHASING_ADMIN;
 
+    /**
+     * Kỳ gửi đề nghị cấp phát VPP đến HC: từ ngày 20 đến hết ngày 25 hàng tháng (giờ hệ thống).
+     * Ngoài kỳ vẫn Lưu tạm được; chỉ người có URGENT_PERMISSION mới gửi được bất cứ lúc nào.
+     * Áp cho mọi đường gửi tới kho VPP: modal tạo / điều chỉnh, nút gửi phiếu Lưu tạm, lập từ
+     * danh sách VPP cần đề nghị Hành Chính. Đề nghị gửi phòng ban khác không bị giới hạn.
+     */
+    public const SEND_FROM_DAY = 20;
+
+    public const SEND_TO_DAY = 25;
+
+    /** Quyền "Gửi Đề Nghị VPP Đột Xuất" - quyền con của export_vpp_request. */
+    public const URGENT_PERMISSION = 'export_vpp_request_urgent';
+
     private static ?array $departmentIds = null;
 
-    /** Mọi phòng Hành Chính đang hoạt động (có thể nhiều công ty, mỗi công ty một phòng). */
+    /** Mọi phòng giữ kho VPP đang hoạt động (có thể nhiều công ty, mỗi công ty một phòng), id tăng dần. */
     public static function departmentIds(): array
     {
-        return self::$departmentIds ??= MaterialPurchasing::departmentIdsOf(self::PURCHASING_KEY);
+        return self::$departmentIds ??= DB::table('deparments')
+            ->where('isActive', 1)
+            ->where('is_vpp_store', 1)
+            ->orderBy('id')
+            ->pluck('id')
+            ->map(fn ($id) => (int) $id)
+            ->all();
     }
 
     public static function isVppDepartment(?int $departmentId): bool
     {
         return $departmentId && in_array((int) $departmentId, self::departmentIds(), true);
+    }
+
+    /** Hôm nay có nằm trong kỳ gửi đề nghị VPP đến HC (ngày 20 - 25) không. */
+    public static function inSendWindow(): bool
+    {
+        $day = (int) now()->day;
+
+        return $day >= self::SEND_FROM_DAY && $day <= self::SEND_TO_DAY;
+    }
+
+    /** Người đang đăng nhập gửi được đề nghị VPP đến HC lúc này không (trong kỳ, hoặc có quyền đột xuất). */
+    public static function canSendNow(): bool
+    {
+        return self::inSendWindow() || user_can(self::URGENT_PERMISSION);
+    }
+
+    /**
+     * Câu báo khi chặn gửi ngoài kỳ. $savedCode: phiếu vừa được giữ lại ở trạng thái Lưu tạm
+     * (bấm Gửi đề nghị lúc đã hết kỳ - nút trên trang chưa kịp khoá) để người dùng không mất dữ liệu.
+     */
+    public static function sendWindowMessage(?string $savedCode = null): string
+    {
+        return 'Chỉ gửi đề nghị cấp phát VPP đến HC từ ngày '.self::SEND_FROM_DAY.' đến ngày '.self::SEND_TO_DAY
+            .' hàng tháng (gửi ngoài kỳ cần quyền Gửi Đề Nghị VPP Đột Xuất).'
+            .($savedCode ? ' Đề nghị '.$savedCode.' đã được Lưu tạm, vui lòng gửi lại khi tới kỳ.' : '');
+    }
+
+    /** Dòng lý do ngắn cạnh nút Gửi đề nghị đang bị khoá. */
+    public static function sendWindowLabel(): string
+    {
+        return 'Chỉ gửi được từ ngày '.self::SEND_FROM_DAY.' đến ngày '.self::SEND_TO_DAY.' hàng tháng';
     }
 
     /** Tab của màn Sử Dụng VPP chứa một đề nghị liên phòng ban, theo phòng nhận đề nghị. */
@@ -51,8 +102,9 @@ class VppStore
 
     /**
      * Phòng Hành Chính mà phòng $fromDepartmentId gửi đề nghị VPP tới: ưu tiên cùng công ty,
-     * công ty chưa có thì lấy phòng Hành Chính đầu tiên. Phòng đang đứng chính là Hành Chính
-     * (không tự xin kho của mình được) hoặc hệ thống chưa có phòng Hành Chính thì trả null.
+     * công ty chưa có thì lấy phòng Hành Chính đầu tiên. Phòng đang đứng chính là kho VPP
+     * (không tự xin kho của mình được) hoặc hệ thống chưa có phòng kho VPP thì trả null.
+     * Từ 12/12/2026 kho VPP là phòng riêng "HC-Kho VPP"; phòng Hành Chính là phòng thường, đề nghị như mọi phòng.
      */
     public static function targetDepartmentId(int $fromDepartmentId): ?int
     {

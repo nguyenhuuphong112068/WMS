@@ -7,9 +7,6 @@
             $dmClassOptions = collect($datas)->filter(fn($r) => $r->classification_id)
                 ->unique('classification_id')->sortBy('classification_name')
                 ->pluck('classification_name', 'classification_id');
-            $dmMakerOptions = collect($datas)->filter(fn($r) => $r->manufacturer_name)
-                ->unique('manufacturer_name')->sortBy('manufacturer_name')
-                ->pluck('manufacturer_name');
         @endphp
 
         <div class="md-toolbar">
@@ -32,16 +29,6 @@
                                     <option value="{{ $filterKey }}:{{ $value }}">{{ $name }}</option>
                                 @endforeach
                             </optgroup>
-                        @endforeach
-                    </select>
-                </div>
-
-                <div class="dm-filter">
-                    <label for="dmMakerFilter">Nhà sản xuất</label>
-                    <select id="dmMakerFilter" class="form-control form-control-sm dm-filter-select" multiple
-                        data-placeholder="Tất cả">
-                        @foreach ($dmMakerOptions as $name)
-                            <option value="{{ $name }}">{{ $name }}</option>
                         @endforeach
                     </select>
                 </div>
@@ -82,7 +69,6 @@
                         <th class="text-center" style="width: 46px">STT</th>
                         <th style="width: 100px">Mã VPP</th>
                         <th style="width: 170px">Tên VPP</th>
-                        <th style="width: 150px">Nhà Sản Xuất</th>
                         <th style="width: 170px">Nhóm Mua Hàng</th>
                         <th style="width: 130px">Phân Loại Của Phòng</th>
                         <th class="text-center" style="width: 65px">Đơn Vị</th>
@@ -101,23 +87,12 @@
                             $dmState = $row->category_status_id == 0 ? '0' : '1';
                         @endphp
                         <tr data-class="dept:{{ $row->classification_id ?: 'none' }} {{ \App\Support\VppClassification::filterKeys($row->category_classification, $row->category_purchasing_department) }}"
-                            data-maker="{{ $row->manufacturer_name }}"
                             data-zone="{{ $row->location_code ? 'yes' : 'no' }}"
                             data-stock="{{ $row->min_stock !== null && $row->max_stock !== null ? 'yes' : 'no' }}"
                             data-status="{{ $dmState }}">
                             <td class="text-center">{{ $loop->iteration }}</td>
                             <td class="font-weight-bold">{{ $row->category_code ?: '—' }}</td>
                             <td class="font-weight-bold">{{ $row->material_name ?: '—' }}</td>
-                            <td class="md-sub">
-                                @if ($row->manufacturer_name)
-                                    {{ $row->manufacturer_name }}
-                                    @if ($row->manufacturer_short_name)
-                                        <br><span class="md-tag">{{ $row->manufacturer_short_name }}</span>
-                                    @endif
-                                @else
-                                    <span class="md-empty">—</span>
-                                @endif
-                            </td>
                             <td>
                                 @php $dmChips = \App\Support\VppClassification::chips($row->category_classification); @endphp
                                 @if ($dmChips)
@@ -209,7 +184,6 @@
                                                     'default_location_id_zone' => $row->location_zone_type ?? '',
                                                     'note' => $row->note,
                                                     'material_name' => $row->material_name,
-                                                    'manufacturer_name' => $row->manufacturer_name,
                                                 ]) }}">
                                                 <i class="fas fa-edit"></i>
                                             </button>
@@ -259,7 +233,7 @@
          * ---------- Lọc bảng VPP phòng ----------
          * Chọn nhiều trong cùng một ô: HOẶC; giữa các ô: VÀ.
          */
-        var dmWant = { cls: [], maker: [], zone: '', stock: '', status: '' };
+        var dmWant = { cls: [], zone: '', stock: '', status: '' };
 
         $('.dm-filter-select').select2({
             theme: 'bootstrap4',
@@ -292,16 +266,14 @@
 
             var $tr = $(settings.aoData[index].nTr);
             if (dmWant.cls.length && !dmMatchClass(' ' + ($tr.attr('data-class') || '') + ' ')) return false;
-            if (dmWant.maker.length && dmWant.maker.indexOf($tr.attr('data-maker') || '') === -1) return false;
             if (dmWant.zone && $tr.attr('data-zone') !== dmWant.zone) return false;
             if (dmWant.stock && $tr.attr('data-stock') !== dmWant.stock) return false;
             if (dmWant.status && $tr.attr('data-status') !== dmWant.status) return false;
             return true;
         });
 
-        $(document).on('change', '#dmClassFilter, #dmMakerFilter, #dmZoneFilter, #dmStockFilter, #dmStatusFilter', function() {
+        $(document).on('change', '#dmClassFilter, #dmZoneFilter, #dmStockFilter, #dmStatusFilter', function() {
             dmWant.cls = $('#dmClassFilter').val() || [];
-            dmWant.maker = $('#dmMakerFilter').val() || [];
             dmWant.zone = $('#dmZoneFilter').val() || '';
             dmWant.stock = $('#dmStockFilter').val() || '';
             dmWant.status = $('#dmStatusFilter').val() || '';

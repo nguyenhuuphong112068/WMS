@@ -1,11 +1,12 @@
 """Dựng 2 file Excel kiểm tra danh mục (Hoá chất, Chất chuẩn) cho 1 nhà máy + LƯU BẢN GỐC để so sánh sau.
 
-python build_check_xlsx.py <data.json> <thư mục xuất> <NM1|NM2> <thư mục bản gốc>
+python build_check_xlsx.py <data.json> <thư mục xuất> <NM1|NM2> <thư mục bản gốc> [--only=HC|CC --version=<mã phiên bản có sẵn>]
 
 - Mỗi dòng có cột ẩn "Mã dòng (không sửa)" = key ổn định từ extract_check.php (id trong DB) -> sắp xếp / lọc /
   chèn / xoá dòng vẫn ghép đúng khi so sánh.
 - Sheet ẩn hẳn (veryHidden) "_meta": mã phiên bản, loại, nhà máy, DB, ngày tạo -> compare_check_xlsx.py tự tìm bản gốc.
-- Bản gốc: <thư mục bản gốc>/<mã phiên bản>/ gồm file .xlsx y hệt bản phát hành + <tên file>.json (giá trị từng ô).
+- Tên file: KiemTra_DanhMuc_<HoaChat|ChatChuan>_<NMx>_<yyyymmdd>.xlsx.
+- Bản gốc: <thư mục bản gốc>/<mã phiên bản>/ gồm file .xlsx y hệt bản phát hành + KiemTra_DanhMuc_<..>_<NMx>.json (giá trị từng ô).
 """
 import json
 import os
@@ -17,11 +18,16 @@ from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.datavalidation import DataValidation
 
-data_file, out_dir, plant, snap_root = sys.argv[1:5]
+sys.stdout.reconfigure(encoding='utf-8')  # thư mục "Phần Mềm" trên ổ Z: không in được ở console cp1252
+ARGS = [a for a in sys.argv[1:] if not a.startswith('--')]
+OPTS = dict(a[2:].split('=', 1) for a in sys.argv[1:] if a.startswith('--') and '=' in a)
+data_file, out_dir, plant, snap_root = ARGS[:4]
 D = json.load(open(data_file, encoding='utf-8'))
 NOW = datetime.now()
 TODAY = NOW.strftime('%d/%m/%Y')
-VERSION = f'{plant}-{NOW.strftime("%Y%m%d-%H%M")}'
+# --version=NM2-20261204-1112 --only=CC: dựng lại 1 file vào phiên bản đã có (file kia đang mở / đã phát hành)
+VERSION = OPTS.get('version') or f'{plant}-{NOW.strftime("%Y%m%d-%H%M")}'
+ONLY = OPTS.get('only', '').upper()
 
 FONT = 'Arial'
 F_BASE = Font(name=FONT, size=10)
@@ -147,6 +153,8 @@ snap_dir = os.path.join(snap_root, VERSION)
 os.makedirs(snap_dir, exist_ok=True)
 
 for kind in ('chem', 'std'):
+    if ONLY and ONLY != ('HC' if kind == 'chem' else 'CC'):
+        continue
     is_chem = kind == 'chem'
     old = 'CMS 3.0' if is_chem else 'SMS 2.0'
     noun = 'HOÁ CHẤT' if is_chem else 'CHẤT CHUẨN'
@@ -207,8 +215,9 @@ for kind in ('chem', 'std'):
     ms.sheet_state = 'veryHidden'
 
     base = f'KiemTra_DanhMuc_{"HoaChat" if is_chem else "ChatChuan"}_{plant}'
-    fname = os.path.join(out_dir, base + '.xlsx')
+    xname = f'{base}_{NOW.strftime("%Y%m%d")}.xlsx'  # ngày phát hành trong tên file -> bộ phận không lẫn bản cũ
+    fname = os.path.join(out_dir, xname)
     wb.save(fname)
-    json.dump(dict(meta, file=base + '.xlsx', sheets=sheets),
+    json.dump(dict(meta, file=xname, sheets=sheets),
               open(os.path.join(snap_dir, base + '.json'), 'w', encoding='utf-8'), ensure_ascii=False)
     print(fname, VERSION, [(s['name'], len(s['rows'])) for s in sheets])

@@ -44,6 +44,11 @@
                                         <i class="fas fa-cart-shopping mr-1"></i>{{ \App\Support\MaterialClassification::purchasingLabel($data->purchasing_key) }}
                                     </span>
                                 @endif
+                                @if ($data->is_vpp_store ?? 0)
+                                    <span class="badge badge-primary" title="Giữ kho VPP - được Nhập VPP, lập mua hàng VPP, nhận đề nghị cấp phát VPP">
+                                        <i class="fas fa-warehouse mr-1"></i>Kho VPP
+                                    </span>
+                                @endif
                             </td>
                             <td class="text-center">
                                 @if ($data->isActive)
@@ -60,7 +65,7 @@
                                         <button type="button" class="btn btn-warning btn-edit mb-1"
                                             data-id="{{ $data->id }}" data-shortname="{{ $data->shortName }}"
                                             data-name="{{ $data->name }}" data-company_id="{{ $data->company_id }}"
-                                            data-is_general="{{ $data->is_general }}" data-purchasing_key="{{ $data->purchasing_key }}"
+                                            data-is_general="{{ $data->is_general }}" data-purchasing_key="{{ $data->purchasing_key }}" data-is_vpp_store="{{ $data->is_vpp_store ?? 0 }}"
                                             data-toggle="modal" data-target="#updateModal">
                                             <i class="fas fa-edit"></i>
                                         </button>
@@ -127,6 +132,7 @@
             modal.find('#update_name').val(button.data('name'));
             modal.find('#update_is_common').prop('checked', !button.data('is_general'));
             modal.find('#update_purchasing_key').val(button.data('purchasing_key') || '');
+            modal.find('#update_is_vpp_store').prop('checked', Number(button.data('is_vpp_store')) === 1);
             modal.find('[name="change_reason"]').val('');
         });
 

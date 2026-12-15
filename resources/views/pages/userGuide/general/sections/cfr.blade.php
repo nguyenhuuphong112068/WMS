@@ -52,7 +52,7 @@
                 <td>§11.300</td>
                 <td>Kiểm soát mật khẩu</td>
                 <td style="font-weight: 400">Mật khẩu đủ phức tạp, hết hạn sau 90 ngày, không dùng lại 5 mật khẩu gần nhất, mật khẩu tạm
-                    phải đổi ở lần đăng nhập đầu, khoá 15 phút sau 5 lần sai, lưu dạng mã hoá một chiều. Mọi lần đăng nhập thất bại
+                    phải đổi ở lần đăng nhập đầu, khoá 15 phút sau 3 lần sai, lưu dạng mã hoá một chiều. Mọi lần đăng nhập thất bại
                     được ghi vào <a href="#lich-su-dang-nhap">Lịch Sử Đăng Nhập</a>.</td>
             </tr>
         </tbody>

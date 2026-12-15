@@ -8,6 +8,7 @@ use App\Http\Controllers\Concerns\StoresBatchItems;
 use App\Http\Controllers\Concerns\UpdatesCategoryLeadTime;
 use App\Http\Controllers\Concerns\VerifiesSignature;
 use App\Http\Controllers\Pages\AuditTrail\AuditTrialController;
+use App\Support\CategoryDepartmentTrail;
 use App\Support\CategoryUnitConversion;
 use App\Support\DepartmentStandard;
 use App\Support\ProductList;
@@ -126,6 +127,8 @@ class StandardCategoryController extends Controller
             | đọc từ đó - chính là cột QC / QC1 / QC2 / AD của danh mục giấy.
             */
             'departmentsByCategory' => DepartmentStandard::departmentsByCategory(),
+            // Cột "Bộ Phận Tạo": phòng tạo mã + các phòng đã cập nhật (đọc từ bảng lịch sử)
+            'departmentTrail' => CategoryDepartmentTrail::byCategory('standard'),
 
             // Dữ liệu của tab Chất Chuẩn Của Phòng, đặt tiền tố ds để không đụng biến của tab 1
             'dsDatas' => $dsDatas,
@@ -422,6 +425,8 @@ class StandardCategoryController extends Controller
             'change_note' => $note,
             'change_reason' => $reason,
             'created_by' => $this->actor(),
+            // Phòng đang chọn lúc thao tác - cột "Bộ Phận Tạo" đọc từ đây
+            'department_id' => CategoryDepartmentTrail::currentDepartmentId(),
             'created_at' => now(),
         ]);
     }

@@ -30,6 +30,7 @@ class DepartmentController extends Controller
         'name' => 'Tên phòng ban',
         'is_general' => 'Phòng ban chung',
         'purchasing_key' => 'Bộ phận mua hàng',
+        'is_vpp_store' => 'Giữ kho VPP',
     ];
 
     public function index()
@@ -198,6 +199,7 @@ class DepartmentController extends Controller
             'company_id' => DB::table('companies')->pluck('name', 'id')->all(),
             'is_general' => [1 => 'Không', 0 => 'Có'],
             'purchasing_key' => \App\Support\MaterialClassification::PURCHASING_DEPARTMENTS,
+            'is_vpp_store' => [0 => 'Không', 1 => 'Có'],
         ];
     }
 
@@ -212,6 +214,8 @@ class DepartmentController extends Controller
             'is_general' => $request->has('is_common') ? 0 : 1,
             // Bộ phận mua hàng tiếp nhận dự trù / đề nghị VPP của mọi công ty - xem App\Support\MaterialPurchasing
             'purchasing_key' => $request->filled('purchasing_key') ? (string) $request->purchasing_key : null,
+            // Phòng giữ kho VPP: chỉ phòng này Nhập VPP, lập mua hàng VPP, nhận đề nghị cấp phát VPP - App\Support\VppStore
+            'is_vpp_store' => $request->has('is_vpp_store') ? 1 : 0,
         ];
     }
 }

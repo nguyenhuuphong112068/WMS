@@ -9,11 +9,11 @@ use App\Http\Controllers\Concerns\UpdatesCategoryLeadTime;
 use App\Http\Controllers\Concerns\VerifiesSignature;
 use App\Http\Controllers\Pages\AuditTrail\AuditTrialController;
 use App\Support\ActiveIngredientThreshold;
+use App\Support\CategoryDepartmentTrail;
 use App\Support\CategoryUnitConversion;
 use App\Support\CompanyContext;
 use App\Support\DepartmentChemical;
 use App\Support\MixtureHazardThreshold;
-use App\Support\ProductList;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -165,6 +165,8 @@ class ChemicalCategoryController extends Controller
             | mình có dùng (bảng chemical_department_categories). Cột "Phòng Ban Đang Dùng" đọc từ đó.
             */
             'departmentsByCategory' => DepartmentChemical::departmentsByCategory(),
+            // Cột "Bộ Phận Tạo": phòng tạo mã + các phòng đã cập nhật (đọc từ bảng lịch sử)
+            'departmentTrail' => CategoryDepartmentTrail::byCategory('chemical'),
 
             // Dữ liệu của tab Hoá Chất Của Phòng, đặt tiền tố dc để không đụng biến của tab 1
             'dcDatas' => $dcDatas,
@@ -186,12 +188,6 @@ class ChemicalCategoryController extends Controller
                 $departmentId
             ),
             'dcConversions' => CategoryUnitConversion::declaredByCategory(CategoryUnitConversion::TYPE_CHEMICAL),
-
-            // Tab 3 - Danh sách hoá chất theo sản phẩm (ChemicalProductListController): gói Sản phẩm +
-            // Chỉ tiêu, hoá chất chọn trong số đã khai cho phòng (đang dùng)
-            'plLists' => ProductList::rowsOfDepartment(ProductList::CHEMICAL, $departmentId),
-            'plPurposes' => DB::table('purposes')->where('status_id', 1)->orderBy('name')->get(['id', 'name']),
-            'plOptions' => ProductList::options(ProductList::CHEMICAL, $dcDatas),
         ]);
     }
 
@@ -810,6 +806,8 @@ class ChemicalCategoryController extends Controller
             'change_note' => $note,
             'change_reason' => $reason,
             'created_by' => $this->actor(),
+            // Phòng đang chọn lúc thao tác - cột "Bộ Phận Tạo" đọc từ đây
+            'department_id' => CategoryDepartmentTrail::currentDepartmentId(),
             'created_at' => now(),
         ]);
     }

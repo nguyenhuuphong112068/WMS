@@ -1,13 +1,13 @@
 @include('pages.userGuide.shared.flowMapLink', ['lane' => 'du-tru', 'no' => 1, 'label' => 'Mua hàng'])
 
-<p>Sau khi phiếu mua hàng được phê duyệt, chính <b>kho VPP Hành Chánh</b> (vai trò Quản lý / Tổ trưởng Kho VPP) tiếp nhận
+<p>Sau khi phiếu mua hàng được phê duyệt, chính <b>kho VPP</b> (vai trò Quản lý / Tổ trưởng Kho VPP) tiếp nhận
     và mua về. Phòng lập và bộ phận mua hàng là một nên mọi việc (<b>Tiếp nhận</b>, <b>Hoàn thành</b>, <b>Huỷ</b>) làm ngay trên trang
     chi tiết phiếu. Khác các loại hàng còn lại, mua hàng VPP <b>không có</b> tab Theo dõi mua hàng, ngày mong muốn giao, ngày hẹn đáp
     ứng và Trao đổi.</p>
 @include('pages.userGuide.shared.shot', ['src' => 'img/userGuide/vpp/theo-doi-du-tru.png', 'caption' => 'Màn hình Mua Hàng › VPP › tab Đơn mua hàng đã được phê duyệt'])
 
-<h3>Tab "Đơn mua hàng đã được phê duyệt": dành cho kho VPP Hành Chánh</h3>
-<p>Chỉ hiện với người đang chọn phòng Hành Chánh và có quyền <b>Tiếp Nhận Xử Lý Mua Hàng VPP</b> (mặc định Quản lý Kho VPP, Tổ trưởng
+<h3>Tab "Đơn mua hàng đã được phê duyệt": dành cho kho VPP</h3>
+<p>Chỉ hiện với người đang chọn phòng giữ kho VPP và có quyền <b>Tiếp Nhận Xử Lý Mua Hàng VPP</b> (mặc định Quản lý Kho VPP, Tổ trưởng
     Kho VPP; Quản Lý Bộ Phận chỉ ký, không lập / sửa / huỷ / theo dõi giao hàng).</p>
 <ol class="ug-steps">
     <li>Phiếu vừa duyệt ở trạng thái <b>Chờ tiếp nhận</b>. Bấm <b>Tiếp nhận</b> ngay trên trang chi tiết phiếu (hoặc ở Trang chủ); hệ thống ghi người và ngày tiếp nhận.</li>

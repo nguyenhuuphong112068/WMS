@@ -5,7 +5,7 @@
     |--------------------------------------------------------------------------
     | DANH MỤC - VPP (1 TRANG, 2 TAB)
     |--------------------------------------------------------------------------
-    | Tab 1 "Danh Mục VPP Công Ty" : bản chất của VPP (tên, nhà sản xuất, thông tin
+    | Tab 1 "Danh Mục VPP Công Ty" : bản chất của VPP (tên, thông tin
     |                                   kỹ thuật, phân loại, bộ phận mua hàng, thời gian đặt
     |                                   hàng), dùng chung toàn công ty, có bước duyệt
     |                                   (VppCategoryController).

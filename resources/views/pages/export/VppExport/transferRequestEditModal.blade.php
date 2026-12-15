@@ -5,7 +5,12 @@
 |
 | Dòng VPP, nút thêm dòng và picker "Danh mục tồn của phòng" dùng chung với modal tạo
 | (transferRequestModal + transferRowFields), nên hai form không lệch nhau.
+| Phiếu VPP đến HC: không có Ngày Mong Muốn; nút Gửi đề nghị chỉ mở từ ngày 20 - 25 hàng tháng,
+| trừ người có quyền Gửi Đề Nghị VPP Đột Xuất (VppStore::canSendNow).
 --}}
+@php
+    $mtEditVppCanSend = \App\Support\VppStore::canSendNow();
+@endphp
 @foreach ($transferSent->getCollection()->merge($vppSent->getCollection())->where('status', 'draft') as $req)
     @php
         $rows = ($transferItems[$req->id] ?? collect())->values();
@@ -39,10 +44,12 @@
                                     list="{{ $mtEditVpp ? 'matTitleOptionsVpp' : 'matTitleOptionsTransfer' }}" autocomplete="off"
                                     value="{{ $req->title }}" required>
                             </div>
-                            <div class="form-group mb-0">
-                                <label class="font-weight-bold" style="font-size: 0.9rem;">Ngày Mong Muốn</label>
-                                <input type="date" name="needed_date" class="form-control" value="{{ $req->needed_date ? \Carbon\Carbon::parse($req->needed_date)->format('Y-m-d') : '' }}">
-                            </div>
+                            @unless ($mtEditVpp)
+                                <div class="form-group mb-0">
+                                    <label class="font-weight-bold" style="font-size: 0.9rem;">Ngày Mong Muốn</label>
+                                    <input type="date" name="needed_date" class="form-control" value="{{ $req->needed_date ? \Carbon\Carbon::parse($req->needed_date)->format('Y-m-d') : '' }}">
+                                </div>
+                            @endunless
                         </div>
 
                         <div class="d-flex align-items-center justify-content-between mb-3 flex-wrap" style="gap: 8px;">
@@ -96,9 +103,13 @@
                     </div>
 
                     <div class="modal-footer py-2">
+                        @include('pages.export.VppExport.vppSendLock', ['vslLocked' => $mtEditVpp && ! $mtEditVppCanSend])
                         <button type="button" class="btn btn-secondary" data-dismiss="modal">Huỷ</button>
                         <button type="submit" class="btn btn-outline-primary btn-submit-edit-mat-transfer" data-action="draft"><i class="fas fa-save mr-1"></i> Lưu thay đổi</button>
-                        <button type="submit" class="btn btn-primary btn-submit-edit-mat-transfer" data-action="send"><i class="fas fa-paper-plane mr-1"></i> Gửi đề nghị</button>
+                        <button type="submit" class="btn btn-primary btn-submit-edit-mat-transfer" data-action="send"
+                            @if ($mtEditVpp && ! $mtEditVppCanSend) disabled title="{{ \App\Support\VppStore::sendWindowLabel() }}" @endif>
+                            <i class="fas fa-paper-plane mr-1"></i> Gửi đề nghị
+                        </button>
                     </div>
                 </form>
             </div>

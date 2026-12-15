@@ -8,6 +8,7 @@ use App\Http\Controllers\Pages\AuditTrail\AuditTrialController;
 use App\Support\ChemicalCode;
 use App\Support\DepartmentStandard;
 use App\Support\ListRange;
+use App\Support\QrCode;
 use App\Support\ZoneType;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -76,6 +77,12 @@ class StandardQuarantineController extends Controller
         'remove' => 'Loại bỏ',
         'return' => 'Trả về kho',
     ];
+
+    /** In nhãn Loại bỏ - Chờ huỷ ở tab "Đã loại bỏ - chờ huỷ": cùng quyền với nút Ghi nhận huỷ. */
+    public const LABEL_PERMISSION = 'export_standard_quarantine';
+
+    /** Số nhãn tối đa cho một lần in */
+    private const LABEL_MAX_COPIES = 100;
 
     /** Tab của Tồn Kho Chất Chuẩn được quay lại sau khi cách ly. */
     private const INVENTORY_TABS = ['code', 'expiring'];
@@ -851,6 +858,108 @@ class StandardQuarantineController extends Controller
         } while (DB::table(self::TABLE)->where('code', $code)->exists());
 
         return $code;
+    }
+
+    /* ==========================================================
+     |  NHÃN LOẠI BỎ - CHỜ HUỶ (tab "Đã loại bỏ - chờ huỷ")
+     ========================================================== */
+
+    /**
+     * Trang in nhãn dán lên chất chuẩn đã loại bỏ, đặt ở khu Loại Bỏ/Chờ Huỷ: tên, dải "LOẠI BỎ - CHỜ HUỶ ·
+     * mã phiếu", người / ngày quyết định, ngày cách ly, hạn dùng, số lượng, vị trí, lý do + QR mã ống chuẩn.
+     * Chỉ phiếu đang ở bước 2 (removed) của phòng đang chọn - nhãn này chỉ in ở tab "Đã loại bỏ - chờ huỷ".
+     */
+    public function label(Request $request)
+    {
+        if (! user_can(self::LABEL_PERMISSION)) {
+            abort(403, 'Cần quyền Cách Ly / Huỷ Chất Chuẩn Hỏng để in nhãn Loại bỏ - Chờ huỷ.');
+        }
+
+        $item = $this->labelRow($request->id);
+
+        if (! $item) {
+            abort(404, 'Không tìm thấy phiếu cách ly đang ở trạng thái Loại bỏ - Chờ huỷ.');
+        }
+
+        return view('pages.export.shared.quarantineLabel', [
+            'item' => $item,
+            'itemKind' => 'chất chuẩn',
+            'label' => config('standard.quarantine_label'),
+            'qr' => QrCode::render($item->import_code, 'Q', 1),
+            'maxCopies' => self::LABEL_MAX_COPIES,
+            'logUrl' => route('pages.export.standardQuarantine.labelPrinted'),
+            'backUrl' => route('pages.export.standardExport.list', ['tab' => 'quarantine', 'qstatus' => 'removed']),
+        ]);
+    }
+
+    /** Ghi audit log mỗi lần in nhãn Loại bỏ - Chờ huỷ - trang in gọi trước khi in (kể cả Ctrl+P). */
+    public function labelPrinted(Request $request)
+    {
+        if (! user_can(self::LABEL_PERMISSION)) {
+            return response()->json(['ok' => false, 'message' => 'Cần quyền Cách Ly / Huỷ Chất Chuẩn Hỏng để in nhãn Loại bỏ - Chờ huỷ.'], 403);
+        }
+
+        $copies = max(1, min(self::LABEL_MAX_COPIES, (int) $request->input('copies', 1)));
+        $item = $this->labelRow($request->id);
+
+        if (! $item) {
+            return response()->json(['ok' => false, 'message' => 'Không tìm thấy phiếu cách ly đang ở trạng thái Loại bỏ - Chờ huỷ.'], 404);
+        }
+
+        $printedAt = now();
+
+        AuditTrialController::log(
+            'In nhãn loại bỏ - chờ huỷ',
+            self::TABLE,
+            $item->id,
+            'NA',
+            'In nhãn loại bỏ - chờ huỷ chất chuẩn: '.($item->item_name ?: '(chưa có tên)')
+                .' | Phiếu cách ly: '.$item->quarantine_code
+                .' | Mã ống chuẩn: '.$item->import_code
+                .' | Số lượng nhãn: '.$copies
+                .' | Thời điểm in: '.$printedAt->format('d/m/Y H:i:s')
+        );
+
+        return response()->json([
+            'ok' => true,
+            'copies' => $copies,
+            'printedAt' => $printedAt->format('d/m/Y H:i:s'),
+        ]);
+    }
+
+    /** Phiếu cách ly đang LOẠI BỎ - CHỜ HUỶ của phòng đang chọn, kèm thông tin in nhãn. */
+    private function labelRow($id)
+    {
+        $departmentId = $this->departmentId();
+
+        return DB::table(self::TABLE)
+            ->leftJoin('standard_imports', self::TABLE.'.import_id', '=', 'standard_imports.id')
+            ->leftJoin('standard_categories', 'standard_imports.category_id', '=', 'standard_categories.id')
+            ->leftJoin('standard_names', 'standard_categories.chem_names_id', '=', 'standard_names.id')
+            ->leftJoin('locations as pending_locations', self::TABLE.'.pending_location_id', '=', 'pending_locations.id')
+            ->leftJoin('locations as rejected_locations', self::TABLE.'.rejected_location_id', '=', 'rejected_locations.id')
+            ->tap(fn ($query) => DepartmentStandard::joinUnit($query, $departmentId, 'standard_imports.category_id'))
+            ->select(
+                self::TABLE.'.id',
+                self::TABLE.'.code as quarantine_code',
+                self::TABLE.'.amount',
+                self::TABLE.'.reason',
+                self::TABLE.'.decision_note',
+                self::TABLE.'.decided_by',
+                self::TABLE.'.decided_at',
+                self::TABLE.'.created_at as quarantined_at',
+                'standard_imports.code as import_code',
+                'standard_imports.expired_date',
+                'standard_names.name as item_name',
+                'units.short_name as unit_short_name',
+                'pending_locations.code as pending_location_code',
+                'rejected_locations.code as rejected_location_code'
+            )
+            ->where(self::TABLE.'.id', (int) $id)
+            ->where(self::TABLE.'.department_id', $departmentId)
+            ->where(self::TABLE.'.status_id', 1)
+            ->where(self::TABLE.'.app_status', 'removed')
+            ->first();
     }
 
     private function departmentId(): int

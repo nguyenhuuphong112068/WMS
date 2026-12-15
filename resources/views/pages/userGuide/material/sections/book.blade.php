@@ -12,8 +12,9 @@
     với nhãn nhập vật tư, gồm lưới 2 × 3: Người / Ngày Đề Nghị, Người / Ngày Cấp Phát, Số Lượng, Hạn Dùng, kèm Mục Đích và
     <b>mã QR</b> là mã xuất nhập (quét được như nhãn nhập). Mỗi lần in ghi Audit Trail <i>In nhãn cấp phát</i>. Chọn máy in (kể cả máy in mạng từ tablet) như ở <a href="#in-nhan">Trang in nhãn</a>.</p>
 <ul>
-    <li>Dòng của phiếu <b>cách ly</b> cũng có nút này: nhãn <b>CÁCH LY - CHỜ QUYẾT ĐỊNH</b> hoặc <b>LOẠI BỎ - CHỜ HUỶ</b> (dải đen
-        + mã phiếu CL, người / ngày cách ly hoặc quyết định, vị trí, lý do) để dán lên hàng đang chờ xử lý.</li>
+    <li>Dòng của phiếu <b>cách ly</b> đang chờ quyết định cũng có nút này: nhãn <b>CÁCH LY - CHỜ QUYẾT ĐỊNH</b> (dải đen
+        + mã phiếu CL, người / ngày cách ly, vị trí, lý do) để dán lên hàng đang chờ xử lý. Nhãn <b>LOẠI BỎ - CHỜ HUỶ</b> không in ở
+        đây mà ở tab <a href="#cach-ly">Cách ly - Loại bỏ - Huỷ</a> › Đã loại bỏ - chờ huỷ.</li>
     <li>Cần quyền <b>In Nhãn Cấp Phát Vật Tư</b> (cấp sẵn cho Admin và các vai trò có quyền cấp phát); thiếu quyền thì nút mờ.</li>
 </ul>
 

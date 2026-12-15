@@ -6,9 +6,9 @@
 |   1. TÊN VẬT TƯ
 |   2. Lưới 2x3: Người | Ngày đề nghị, Người | Ngày cấp phát, Số lượng | Hạn dùng + QR mã xuất nhập
 |   3. Mục đích của dòng đề nghị
-| Dòng của phiếu cách ly (label_kind quarantined / removed) in nhãn CÁCH LY - CHỜ QUYẾT ĐỊNH /
-| LOẠI BỎ - CHỜ HUỶ: thêm dải trạng thái nền đen dưới tên, lưới = người/ngày cách ly (hoặc quyết
-| định), số lượng, hạn dùng, vị trí; ô dưới = lý do cách ly (+ nội dung quyết định).
+| Dòng của phiếu cách ly đang chờ quyết định (label_kind quarantined) in nhãn CÁCH LY - CHỜ QUYẾT
+| ĐỊNH: thêm dải trạng thái nền đen dưới tên, lưới = người/ngày cách ly, số lượng, hạn dùng, vị trí;
+| ô dưới = lý do cách ly. Nhãn LOẠI BỎ - CHỜ HUỶ dùng trang riêng pages.export.shared.quarantineLabel.
 | Mỗi lần in ghi audit log qua pages.export.materialExport.labelPrinted.
 --}}
 
@@ -39,7 +39,7 @@
         return $n > 40 ? 1.6 : ($n > 24 ? 1.8 : ($n > 16 ? 2.0 : 2.3));
     };
 
-    $lblKind = $export->label_kind;   // issue | quarantined | removed
+    $lblKind = $export->label_kind;   // issue | quarantined
     $lblAmount = rtrim(rtrim(number_format((float) $export->amount, 4, '.', ','), '0'), '.');
     $lblQty = trim($lblAmount.' '.($export->unit_short_name ?? ''));
     $lblExpiry = $lblDate($export->expired_date) ?: '—';
@@ -56,18 +56,6 @@
         ];
         $lblBottomCaption = 'Lý Do Cách Ly';
         $lblPurpose = trim((string) $export->quarantine_reason);
-    } elseif ($lblKind === 'removed') {
-        $lblBanner = 'LOẠI BỎ - CHỜ HUỶ · '.$export->quarantine_code;
-        $lblCells = [
-            ['Người Quyết Định', $export->decided_by ?: '—', true, false],
-            ['Ngày Quyết Định', $lblDate($export->decided_at) ?: '—', false, false],
-            ['Ngày Cách Ly', $lblDate($export->quarantined_at) ?: '—', false, false],
-            ['Hạn Dùng', $lblExpiry, false, false],
-            ['Số Lượng', $lblQty, false, false],
-            ['Vị Trí', $export->rejected_location_code ?: ($export->pending_location_code ?: '—'), false, false],
-        ];
-        $lblBottomCaption = 'Lý Do Cách Ly / Quyết Định';
-        $lblPurpose = trim(implode(' | ', array_filter([trim((string) $export->quarantine_reason), trim((string) $export->decision_note)])));
     } else {
         $lblBanner = null;
         $lblCells = [

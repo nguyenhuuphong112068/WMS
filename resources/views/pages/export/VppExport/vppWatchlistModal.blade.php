@@ -8,7 +8,9 @@
 | nhận hàng y như luồng liên phòng ban.
 |
 | Hai cách lập (ô mode, nút trên thanh công cụ của bảng chọn sẵn):
-|   new    : Tạo đề nghị mới - Tiêu đề / Ngày cần dùng / Ghi chú, Lưu tạm hoặc Gửi đề nghị.
+|   new    : Tạo đề nghị mới - Tiêu đề / Ghi chú, Lưu tạm hoặc Gửi đề nghị. Không có Ngày cần dùng
+|            (cấp theo kỳ hàng tháng); Gửi đề nghị chỉ mở từ ngày 20 - 25 hàng tháng, trừ quyền
+|            Gửi Đề Nghị VPP Đột Xuất (VppStore::canSendNow).
 |   append : Thêm vào đề nghị nháp - chọn một phiếu đang Lưu tạm của phòng gửi HC ($vppDrafts),
 |            các VPP được thêm vào phiếu đó, phiếu vẫn Nháp.
 --}}
@@ -16,6 +18,7 @@
     $vppBag = $errors->getBag('vppWatchlistErrors');
     $vppDrafts = $vppDrafts ?? collect();
     $vppWlMode = $vppBag->any() && old('mode') === 'append' && $vppDrafts->isNotEmpty() ? 'append' : 'new';
+    $vppWlCanSend = \App\Support\VppStore::canSendNow();
 @endphp
 
 @if ($vppTarget)
@@ -89,17 +92,7 @@
                                 </div>
                             </div>
 
-                            <div class="form-group col-md-2">
-                                <label>Ngày Cần Dùng</label>
-                                <input type="date" name="needed_date"
-                                    class="form-control {{ $vppBag->has('needed_date') ? 'is-invalid' : '' }}"
-                                    value="{{ $vppBag->any() ? old('needed_date') : '' }}">
-                                @if ($vppBag->has('needed_date'))
-                                    <span class="md-error">{{ $vppBag->first('needed_date') }}</span>
-                                @endif
-                            </div>
-
-                            <div class="form-group col-md-2">
+                            <div class="form-group col-md-4">
                                 <label>Ghi Chú</label>
                                 <input type="text" name="note" maxlength="500"
                                     class="form-control {{ $vppBag->has('note') ? 'is-invalid' : '' }}"
@@ -150,11 +143,17 @@
                     </div>
 
                     <div class="modal-footer">
+                        @unless ($vppWlCanSend)
+                            <div class="vpp-wl-part mr-auto" data-mode="new">
+                                @include('pages.export.VppExport.vppSendLock', ['vslLocked' => true])
+                            </div>
+                        @endunless
                         <button type="button" class="btn btn-secondary" data-dismiss="modal">Huỷ</button>
                         <button type="submit" class="btn btn-outline-primary btn-vpp-wl-submit vpp-wl-part" data-mode="new" data-action="draft">
                             <i class="fas fa-save mr-1"></i> Lưu tạm
                         </button>
-                        <button type="submit" class="btn btn-primary btn-vpp-wl-submit vpp-wl-part" data-mode="new" data-action="send">
+                        <button type="submit" class="btn btn-primary btn-vpp-wl-submit vpp-wl-part" data-mode="new" data-action="send"
+                            @unless ($vppWlCanSend) disabled title="{{ \App\Support\VppStore::sendWindowLabel() }}" @endunless>
                             <i class="fas fa-paper-plane mr-1"></i> Gửi đề nghị
                         </button>
                         @if ($vppDrafts->isNotEmpty())

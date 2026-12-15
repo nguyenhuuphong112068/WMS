@@ -96,9 +96,17 @@
                     {{-- Ghi sử dụng VPP ngay trên tab Sổ: lưu là thành dòng mới của sổ, trừ tồn ngay --}}
                     @perm(\App\Http\Controllers\Pages\Export\VppExportController::ISSUE_PERMISSION)
                         <div class="md-toolbar">
-                            <button type="button" class="btn btn-primary btn-vpp-use">
-                                <i class="fas fa-plus mr-1"></i> Sử dụng VPP
-                            </button>
+                            @if ($vppIsAdminDepartment)
+                                {{-- Kho VPP chính chỉ nhập / cấp phát, muốn dùng thì phòng HC đề nghị cấp phát như phòng khác --}}
+                                <button type="button" class="btn btn-primary" disabled>
+                                    <i class="fas fa-plus mr-1"></i> Sử dụng VPP
+                                </button>
+                                <span class="text-muted small ml-2"><i class="fas fa-lock mr-1"></i>Kho VPP chính không sử dụng trực tiếp, vui lòng đề nghị cấp phát</span>
+                            @else
+                                <button type="button" class="btn btn-primary btn-vpp-use">
+                                    <i class="fas fa-plus mr-1"></i> Sử dụng VPP
+                                </button>
+                            @endif
                         </div>
                     @endperm
 

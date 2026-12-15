@@ -45,27 +45,7 @@
                             </div>
 
                             <div class="row">
-                                <div class="col-md-6">
-                                    <div class="form-group">
-                                        <label>Nhà Sản Xuất <span class="text-danger">*</span></label>
-                                        <select name="manufacturers_id"
-                                            class="form-control cat-select {{ $bag->has('manufacturers_id') ? 'is-invalid' : '' }}"
-                                            required>
-                                            <option value="">-- Chọn nhà sản xuất --</option>
-                                            @foreach ($manufacturers as $option)
-                                                <option value="{{ $option->id }}"
-                                                    {{ old('manufacturers_id') == $option->id ? 'selected' : '' }}>
-                                                    {{ $option->name }}
-                                                </option>
-                                            @endforeach
-                                        </select>
-                                        @if ($bag->has('manufacturers_id'))
-                                            <span class="md-error">{{ $bag->first('manufacturers_id') }}</span>
-                                        @endif
-                                    </div>
-                                </div>
-
-                                <div class="col-md-6">
+                                <div class="col-md-12">
                                     <div class="form-group">
                                         <label>Đơn Vị Tính <span class="text-danger">*</span></label>
                                         <select name="unit_id"
@@ -88,7 +68,6 @@
 
                             <div class="md-hint">
                                 <i class="fas fa-exclamation-circle mr-1"></i>
-                                Sau khi sửa, bản ghi quay về trạng thái <b>Chờ duyệt</b> và cần được duyệt lại.
                                 Nội dung thay đổi được lưu lại ở mục <b>Lịch sử thay đổi</b>.
                             </div>
 

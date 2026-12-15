@@ -11,6 +11,8 @@
 | $mtShowReceived (false thì bỏ hẳn card gửi đến - phòng không bao giờ nhận loại đề nghị này),
 | $mtCreate (tuỳ chọn ['target' => '#modal', 'label' => ...]: nút tạo đề nghị đặt cùng hàng tab con
 | của card "gửi đi").
+| Card gửi đến của tab VPP đến HC (phòng giữ kho VPP, có $vppSummary) thêm tab con thứ 3 "Tổng hợp đề nghị"
+| (requestSummaryPane, App\Support\VppRequestSummary).
 | Biến đặt tiền tố $mt... để không đè $expReqBadge của tab đề nghị nội bộ.
 --}}
 @php
@@ -31,6 +33,10 @@
     // Bước ký của phiếu (Dữ Liệu Gốc > Trình Ký Đề Nghị Liên Phòng Ban) - App\Support\VppTransferSignFlow
     $mtSignsOf = fn($req) => ($transferSigns ?? collect())->get($req->id, collect());
     $mtToSign = $mtToSign ?? collect();
+    // Tab VPP đến HC: phiếu Lưu tạm chỉ gửi được từ ngày 20 - 25 hàng tháng, trừ quyền Gửi Đề Nghị VPP Đột Xuất
+    $mtSendLocked = $mtTab === \App\Support\VppStore::TAB && ! \App\Support\VppStore::canSendNow();
+    // Đề nghị VPP đến HC cấp theo kỳ hàng tháng, không có Ngày Mong Muốn
+    $mtShowNeeded = $mtTab !== \App\Support\VppStore::TAB;
 @endphp
 
 {{-- CSS + JS tab con Chờ xử lý / Đã hoàn thành (.mt-subhead, .mt-subtabs) ở pages/export/shared/assets --}}
@@ -128,7 +134,10 @@
     @continue(! $mtCard['show'])
     @php
         $mtSide = $mtCard['side'];
-        $mtSubDone = request($mtCard['subKey']) === 'done';
+        // Tab con thứ 3 "Tổng hợp đề nghị" - chỉ card gửi đến của tab VPP đến HC, phòng giữ kho VPP (VppRequestSummary)
+        $mtHasSummary = $mtSide === 'received' && $mtTab === \App\Support\VppStore::TAB && ! empty($vppSummary);
+        $mtSubSummary = $mtHasSummary && request($mtCard['subKey']) === \App\Support\VppRequestSummary::SUB_VALUE;
+        $mtSubDone = ! $mtSubSummary && request($mtCard['subKey']) === 'done';
         $mtPaneId = $mtTableId . $mtCard['key'];
     @endphp
     <div class="exp-req-card {{ $mtCard['class'] }}">
@@ -143,7 +152,7 @@
     <div class="mt-subhead">
         <ul class="nav nav-tabs mt-subtabs" role="tablist">
             <li class="nav-item">
-                <a class="nav-link {{ $mtSubDone ? '' : 'active' }}" data-toggle="tab" role="tab"
+                <a class="nav-link {{ $mtSubDone || $mtSubSummary ? '' : 'active' }}" data-toggle="tab" role="tab"
                     href="#{{ $mtPaneId }}Pending" data-sub-key="{{ $mtCard['subKey'] }}" data-sub-value="">
                     <i class="fas fa-hourglass-half mr-1"></i> Chờ xử lý
                     <span class="badge badge-warning">{{ $mtCard['pending']->total() }}</span>
@@ -156,6 +165,15 @@
                     <span class="badge badge-success">{{ $mtCard['done']->total() }}</span>
                 </a>
             </li>
+            @if ($mtHasSummary)
+                <li class="nav-item">
+                    <a class="nav-link {{ $mtSubSummary ? 'active' : '' }}" data-toggle="tab" role="tab"
+                        href="#{{ $mtPaneId }}Summary" data-sub-key="{{ $mtCard['subKey'] }}" data-sub-value="{{ \App\Support\VppRequestSummary::SUB_VALUE }}">
+                        <i class="fas fa-layer-group mr-1"></i> Tổng hợp đề nghị
+                        <span class="badge badge-info">{{ $vppSummary['month']->format('m/Y') }}</span>
+                    </a>
+                </li>
+            @endif
         </ul>
 
         @if ($mtSide === 'sent' && ! empty($mtCreate))
@@ -173,7 +191,7 @@
             $mtList = $mtCard[$mtSub];
             $mtIsDone = $mtSub === 'done';
         @endphp
-        <div class="tab-pane fade {{ $mtIsDone === $mtSubDone ? 'show active' : '' }}" id="{{ $mtPaneId }}{{ $mtSubId }}" role="tabpanel">
+        <div class="tab-pane fade {{ ($mtIsDone ? $mtSubDone : ! $mtSubDone && ! $mtSubSummary) ? 'show active' : '' }}" id="{{ $mtPaneId }}{{ $mtSubId }}" role="tabpanel">
 
     @if ($mtIsDone)
         @include('pages.shared.rangeFilter', [
@@ -201,7 +219,9 @@
                     <th style="width: 140px">Trạng Thái</th>
                     <th style="width: 140px">Người Lập</th>
                     <th style="width: 120px">Ngày Lập</th>
-                    <th style="width: 120px">Ngày Mong Muốn</th>
+                    @if ($mtShowNeeded)
+                        <th style="width: 120px">Ngày Mong Muốn</th>
+                    @endif
                     <th style="width: 130px">Thao Tác</th>
                 </tr>
             </thead>
@@ -238,7 +258,9 @@
                         </td>
                         <td class="align-middle">{{ $req->updated_by ?: $req->created_by ?: '—' }}</td>
                         <td class="text-center align-middle">{{ $expDate($req->created_at) }}</td>
-                        <td class="text-center align-middle">{{ $req->needed_date ? $expDate($req->needed_date) : '—' }}</td>
+                        @if ($mtShowNeeded)
+                            <td class="text-center align-middle">{{ $req->needed_date ? $expDate($req->needed_date) : '—' }}</td>
+                        @endif
                         <td class="text-center align-middle" style="white-space: nowrap;">
                             @if ($mtSide === 'sent' && $req->status === 'draft' && user_can('export_vpp_request'))
                                 <button type="button" class="btn btn-sm btn-warning px-2 py-1 shadow-sm mr-1"
@@ -249,9 +271,17 @@
                                 <form action="{{ route('pages.export.vppExport.transferRequestSend') }}" method="POST" class="d-inline-block">
                                     @csrf
                                     <input type="hidden" name="transfer_request_id" value="{{ $req->id }}">
-                                    <button type="submit" class="btn btn-sm btn-primary px-2 py-1 shadow-sm mr-1" title="Gửi đề nghị này đi">
-                                        <i class="fas fa-paper-plane"></i>
-                                    </button>
+                                    @if ($mtSendLocked)
+                                        {{-- Đề nghị VPP đến HC chỉ gửi từ ngày 20 - 25 hàng tháng (VppStore::canSendNow) --}}
+                                        <button type="button" class="btn btn-sm btn-primary px-2 py-1 shadow-sm mr-1" disabled
+                                            title="{{ \App\Support\VppStore::sendWindowLabel() }}">
+                                            <i class="fas fa-paper-plane"></i>
+                                        </button>
+                                    @else
+                                        <button type="submit" class="btn btn-sm btn-primary px-2 py-1 shadow-sm mr-1" title="Gửi đề nghị này đi">
+                                            <i class="fas fa-paper-plane"></i>
+                                        </button>
+                                    @endif
                                 </form>
                                 <form class="form-md-confirm d-inline-block"
                                     action="{{ route('pages.export.vppExport.transferRequestDestroy') }}" method="POST"
@@ -287,7 +317,7 @@
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="10" class="text-center text-muted py-4">{{ $mtIsDone ? $mtCard['emptyDone'] : $mtCard['emptyPending'] }}</td>
+                        <td colspan="{{ $mtShowNeeded ? 10 : 9 }}" class="text-center text-muted py-4">{{ $mtIsDone ? $mtCard['emptyDone'] : $mtCard['emptyPending'] }}</td>
                     </tr>
                 @endforelse
             </tbody>
@@ -306,6 +336,15 @@
 
         </div>
     @endforeach
+
+    @if ($mtHasSummary)
+        <div class="tab-pane fade {{ $mtSubSummary ? 'show active' : '' }}" id="{{ $mtPaneId }}Summary" role="tabpanel">
+            @include('pages.export.VppExport.requestSummaryPane', [
+                'vsSummary' => $vppSummary,
+                'vsSubKey' => $mtCard['subKey'],
+            ])
+        </div>
+    @endif
     </div>
 
         </div>

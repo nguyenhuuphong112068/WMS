@@ -42,6 +42,21 @@ class VppTransferSignFlow extends TransferSignFlow
         self::SCOPE_DEPARTMENT => 'Phòng cố định',
     ];
 
+    /**
+     * Gửi phiếu như TransferSignFlow::start(), gửi được (không bị giữ Lưu tạm) thì ghi sent_at -
+     * tab "Tổng hợp đề nghị" chia đề nghị VPP đến HC theo tháng cấp phát từ ngày gửi (VppRequestSummary).
+     */
+    public static function start(int $requestId, string $actor): array
+    {
+        $result = parent::start($requestId, $actor);
+
+        if ($result['status'] !== 'draft') {
+            \Illuminate\Support\Facades\DB::table(static::REQUEST_TABLE)->where('id', $requestId)->update(['sent_at' => now()]);
+        }
+
+        return $result;
+    }
+
     /** Loại đề nghị theo phòng nhận: gửi Hành Chính (kho VPP) là VPP, còn lại là liên phòng ban. */
     public static function kindFor(?int $toDepartmentId): string
     {

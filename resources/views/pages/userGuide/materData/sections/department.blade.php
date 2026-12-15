@@ -10,6 +10,7 @@
     ['Tên Viết Tắt', true, 'Ví dụ: <span class="ug-key">QC1</span>, <span class="ug-key">AD</span>. Không trùng <b>trong cùng một công ty</b>.'],
     ['Tên Phòng Ban', true, 'Tên đầy đủ. Không trùng trong cùng một công ty.'],
     ['Bộ Phận Mua Hàng', false, 'Chọn <b>Cung Ứng</b> hoặc <b>Hành Chánh</b> nếu phòng ban này là bộ phận mua hàng. Để trống với phòng ban thông thường.'],
+    ['Giữ kho VPP', false, 'Tick cho phòng giữ kho VPP chính (hiện là <b>HC-Kho VPP</b>): chỉ phòng có cờ này được <b>Nhập VPP</b>, <b>lập mua hàng VPP</b> và nhận <b>đề nghị cấp phát VPP</b> của các phòng; kho này không ghi sử dụng VPP trực tiếp. Cột <b>Phân Loại</b> của bảng hiện nhãn <span class="badge badge-primary"><i class="fas fa-warehouse mr-1"></i>Kho VPP</span>. Bộ phận mua VPP và phòng giữ kho VPP khai tách nhau nên đổi được độc lập.'],
     ['Phòng ban chung', false, 'Tick khi phòng ban chỉ dùng để gắn tài khoản người dùng: không hiện ở Chuyển Bộ Phận và không tham gia nghiệp vụ kho.'],
 ]])
 

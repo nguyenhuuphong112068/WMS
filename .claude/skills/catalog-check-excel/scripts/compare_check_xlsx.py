@@ -20,7 +20,7 @@ from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.utils import get_column_letter
 
 KEY_HEADER = 'Mã dòng (không sửa)'
-DEFAULT_ROOT = r'C:\WMS_db_backups\KiemTraDanhMuc'
+DEFAULT_ROOT = r'Z:\16. Phần Mềm\10. CMS\04. WMS_db_backups\KiemTraDanhMuc'
 
 
 def norm_header(h):
@@ -70,6 +70,7 @@ def find_snapshot(path, meta, root, forced):
         return forced
     base = os.path.splitext(os.path.basename(path))[0]
     base = re.sub(r'(_SoSanh.*|\s*\(\d+\)|[-_ ]?(QC-?B\d|PTPT|KTCL|sua|da ?sua|edited).*)$', '', base, flags=re.I)
+    base = re.sub(r'[-_ ]\d{8}.*$', '', base)  # bỏ ngày phát hành trong tên file (KiemTra_..._NM2_20261204)
     if meta.get('version'):
         cands = glob.glob(os.path.join(root, meta['version'], '*.json'))
         cands = [c for c in cands if json.load(open(c, encoding='utf-8')).get('kind') == meta.get('kind')]

@@ -8,6 +8,8 @@
 | Dựng HAI modal cùng một form, chỉ khác phòng nhận:
 |   #matTransferRequestModal : Chuyển liên phòng ban - tự chọn phòng (đã loại phòng Hành Chính).
 |   #matVppRequestModal      : Đề nghị VPP - phòng nhận cố định là phòng Hành Chính ($vppTarget).
+|                              Không có Ngày Mong Muốn; nút Gửi đề nghị chỉ mở từ ngày 20 - 25 hàng
+|                              tháng, trừ người có quyền Gửi Đề Nghị VPP Đột Xuất (VppStore::canSendNow).
 | Lưu lỗi validate thì chỉ modal của đúng loại vừa gửi được điền lại old() và tự mở lại.
 --}}
 @php
@@ -40,6 +42,7 @@
 
     $mtHasCreateErrors = $errors->transferCreateErrors->any();
     $mtOldKind = $mtHasCreateErrors ? \App\Support\VppStore::tabFor((int) old('to_department_id')) : null;
+    $mtVppCanSend = \App\Support\VppStore::canSendNow();
 @endphp
 
 @foreach ($mtCreateModals as $mtCm)
@@ -71,10 +74,13 @@
                                 list="{{ $mtIsVpp ? 'matTitleOptionsVpp' : 'matTitleOptionsTransfer' }}" autocomplete="off"
                                 placeholder="{{ $mtCm['placeholder'] }}" value="{{ $mtOld('title') }}" required>
                         </div>
-                        <div class="form-group mb-0">
-                            <label class="font-weight-bold" style="font-size: 0.9rem;">Ngày Mong Muốn</label>
-                            <input type="date" name="needed_date" class="form-control" value="{{ $mtOld('needed_date') }}">
-                        </div>
+                        {{-- Đề nghị VPP đến HC cấp theo kỳ hàng tháng nên không có Ngày Mong Muốn --}}
+                        @unless ($mtIsVpp)
+                            <div class="form-group mb-0">
+                                <label class="font-weight-bold" style="font-size: 0.9rem;">Ngày Mong Muốn</label>
+                                <input type="date" name="needed_date" class="form-control" value="{{ $mtOld('needed_date') }}">
+                            </div>
+                        @endunless
                     </div>
 
                     <div class="d-flex align-items-center justify-content-between mb-3 flex-wrap" style="gap: 8px;">
@@ -140,9 +146,13 @@
                 </div>
 
                 <div class="modal-footer">
+                    @include('pages.export.VppExport.vppSendLock', ['vslLocked' => $mtIsVpp && ! $mtVppCanSend])
                     <button type="button" class="btn btn-secondary" data-dismiss="modal">Huỷ</button>
                     <button type="submit" class="btn btn-outline-primary btn-submit-mat-transfer" data-action="draft"><i class="fas fa-save mr-1"></i> Lưu tạm</button>
-                    <button type="submit" class="btn btn-primary btn-submit-mat-transfer" data-action="send"><i class="fas fa-paper-plane mr-1"></i> Gửi đề nghị</button>
+                    <button type="submit" class="btn btn-primary btn-submit-mat-transfer" data-action="send"
+                        @if ($mtIsVpp && ! $mtVppCanSend) disabled title="{{ \App\Support\VppStore::sendWindowLabel() }}" @endif>
+                        <i class="fas fa-paper-plane mr-1"></i> Gửi đề nghị
+                    </button>
                 </div>
             </form>
         </div>

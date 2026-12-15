@@ -28,6 +28,9 @@
                         <th class="text-center" style="width: 95px">Thời Gian Đặt Hàng</th>
                         <th style="width: 200px" title="Nhóm chuẩn quyết định mã ống chuẩn khi nhập kho">
                             Phân Nhóm Chuẩn</th>
+                        <th style="width: 150px"
+                            title="Phòng ban đã tạo mã chất chuẩn (chip đậm) và các phòng ban đã cập nhật mã sau đó (chip viền đứt)">
+                            Bộ Phận Tạo</th>
                         <th style="width: 170px"
                             title="Các phòng ban đã khai dùng chất chuẩn này (bảng standard_department_categories)">
                             Phòng Ban Đang Dùng</th>
@@ -104,6 +107,7 @@
                                     <span class="md-empty">—</span>
                                 @endif
                             </td>
+                            @include('pages.category.shared.creatorDepartmentCell', ['trail' => $departmentTrail[$row->id] ?? null])
                             <td data-order="{{ $sdDepartments->count() }}">
                                 @if ($sdDepartments->isNotEmpty())
                                     <div class="sgr-chips">

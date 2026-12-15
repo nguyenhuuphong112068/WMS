@@ -52,8 +52,7 @@
     <li><b>Cần HC trước khi cấp phát</b>: vật tư phải qua bước <a href="#hieu-chuan">Hiệu chuẩn</a> mới cấp phát được.
         <b>Cần HC sau khi cấp phát</b>: cấp phát bình thường, hiệu chuẩn sau (không giữ chỗ, không cách ly).</li>
     <li><b>Mức Độ Quan Trọng</b> quyết định hạn mức <a href="#ton-kho">cân đối</a>: Cao không được cân đối, Thấp tối đa 2% lượng nhập.</li>
-    <li><b>Bộ phận mua hàng</b>: không chọn trên form - mọi vật tư do <b>Cung Ứng</b> mua. Văn phòng phẩm do Hành Chánh mua khai ở module
-        <a href="{{ route('pages.userGuide.show', 'vpp') }}">VPP</a>.</li>
+    <li><b>Bộ phận mua hàng</b>: không chọn trên form - mọi vật tư do <b>Cung Ứng</b> mua.</li>
 </ul>
 
 <h3>Điều chỉnh thời gian đặt hàng</h3>

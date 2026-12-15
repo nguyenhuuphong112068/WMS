@@ -22,8 +22,7 @@
     <i class="fas fa-info-circle"></i>
     <div>
         <ul class="mb-0 pl-3">
-            <li>Danh sách gồm mọi vật tư (trong và ngoài danh mục) - đều do <b>Cung Ứng</b> mua. Văn phòng phẩm xin ở module
-                <a href="{{ route('pages.userGuide.show', 'vpp') }}">VPP</a>.</li>
+            <li>Danh sách gồm mọi vật tư (trong và ngoài danh mục) - đều do <b>Cung Ứng</b> mua.</li>
             <li>Bấm <b>Bỏ ghi nhớ</b> để gỡ một vật tư. Nếu tồn vẫn dưới ngưỡng thì vật tư sẽ tự hiện lại.</li>
         </ul>
     </div>

@@ -41,6 +41,9 @@
                         <th class="text-center" style="width: 140px"
                             title="Các lần khai báo trên Cổng thông tin quốc gia (Mã hồ sơ + Code nhà sản xuất) - khai báo được nhiều lần">
                             Khai Báo Cổng TT Quốc Gia</th>
+                        <th style="width: 150px"
+                            title="Phòng ban đã tạo mã danh mục (chip đậm) và các phòng ban đã cập nhật mã sau đó (chip viền đứt)">
+                            Bộ Phận Tạo</th>
                         <th style="width: 170px"
                             title="Các phòng ban đã khai dùng hoá chất này (bảng chemical_department_categories)">
                             Phòng Ban Đang Dùng</th>
@@ -254,6 +257,7 @@
                                     </form>
                                 @endperm
                             </td>
+                            @include('pages.category.shared.creatorDepartmentCell', ['trail' => $departmentTrail[$row->id] ?? null])
                             {{-- Phòng ban đang dùng: danh mục chung toàn công ty, phòng nào khai mới hiện --}}
                             @php
                                 $catDepartments = $departmentsByCategory[$row->id] ?? collect();

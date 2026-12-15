@@ -114,8 +114,11 @@ class MaterialExportController extends Controller
     /** Quyền in nhãn cấp phát ở tab Sổ Cấp Phát */
     public const LABEL_PERMISSION = 'export_material_label';
 
-    /** Trạng thái phiếu cách ly in được nhãn ở Sổ Cấp Phát: chờ quyết định, đã loại bỏ - chờ huỷ */
-    public const LABEL_QUARANTINE_STATUSES = ['quarantined', 'removed'];
+    /**
+     * Trạng thái phiếu cách ly in được nhãn ở Sổ Cấp Phát: chỉ chờ quyết định. Nhãn Loại bỏ - Chờ huỷ
+     * chỉ in ở tab "Đã loại bỏ - chờ huỷ" (MaterialQuarantineController::label).
+     */
+    public const LABEL_QUARANTINE_STATUSES = ['quarantined'];
 
     /** Số nhãn cấp phát tối đa cho một lần in */
     private const LABEL_MAX_COPIES = 100;
@@ -1914,9 +1917,9 @@ class MaterialExportController extends Controller
     /**
      * Dòng sổ cấp phát in được nhãn, kèm thông tin in nhãn:
      *   - label_kind = issue      : phiếu loại Sử dụng (nhãn cấp phát);
-     *   - label_kind = quarantined: dòng của phiếu cách ly đang CHỜ QUYẾT ĐỊNH;
-     *   - label_kind = removed    : dòng của phiếu cách ly đã LOẠI BỎ - CHỜ HUỶ.
-     * Phiếu cách ly đã huỷ / trả về kho, loại bỏ lập thẳng, chuyển liên phòng ban: không có nhãn.
+     *   - label_kind = quarantined: dòng của phiếu cách ly đang CHỜ QUYẾT ĐỊNH.
+     * Phiếu cách ly đã loại bỏ (nhãn in ở tab "Đã loại bỏ - chờ huỷ") / đã huỷ / trả về kho, loại bỏ
+     * lập thẳng, chuyển liên phòng ban: không có nhãn ở đây.
      */
     private function labelRow($id)
     {

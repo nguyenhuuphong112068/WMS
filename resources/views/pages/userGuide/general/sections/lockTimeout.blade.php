@@ -3,10 +3,10 @@
 
 <h3>Khoá tạm khi nhập sai mật khẩu</h3>
 <ol class="ug-steps">
-    <li>Mỗi lần nhập sai, hệ thống báo số lần sai, ví dụ <i>"PassWord Không Chính Xác... (sai 2/5 lần)"</i>.</li>
-    <li>Sai liên tiếp <b>5 lần</b>: tài khoản bị khoá <b>15 phút</b>. Trong thời gian này nhập đúng mật khẩu cũng không vào được,
+    <li>Mỗi lần nhập sai, hệ thống báo số lần sai, ví dụ <i>"PassWord Không Chính Xác... (sai 2/3 lần)"</i>.</li>
+    <li>Sai liên tiếp <b>3 lần</b>: tài khoản bị khoá <b>15 phút</b>. Trong thời gian này nhập đúng mật khẩu cũng không vào được,
         hệ thống báo còn bao nhiêu phút.
-        @include('pages.userGuide.shared.shot', ['src' => 'img/userGuide/general/login-locked.png', 'caption' => 'Tài khoản bị khoá 15 phút sau 5 lần sai', 'width' => 340])
+        @include('pages.userGuide.shared.shot', ['src' => 'img/userGuide/general/login-locked.png', 'caption' => 'Tài khoản bị khoá 15 phút sau 3 lần sai', 'width' => 340])
     </li>
     <li>Hết 15 phút tài khoản tự mở. Cần vào gấp thì nhờ quản trị viên <a href="#quan-tri-tai-khoan">reset mật khẩu</a>, việc này
         mở khoá ngay.</li>

@@ -38,7 +38,6 @@
                         <th class="text-center" style="width: 55px">STT</th>
                         <th style="width: 100px">Mã VPP</th>
                         <th>Tên VPP</th>
-                        <th>Nhà Sản Xuất</th>
                         <th class="text-center" style="width: 80px">Đơn Vị</th>
                         <th style="width: 190px">Nhóm Mua Hàng</th>
                         <th style="width: 120px">Người Tạo</th>
@@ -63,16 +62,6 @@
                             <td class="text-center">{{ $loop->iteration }}</td>
                             <td><span class="cat-code {{ $catCodeStatus }}">{{ $row->code }}</span></td>
                             <td class="font-weight-bold">{{ $row->material_name ?: '—' }}</td>
-                            <td class="md-sub">
-                                @if ($row->manufacturer_name)
-                                    {{ $row->manufacturer_name }}
-                                    @if ($row->manufacturer_short_name)
-                                        <br><span class="md-tag">{{ $row->manufacturer_short_name }}</span>
-                                    @endif
-                                @else
-                                    <span class="md-empty">—</span>
-                                @endif
-                            </td>
                             <td class="text-center">
                                 @if ($row->unit_short_name)
                                     <span class="md-tag" title="{{ $row->unit_name }}">{{ $row->unit_short_name }}</span>
@@ -116,7 +105,6 @@
                                         'code' => $row->code,
                                         'vpp_names_id' => $row->vpp_names_id,
                                         'vpp_names_id_text' => $row->material_name,
-                                        'manufacturers_id' => $row->manufacturers_id,
                                         'unit_id' => $row->unit_id,
                                         'classification' => (object) $classification,
                                         'purchasing_department' => $row->purchasing_department,

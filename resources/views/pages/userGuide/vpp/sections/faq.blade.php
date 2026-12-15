@@ -43,7 +43,7 @@
             <tr>
                 <td>Không thêm được VPP vào đề nghị VPP</td>
                 <td style="font-weight: 400">VPP chưa có trong danh mục (hoặc đã khoá). Khai ở
-                    <a href="#danh-muc-cong-ty">Danh mục VPP công ty</a>, hoặc báo Hành Chánh lập <a href="#du-tru">phiếu mua hàng</a>.</td>
+                    <a href="#danh-muc-cong-ty">Danh mục VPP công ty</a>, hoặc báo kho VPP lập <a href="#du-tru">phiếu mua hàng</a>.</td>
             </tr>
             <tr>
                 <td>"VPP đã có trong phiếu" / "Mỗi mã VPP chỉ được một dòng trong phiếu đề nghị - vui lòng gộp số lượng vào một dòng."</td>
@@ -61,9 +61,25 @@
                     dụng VPP; Hoàn thành / Huỷ mặt hàng mua làm trên <a href="#theo-doi-du-tru">chi tiết phiếu mua hàng</a>.</td>
             </tr>
             <tr>
-                <td>Nút Lập phiếu mua hàng bị khoá / "Chỉ phòng Hành Chánh (phòng giữ kho VPP) lập được phiếu mua hàng VPP!"</td>
-                <td style="font-weight: 400">Mua hàng VPP chỉ phòng Hành Chánh lập. Phòng khác cần VPP thì gửi
-                    <a href="#de-nghi-vpp">Đề nghị VPP đến Hành Chánh</a>.</td>
+                <td>Nút Lập phiếu mua hàng bị khoá / "Chỉ phòng giữ kho VPP lập được phiếu mua hàng VPP!"</td>
+                <td style="font-weight: 400">Mua hàng VPP chỉ phòng giữ kho VPP (HC-Kho VPP) lập. Phòng khác cần VPP thì gửi
+                    <a href="#de-nghi-vpp">Đề nghị VPP đến HC</a>.</td>
+            </tr>
+            <tr>
+                <td>Nút + Nhập VPP bị khoá / "Chỉ phòng giữ kho VPP được nhập VPP!"</td>
+                <td style="font-weight: 400">Chỉ phòng có cờ <b>Giữ kho VPP</b> (Dữ Liệu Gốc › Phòng Ban) tạo phiếu nhập VPP. Phòng
+                    khác nhận VPP qua đề nghị cấp phát; lô nhận chuyển vẫn kiểm tra và xem ở Nhập VPP như thường.</td>
+            </tr>
+            <tr>
+                <td>Nút Sử dụng VPP bị khoá / "Kho VPP chính không sử dụng VPP trực tiếp..."</td>
+                <td style="font-weight: 400">Kho VPP chỉ nhập và cấp phát. Chuyển sang phòng sử dụng (ví dụ phòng Hành Chính) và
+                    <a href="#de-nghi-vpp">đề nghị cấp phát VPP đến kho</a>.</td>
+            </tr>
+            <tr>
+                <td>Nút Gửi đề nghị bị khoá / "Chỉ gửi đề nghị cấp phát VPP đến HC từ ngày 20 đến ngày 25 hàng tháng..."</td>
+                <td style="font-weight: 400">Đề nghị gửi kho VPP chỉ gửi trong kỳ ngày 20 - 25. Bấm <b>Lưu tạm</b> rồi gửi khi tới kỳ;
+                    cần gấp thì nhờ người có quyền <b>Gửi Đề Nghị VPP Đột Xuất</b>. Nếu báo "Đề nghị ... đã được Lưu tạm" thì phiếu
+                    vẫn còn, chỉ chưa gửi.</td>
             </tr>
             <tr>
                 <td>"Còn N dòng chưa đếm, phải đếm đủ mới chốt được phiếu kiểm kê"</td>

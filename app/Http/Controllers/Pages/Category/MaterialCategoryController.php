@@ -8,6 +8,7 @@ use App\Http\Controllers\Concerns\StoresBatchItems;
 use App\Http\Controllers\Concerns\UpdatesCategoryLeadTime;
 use App\Http\Controllers\Concerns\VerifiesSignature;
 use App\Http\Controllers\Pages\AuditTrail\AuditTrialController;
+use App\Support\CategoryDepartmentTrail;
 use App\Support\DepartmentMaterial;
 use App\Support\MaterialClassification;
 use App\Support\MaterialPeriodicRequest;
@@ -127,6 +128,8 @@ class MaterialCategoryController extends Controller
             | mình có dùng (bảng material_department_categories). Cột "Phòng Ban Đang Dùng" đọc từ đó.
             */
             'departmentsByCategory' => DepartmentMaterial::departmentsByCategory(),
+            // Cột "Bộ Phận Tạo": phòng tạo mã + các phòng đã cập nhật (đọc từ bảng lịch sử)
+            'departmentTrail' => CategoryDepartmentTrail::byCategory('material'),
 
             // Dữ liệu của tab Vật Tư Của Phòng, đặt tiền tố dm để không đụng biến của tab 1
             'dmDatas' => $dmDatas,
@@ -501,6 +504,8 @@ class MaterialCategoryController extends Controller
             'change_note' => $note,
             'change_reason' => $reason,
             'created_by' => $this->actor(),
+            // Phòng đang chọn lúc thao tác - cột "Bộ Phận Tạo" đọc từ đây
+            'department_id' => CategoryDepartmentTrail::currentDepartmentId(),
             'created_at' => now(),
         ]);
     }

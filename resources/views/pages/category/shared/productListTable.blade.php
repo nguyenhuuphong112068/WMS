@@ -1,6 +1,6 @@
 {{--
 | Tab "Danh sách ... theo sản phẩm" của Danh Mục Hoá Chất / Chất Chuẩn.
-| Biến vào: $plType (App\Support\ProductList::CHEMICAL | STANDARD), $lists (ProductList::rowsOfDepartment -
+| Biến vào: $plType (App\Support\ProductList::STANDARD), $lists (ProductList::rowsOfDepartment -
 | mỗi gói kèm ->items). Thêm / sửa ở pages.category.shared.productListForm.
 --}}
 @include('pages.category.shared.assets')

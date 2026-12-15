@@ -4,6 +4,13 @@
     ghi hiện ngay trong sổ bên dưới.</p>
 @include('pages.userGuide.shared.shot', ['src' => 'img/userGuide/vpp/su-dung-vpp.png', 'caption' => 'Nút Sử dụng VPP trên tab Sổ sử dụng VPP'])
 
+<div class="ug-callout is-warn">
+    <i class="fas fa-lock"></i>
+    <div>Ở phòng <b>kho VPP</b> (HC-Kho VPP) nút Sử dụng VPP bị khoá, bên cạnh ghi <i>"Kho VPP chính không sử dụng trực tiếp,
+        vui lòng đề nghị cấp phát"</i>. Kho chỉ nhập và cấp phát; phòng Hành Chính cần dùng VPP thì chuyển sang phòng Hành Chính
+        và <a href="#de-nghi-vpp">đề nghị cấp phát VPP đến HC</a> như các phòng khác.</div>
+</div>
+
 <h3>Các bước</h3>
 <ol class="ug-steps">
     <li>Ở tab <b>Sổ sử dụng VPP</b>, bấm <span class="btn btn-sm btn-primary ug-ui"><i class="fas fa-plus"></i> Sử dụng VPP</span>, hộp thoại <b>Sử Dụng VPP</b> mở ra.</li>

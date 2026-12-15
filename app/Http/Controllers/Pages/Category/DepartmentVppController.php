@@ -18,7 +18,7 @@ use Illuminate\Validation\Rule;
  * Controller này chỉ nhận các thao tác thêm / sửa / khoá rồi quay lại đúng tab đó.
  *
  * Danh mục VPP (vpp_categories) dùng chung toàn công ty vì nó mô tả BẢN CHẤT của
- * VPP: tên, nhà sản xuất, thông tin kỹ thuật, phân loại theo bộ tiêu chí công ty, bộ
+ * VPP: tên, thông tin kỹ thuật, phân loại theo bộ tiêu chí công ty, bộ
  * phận mua hàng. Màn hình này khai phần CÁCH DÙNG của riêng phòng ban đang chọn: phân loại
  * theo bộ nhóm của phòng, ngưỡng tồn tối thiểu / tối đa, định khu (đơn vị tính ở danh mục công ty).
  *

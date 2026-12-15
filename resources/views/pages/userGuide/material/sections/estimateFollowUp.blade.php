@@ -41,5 +41,5 @@
 <div class="ug-callout">
     <i class="fas fa-info-circle"></i>
     <div>Bộ phận mua hàng không tự đề nghị huỷ được; chỉ xác nhận khi phòng đề nghị đã bấm huỷ. Bộ phận mua hàng của mọi
-        mục mua hàng vật tư là <b>Cung Ứng</b> (mua hàng VPP do Hành Chánh tiếp nhận ở module VPP).</div>
+        mục mua hàng vật tư là <b>Cung Ứng</b>.</div>
 </div>

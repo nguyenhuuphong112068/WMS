@@ -100,7 +100,13 @@ return [
             'keywords' => 'quy dem thuc te chenh lech chot phieu'],
     ],
     'Mua Hàng › VPP' => [
-        ['id' => 'du-tru', 'file' => 'estimate', 'title' => 'Lập & Trình Ký Phiếu Mua Hàng', 'icon' => 'fas fa-file-invoice',
+        ['id' => 'du-tru',
+            // Hộp thoại Thêm VPP Mua Hàng (mặc định 1 cột tháng) trên chi tiết phiếu nháp HC-VPP id 2 - đổi id nếu phiếu bị xoá
+            'extraShots' => [
+                ['name' => 'du-tru-them-vpp', 'url' => '/estimate/vppEstimate/detail?id=2', 'clip' => '#itemCreateModal .modal-content', 'pad' => 0, 'maxHeight' => 900, 'afterJs' => 1200,
+                    'js' => "(async () => { const w = ms => new Promise(r => setTimeout(r, ms)); $('.btn-est-item-create').first().trigger('click'); await w(900); $('#itemCreateModal .emi-pick-row').slice(0, 2).find('.emi-pick').prop('checked', true).trigger('change'); $('#itemCreateModal .btn-emi-pick-apply').trigger('click'); await w(700); return true; })()"],
+            ],
+            'file' => 'estimate', 'title' => 'Lập & Trình Ký Phiếu Mua Hàng', 'icon' => 'fas fa-file-invoice',
             'path' => 'Mua Hàng › VPP › tab Danh sách phiếu',
             'route' => 'pages.estimate.vppEstimate.list', 'pane' => 'list', 'params' => ['tab' => 'list'], 'perm' => 'estimate_vpp_view', 'chips' => [$sign],
             'keywords' => 'quan ly bo phan ban giam doc thang du tru'],

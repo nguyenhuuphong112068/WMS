@@ -146,4 +146,18 @@ return [
         'qr_size_mm' => 18,
         'dpi' => 300,
     ],
+
+    /*
+     | NHÃN LOẠI BỎ - CHỜ HUỶ - in ở tab "Cách ly - Loại bỏ - Huỷ › Đã loại bỏ - chờ huỷ" của Sử Dụng
+     | Hoá Chất (pages.export.shared.quarantineLabel). Cùng khung với nhãn cấp phát vật tư: khung 58x38mm
+     | canh giữa cuộn tem 60x40mm.
+     */
+    'quarantine_label' => [
+        'width_mm' => 58,
+        'height_mm' => 38,
+        'media_width_mm' => 60,
+        'media_height_mm' => 40,
+        'qr_size_mm' => 12,
+        'dpi' => 300,
+    ],
 ];

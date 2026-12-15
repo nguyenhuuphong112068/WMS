@@ -97,10 +97,13 @@
                                     <span class="text-muted">Ngày lập:</span>
                                     <b class="ml-1">{{ $expDate($req->created_at) }}</b>
                                 </div>
-                                <div class="col-md-3">
-                                    <span class="text-muted">Ngày mong muốn:</span>
-                                    <b class="ml-1">{{ $req->needed_date ? $expDate($req->needed_date) : '—' }}</b>
-                                </div>
+                                {{-- Đề nghị VPP đến HC không có Ngày Mong Muốn (chỉ còn ở phiếu cũ đã ghi) --}}
+                                @if ($req->needed_date || ! \App\Support\VppStore::isVppDepartment((int) $req->to_department_id))
+                                    <div class="col-md-3">
+                                        <span class="text-muted">Ngày mong muốn:</span>
+                                        <b class="ml-1">{{ $req->needed_date ? $expDate($req->needed_date) : '—' }}</b>
+                                    </div>
+                                @endif
                             </div>
                             @if ($req->note)
                                 <div class="mt-2 text-muted" style="font-size: 0.85rem;">

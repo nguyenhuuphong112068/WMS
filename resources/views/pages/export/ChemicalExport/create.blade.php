@@ -2,18 +2,6 @@
     $bag = $errors->getBag('createErrors');
     // Số lô còn dùng được - hiện trên nút "Tồn Kho Của Phòng"
     $expSelectableCount = $imports->where('selectable', true)->count();
-
-    // Gói Sản phẩm - Chỉ tiêu đang dùng của phòng (Danh Mục Hoá Chất, tab theo sản phẩm)
-    $expKits = $productLists->map(fn($list) => [
-        'id' => (string) $list->id,
-        'text' => \App\Support\ProductList::label($list),
-        'items' => $list->items->map(fn($item) => [
-            'category_id' => (int) $item->category_id,
-            'code' => $item->category_code,
-            'name' => $item->item_name,
-            'amount' => \App\Support\ProductList::amount($item->amount),
-        ])->values(),
-    ])->values();
 @endphp
 
 <style>
@@ -60,7 +48,7 @@
     /* ---------- Khối 1: 2 cách chọn hoá chất ---------- */
     #createModal .exp-pick-grid {
         display: grid;
-        grid-template-columns: minmax(0, 1fr) minmax(220px, 280px) minmax(260px, 340px);
+        grid-template-columns: minmax(0, 1fr) minmax(220px, 280px);
         gap: 14px;
         margin-bottom: 22px;
     }
@@ -107,31 +95,6 @@
         border-radius: 999px;
         background: rgba(255, 255, 255, 0.25);
         font-size: 0.75rem;
-    }
-
-    /* Cách 3: kết quả gợi ý theo gói Sản phẩm - Chỉ tiêu */
-    #createModal .exp-kit-result {
-        margin-top: 6px;
-        font-size: 0.78rem;
-        color: #475569;
-    }
-
-    #createModal .exp-kit-result .is-ok {
-        color: #16A34A;
-    }
-
-    #createModal .exp-kit-result .is-bad {
-        color: #DC2626;
-    }
-
-    @media (max-width: 1199.98px) {
-        #createModal .exp-pick-grid {
-            grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-        }
-
-        #createModal .exp-pick-grid .exp-scan {
-            grid-column: 1 / -1;
-        }
     }
 
     @media (max-width: 767.98px) {
@@ -454,15 +417,6 @@
                                 <span class="exp-method-badge">{{ number_format($expSelectableCount) }} lô</span>
                             </button>
                         </div>
-
-                        {{-- Cách 3: chọn gói Sản phẩm - Chỉ tiêu, gợi ý mỗi hoá chất một lô hạn dùng gần nhất --}}
-                        <div class="exp-method">
-                            <label><i class="fas fa-box-open mr-1"></i> Cách 3 · Theo sản phẩm - chỉ tiêu</label>
-                            <select class="form-control exp-kit-select" {{ $expKits->isEmpty() ? 'disabled' : '' }}>
-                                <option value="">{{ $expKits->isEmpty() ? 'Phòng chưa khai sản phẩm - chỉ tiêu' : '-- Chọn sản phẩm - chỉ tiêu --' }}</option>
-                            </select>
-                            <div class="exp-kit-result"></div>
-                        </div>
                     </div>
 
                     {{-- ===== KHỐI 2: HOÁ CHẤT ĐÃ CHỌN ===== --}}
@@ -547,7 +501,6 @@
         var checkUrl = @json(route($expRoute . 'checkAmount'));
         var productUrl = @json(route('pages.category.lookup.productNames'));
         var overPercent = {{ (int) $overIssuePercent }};
-        var kits = @json($expKits);
 
         function esc(value) {
             return $('<div>').text(value == null ? '' : value).html();
@@ -1160,89 +1113,9 @@
         }, true);
         $(document).on('hide.bs.modal', '.modal', closeLotMenu);
 
-        /* ---------- Cách 3: gói Sản phẩm - Chỉ tiêu ----------
-         | Mỗi hoá chất của gói lấy MỘT lô còn dùng được của phòng theo FEFO rồi FIFO; muốn lô khác thì bấm
-         | Đổi lô trên dòng. Hoá chất đã có dòng trong bảng thì giữ nguyên. Lượng gợi ý điền vào Số Lượng,
-         | "Sản phẩm - Chỉ tiêu" điền vào Mục Đích. */
-        function kitLot(item) {
-            return lotsOf(item.category_id)[0] || null;
-        }
-
-        function applyKit(kit) {
-            var added = 0;
-            var kept = 0;
-            var missing = [];
-
-            kit.items.forEach(function(item) {
-                var hasRow = $('#expRowsBody tr').filter(function() {
-                    var data = (window.expImportData || {})[$(this).data('import-id')] || {};
-                    return Number(data.category_id) === Number(item.category_id);
-                }).length > 0;
-
-                if (hasRow) {
-                    kept++;
-                    return;
-                }
-
-                var lot = kitLot(item);
-
-                if (!lot) {
-                    missing.push(item);
-                    return;
-                }
-
-                window.expAddRow(lot.id, {
-                    amount: item.amount || '',
-                    purpose: kit.text
-                });
-                added++;
-            });
-
-            var html = '<span class="is-ok"><i class="fas fa-check-circle mr-1"></i>Đã thêm ' + added + '/' +
-                kit.items.length + ' hoá chất</span>' + (kept ? ' · ' + kept + ' đã có sẵn trong bảng' : '');
-
-            if (missing.length) {
-                html += '<div class="is-bad mt-1"><i class="fas fa-exclamation-triangle mr-1"></i>Không còn lô dùng được: ' +
-                    missing.map(function(item) {
-                        return '<b>' + esc(item.code || '—') + '</b> ' + esc(item.name || '');
-                    }).join(', ') + '</div>';
-            }
-
-            $modal.find('.exp-kit-result').html(html);
-            $('#expRowsBody .exp-amount-input').filter(function() {
-                return !this.value;
-            }).first().trigger('focus');
-        }
-
-        var $kitSelect = $modal.find('.exp-kit-select');
-
-        if (kits.length) {
-            $kitSelect.select2($.extend({
-                theme: 'bootstrap4',
-                width: '100%',
-                dropdownParent: $modal,
-                placeholder: $kitSelect.find('option[value=""]').text(),
-                language: {
-                    noResults: function() {
-                        return 'Không tìm thấy sản phẩm - chỉ tiêu phù hợp';
-                    }
-                }
-            }, { ajax: window.wmsLocalLookup(kits) }));
-
-            $kitSelect.on('select2:select', function(e) {
-                var kit = kits.filter(function(item) {
-                    return item.id === String(e.params.data.id);
-                })[0];
-
-                if (kit) applyKit(kit);
-                $kitSelect.val(null).trigger('change');
-            });
-        }
-
         // Mở modal Thêm mới thì dọn sạch bảng dòng + trả nút Lưu về mặc định "Sử dụng ngay"
         $(document).on('click', '.btn-md-create', function() {
             clearRows();
-            $modal.find('.exp-kit-result').empty();
             $modal.find('.exp-mode-input').val('use');
         });
 

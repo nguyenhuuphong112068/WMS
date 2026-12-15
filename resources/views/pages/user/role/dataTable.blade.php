@@ -551,6 +551,10 @@
                     style="border-radius: var(--border-radius-md, 8px); font-weight: 600">
                     <i class="fas fa-compress-alt mr-1"></i> Thu gọn tất cả
                 </button>
+                <button type="button" class="btn btn-outline-primary" id="btnRoleHistory" data-toggle="modal"
+                    data-target="#roleHistoryModal" style="border-radius: var(--border-radius-md, 8px); font-weight: 600">
+                    <i class="fas fa-history mr-1"></i> Lịch Sử Phân Quyền
+                </button>
             </div>
         </div>
 
@@ -800,6 +804,79 @@
         </div>
     </div>
 @endperm
+
+{{-- Lịch sử phân quyền: tick / bỏ tick quyền, thêm / sửa / xoá nhóm quyền (bảng role_permission_histories) --}}
+<style>
+    #roleHistoryModal .rh-filters { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
+    #roleHistoryModal .rh-filters .form-control { width: auto; min-width: 200px; border-radius: var(--border-radius-md, 8px); }
+    #roleHistoryModal .rh-filters #rhSearch { flex: 1; min-width: 240px; }
+    #roleHistoryModal .rh-scroll { max-height: 64vh; overflow: auto; }
+    #roleHistoryModal .rh-table { font-size: 14px; margin-bottom: 0; }
+    #roleHistoryModal .rh-table thead th {
+        position: sticky; top: 0; z-index: 1;
+        background: var(--primary-soft); color: var(--primary); white-space: nowrap;
+    }
+    #roleHistoryModal .rh-table tbody tr:hover { background: var(--primary-soft); }
+    .rh-badge { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+    .rh-badge.grant { background: rgba(22, 163, 74, .12); color: #16A34A; }
+    .rh-badge.revoke, .rh-badge.role_delete { background: rgba(220, 38, 38, .1); color: #DC2626; }
+    .rh-badge.role_create { background: rgba(var(--primary-rgb), .12); color: var(--primary); }
+    .rh-badge.role_update { background: rgba(245, 158, 11, .15); color: #B45309; }
+    .rh-code { font-size: 12px; color: #94A3B8; }
+</style>
+
+<div class="modal fade" id="roleHistoryModal" tabindex="-1" role="dialog" aria-labelledby="roleHistoryLabel"
+    aria-hidden="true">
+    <div class="modal-dialog modal-xl" role="document" style="max-width: 90vw">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h4 class="modal-title w-100" id="roleHistoryLabel"
+                    style="color: var(--primary, #2E7BC4); font-weight: 700">
+                    <i class="fas fa-history mr-2"></i> Lịch Sử Phân Quyền
+                </h4>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Đóng">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div class="rh-filters">
+                    <select class="form-control" id="rhRole">
+                        <option value="">Tất cả nhóm quyền</option>
+                        @foreach ($roles as $role)
+                            <option value="{{ $role->name }}">{{ $role->name }}</option>
+                        @endforeach
+                    </select>
+                    <select class="form-control" id="rhAction">
+                        <option value="">Tất cả thao tác</option>
+                        @foreach (\App\Http\Controllers\Pages\User\RoleController::HISTORY_ACTIONS as $key => $label)
+                            <option value="{{ $key }}">{{ $label }}</option>
+                        @endforeach
+                    </select>
+                    <input type="text" class="form-control" id="rhSearch" placeholder="Tìm theo quyền, người thao tác...">
+                </div>
+                <div class="rh-scroll">
+                    <table class="table table-bordered rh-table">
+                        <thead>
+                            <tr>
+                                <th style="width: 50px">STT</th>
+                                <th style="width: 160px">Thời Điểm</th>
+                                <th style="width: 200px">Người Thao Tác</th>
+                                <th style="width: 140px">Thao Tác</th>
+                                <th style="width: 200px">Nhóm Quyền</th>
+                                <th>Quyền / Nội Dung</th>
+                            </tr>
+                        </thead>
+                        <tbody id="rhBody"></tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <span class="mr-auto text-muted" id="rhCount"></span>
+                <button type="button" class="btn btn-secondary" data-dismiss="modal">Đóng</button>
+            </div>
+        </div>
+    </div>
+</div>
 
 <script src="{{ asset('js/vendor/jquery-1.12.4.min.js') }}"></script>
 <script src="{{ asset('js/popper.min.js') }}"></script>
@@ -1303,4 +1380,61 @@
             }
         });
     });
+    // ----- Lịch sử phân quyền: nạp mỗi lần mở modal, lọc phía trình duyệt -----
+    (function() {
+        var rows = [];
+
+        function esc(v) {
+            return $('<div>').text(v == null ? '' : String(v)).html();
+        }
+
+        function render() {
+            var role = $('#rhRole').val();
+            var action = $('#rhAction').val();
+            var q = ($('#rhSearch').val() || '').toLowerCase().trim();
+            var html = '';
+            var n = 0;
+
+            rows.forEach(function(r) {
+                if (role && r.role !== role) return;
+                if (action && r.action !== action) return;
+                if (q) {
+                    var hay = [r.by, r.role, r.permission, r.permission_code, r.note, r.action_label, r.at].join(' ').toLowerCase();
+                    if (hay.indexOf(q) === -1) return;
+                }
+                n++;
+                var content = '';
+                if (r.permission) {
+                    content += esc(r.permission);
+                    if (r.permission_code) content += ' <span class="rh-code">' + esc(r.permission_code) + '</span>';
+                }
+                if (r.note) content += (content ? '<br>' : '') + '<span class="text-muted">' + esc(r.note) + '</span>';
+                html += '<tr>' +
+                    '<td class="text-center">' + n + '</td>' +
+                    '<td style="white-space: nowrap">' + esc(r.at) + '</td>' +
+                    '<td>' + esc(r.by) + '</td>' +
+                    '<td><span class="rh-badge ' + esc(r.action) + '">' + esc(r.action_label) + '</span></td>' +
+                    '<td>' + esc(r.role) + '</td>' +
+                    '<td>' + content + '</td>' +
+                    '</tr>';
+            });
+
+            $('#rhBody').html(html || '<tr><td colspan="6" class="text-center text-muted">Chưa có lịch sử phân quyền</td></tr>');
+            $('#rhCount').text(n + ' / ' + rows.length + ' dòng');
+        }
+
+        $('#roleHistoryModal').on('show.bs.modal', function() {
+            $('#rhBody').html('<tr><td colspan="6" class="text-center text-muted"><i class="fas fa-spinner fa-spin mr-1"></i> Đang tải...</td></tr>');
+            $('#rhCount').text('');
+            $.getJSON("{{ route('pages.user.role.history') }}", function(res) {
+                rows = res.rows || [];
+                render();
+            }).fail(function() {
+                $('#rhBody').html('<tr><td colspan="6" class="text-center text-danger">Không tải được lịch sử phân quyền</td></tr>');
+            });
+        });
+
+        $(document).on('change', '#rhRole, #rhAction', render);
+        $(document).on('input', '#rhSearch', render);
+    })();
 </script>

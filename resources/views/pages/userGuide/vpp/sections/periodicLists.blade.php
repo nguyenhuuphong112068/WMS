@@ -17,7 +17,7 @@
             <tr>
                 <td>DS đề nghị liên phòng ban theo chu kỳ</td>
                 <td style="font-weight: 400">Đề nghị <a href="#lien-phong-ban">liên phòng ban</a> gửi tới <b>Phòng Cấp Phát</b> đã chọn.
-                    Thường gửi tới Hành Chánh (kho VPP).</td>
+                    Thường gửi tới kho VPP (HC-Kho VPP).</td>
             </tr>
             <tr>
                 <td>DS mua hàng theo chu kỳ</td>

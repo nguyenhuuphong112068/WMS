@@ -1,7 +1,8 @@
 {{--
 | Modal "Thêm VPP Dự Trù" dạng bảng: mỗi dòng là một VPP, các tháng cần dùng là cột
-| chung ở tiêu đề bảng (mặc định 3 tháng liên tiếp từ tháng dự trù của phiếu). Lưu một lần
-| được nhiều VPP - xem VppEstimateController::storeItem().
+| chung ở tiêu đề bảng (mặc định 1 tháng = tháng dự trù của phiếu, bấm "Thêm tháng" để thêm).
+| Lưu một lần được nhiều VPP - xem VppEstimateController::storeItem().
+| VPP không nhập Thông tin kỹ thuật / Mục đích sử dụng / File đính kèm (bỏ khỏi modal 12/12).
 |
 | VPP TRONG danh mục chỉ vào bảng qua khung "Chọn từ danh mục phòng" (tên hiện cố định);
 | nút "Thêm dòng" tạo dòng VPP NGOÀI danh mục (gõ tên tự do). Không cần chọn nguồn riêng.
@@ -10,7 +11,7 @@
     $bag = $errors->getBag('itemCreateErrors');
 
     $estStart = \Carbon\Carbon::createFromDate($list->year, $list->month, 1);
-    $emiDefaultPeriods = collect(range(0, 2))
+    $emiDefaultPeriods = collect(range(0, 0))
         ->map(fn($step) => $estStart->copy()->addMonths($step)->format('Y-m'))
         ->all();
 
@@ -66,7 +67,7 @@
                 <button type="button" class="close" data-dismiss="modal"><span>&times;</span></button>
             </div>
 
-            <form action="{{ route($estRoute . 'storeItem') }}" method="POST" id="emiForm" enctype="multipart/form-data">
+            <form action="{{ route($estRoute . 'storeItem') }}" method="POST" id="emiForm">
                 @csrf
                 <input type="hidden" name="vpp_estimate_id" value="{{ $list->id }}">
 
@@ -197,10 +198,7 @@
                                 <tr>
                                     <th class="emi-col-no text-center">#</th>
                                     <th class="emi-col-material">VPP <span class="text-danger">*</span></th>
-                                    <th class="emi-col-text">Thông Tin Kỹ Thuật</th>
-                                    <th class="emi-col-text">Mục Đích Sử Dụng</th>
                                     <th class="emi-col-unit">Đơn Vị <span class="text-danger">*</span></th>
-                                    <th class="emi-col-file">File</th>
                                     @foreach ($emiPeriods as $k => $period)
                                         <th class="emi-col-period">
                                             <div class="emi-period">
@@ -228,7 +226,7 @@
                                     ])
                                 @endforeach
                                 <tr class="emi-empty" @if (count($emiRows)) style="display:none" @endif>
-                                    <td colspan="{{ 7 + count($emiPeriods) }}">
+                                    <td colspan="{{ 4 + count($emiPeriods) }}">
                                         <i class="fas fa-box-open"></i>
                                         Chưa có VPP nào. Bấm <b>Chọn từ danh mục phòng</b> hoặc
                                         <b>Thêm dòng ngoài danh mục</b>.
@@ -307,13 +305,12 @@
                 $(this).find('.emi-amount').each(function(k) {
                     $(this).attr('name', 'items[' + i + '][amounts][' + k + ']');
                 });
-                $(this).find('.emi-files').attr('name', 'items[' + i + '][files][]');
             });
 
             var rows = $tbody.find('.emi-row').length;
-            $tbody.find('.emi-empty').toggle(rows === 0).find('td').attr('colspan', 7 + periodCount());
+            $tbody.find('.emi-empty').toggle(rows === 0).find('td').attr('colspan', 4 + periodCount());
             $thead.find('.btn-emi-period-remove').prop('disabled', periodCount() <= 1);
-            $table.css('min-width', (1360 + periodCount() * 150) + 'px');
+            $table.css('min-width', (760 + periodCount() * 150) + 'px');
             $form.find('.emi-count').text(rows + ' dòng VPP · ' + periodCount() + ' tháng');
         }
 
@@ -352,14 +349,6 @@
             $after ? $after.after($row) : $tbody.find('.emi-empty').before($row);
             checkMaxStock($row);
             reindex();
-
-            // Ô chữ đã có nội dung thì giãn cho vừa
-            $row.find('.emi-auto').each(function() {
-                if (this.value) {
-                    this.style.height = 'auto';
-                    this.style.height = this.scrollHeight + 2 + 'px';
-                }
-            });
 
             return $row;
         }
@@ -581,25 +570,6 @@
 
         $form.on('input change', '[data-f], .emi-amount, .emi-period input', function() {
             $(this).removeClass('is-invalid');
-        });
-
-        // File đính kèm của từng VPP: hiện số file + tên file đã chọn
-        $form.on('change', '.emi-files', function() {
-            var names = Array.prototype.map.call(this.files || [], function(f) {
-                return f.name;
-            });
-            var $cell = $(this).closest('.emi-file-cell');
-
-            $cell.find('.emi-file-btn').toggleClass('has-files', names.length > 0)
-                .removeClass('border-danger text-danger');
-            $cell.find('.emi-file-count').text(names.length ? names.length + ' file' : 'Chọn');
-            $cell.find('.emi-file-names').text(names.join(', ')).attr('title', names.join(', '));
-        });
-
-        // Ô chữ tự giãn theo nội dung
-        $form.on('input', '.emi-auto', function() {
-            this.style.height = 'auto';
-            this.style.height = this.scrollHeight + 2 + 'px';
         });
 
         // Chưa có dòng nào thì không cho lưu

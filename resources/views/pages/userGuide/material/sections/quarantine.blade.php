@@ -14,6 +14,12 @@
             <li><b>Trả về kho</b>: vật tư đạt, chọn định khu trả về; tồn được cộng lại và dùng bình thường.</li>
         </ul>
     </li>
+    <li><b>In nhãn Loại bỏ - Chờ huỷ</b>: ở nhóm <b>Đã loại bỏ - chờ huỷ</b>, bấm
+        <span class="btn btn-sm btn-outline-secondary ug-ui"><i class="fas fa-qrcode"></i></span> cạnh nút
+        <span class="btn btn-sm btn-danger ug-ui"><i class="fas fa-fire"></i></span> Ghi nhận huỷ để mở trang in nhãn dán lên hàng đang
+        chờ huỷ: tên vật tư, dải đen <b>LOẠI BỎ - CHỜ HUỶ</b> + mã phiếu cách ly, người / ngày quyết định, ngày cách ly, hạn dùng, số
+        lượng, vị trí, lý do và <b>mã QR</b> là mã xuất nhập. Chọn máy in như ở <a href="#in-nhan">Trang in nhãn</a>. Cần quyền
+        <i>Cách Ly / Huỷ Vật Tư Hỏng</i>; mỗi lần in ghi Audit Trail. Nhãn chỉ in được khi phiếu còn ở trạng thái Loại bỏ - Chờ huỷ.</li>
     <li><b>Huỷ</b>: khi đã tiêu huỷ thực tế, chọn các mục rồi bấm
         <span class="btn btn-sm btn-outline-danger ug-ui"><i class="fas fa-fire mr-1"></i> Huỷ mục đã chọn</span>, ghi phương pháp huỷ,
         ghi chú và nhập lại mật khẩu. Bước này không làm thay đổi tồn.</li>

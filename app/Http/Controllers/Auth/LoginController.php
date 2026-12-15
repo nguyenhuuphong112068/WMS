@@ -14,8 +14,8 @@ use Illuminate\Support\Facades\Validator;
 
 class LoginController extends Controller
 {
-    /** §11.300(d) - khoá tài khoản sau số lần nhập sai này. */
-    private const MAX_FAILED_ATTEMPTS = 5;
+    /** §11.300(d), QA-SOP-081 Phụ lục 6 (sai < 3 lần) - khoá tài khoản ở lần nhập sai thứ 3. */
+    private const MAX_FAILED_ATTEMPTS = 3;
 
     /** §11.300(d) - thời gian khoá, tự mở sau khoảng này (phút). */
     private const LOCK_MINUTES = 15;

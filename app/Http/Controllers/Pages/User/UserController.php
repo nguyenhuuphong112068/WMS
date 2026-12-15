@@ -101,6 +101,76 @@ class UserController extends Controller
                         'roles' => $roles,
                         'groups' => $groups]);
         }
+
+        /**
+         * In danh sách user kèm cấp độ (QA-SOP-081, biểu mẫu QA/F/067-03): trang in độc lập, lọc theo
+         * phòng ban (phòng chính của user), tuỳ chọn kèm tài khoản đã vô hiệu. Mỗi lần mở ghi audit trail.
+         */
+        public function printList(Request $request)
+        {
+                abort_unless(user_can('user_view'), 403);
+
+                $departmentId = $request->integer('department_id') ?: null;
+                $withInactive = $request->boolean('inactive');
+
+                $users = DB::table('user_management')
+                    ->leftJoin('deparments', 'user_management.deparment_id', '=', 'deparments.id')
+                    ->when(! $withInactive, fn ($q) => $q->where('user_management.isActive', 1))
+                    ->when($departmentId, fn ($q) => $q->where('user_management.deparment_id', $departmentId))
+                    ->orderBy('deparments.shortName')
+                    ->orderBy('user_management.fullName')
+                    ->select(
+                        'user_management.id',
+                        'user_management.userName',
+                        'user_management.fullName',
+                        'user_management.isActive',
+                        'user_management.locked_until',
+                        'user_management.created_at',
+                        'user_management.updated_at',
+                        'deparments.shortName as department'
+                    )
+                    ->get();
+
+                // Cấp độ = các nhóm quyền của user, kèm phạm vi phòng ban (không ghi = mọi phòng)
+                $roleRows = DB::table('user_role')
+                    ->join('roles', 'roles.id', '=', 'user_role.role_id')
+                    ->leftJoin('deparments', 'deparments.id', '=', 'user_role.department_id')
+                    ->whereIn('user_role.user_id', $users->pluck('id'))
+                    ->orderBy('roles.name')
+                    ->get(['user_role.user_id', 'roles.name as role', 'deparments.shortName as scope']);
+
+                $levels = $roleRows->groupBy('user_id')->map(function ($rows) {
+                        return $rows->groupBy('role')->map(function ($byRole, $role) {
+                                $scopes = $byRole->pluck('scope')->filter()->unique()->sort()->values();
+                                return $scopes->isEmpty() ? $role : $role . ' (' . $scopes->join(', ') . ')';
+                        })->values();
+                });
+
+                $departments = DB::table('deparments')
+                    ->where('isActive', true)
+                    ->orderBy('shortName')
+                    ->get(['id', 'shortName', 'name']);
+
+                $department = $departmentId ? $departments->firstWhere('id', $departmentId) : null;
+
+                AuditTrialController::log(
+                        'In danh sách user',
+                        'user_management',
+                        'NA',
+                        'NA',
+                        'Phòng ban: ' . ($department->shortName ?? 'Tất cả') . '; ' . $users->count() . ' user'
+                                . ($withInactive ? ' (kèm tài khoản đã vô hiệu)' : '')
+                );
+
+                return view('pages.user.user.print', [
+                        'users' => $users,
+                        'levels' => $levels,
+                        'departments' => $departments,
+                        'department' => $department,
+                        'departmentId' => $departmentId,
+                        'withInactive' => $withInactive,
+                ]);
+        }
     
 
         public function store (Request $request) {

@@ -234,7 +234,6 @@ class DepartmentVpp
         return DB::table(self::TABLE)
             ->leftJoin('vpp_categories', self::TABLE.'.category_id', '=', 'vpp_categories.id')
             ->leftJoin('vpp_names', 'vpp_categories.vpp_names_id', '=', 'vpp_names.id')
-            ->leftJoin('manufacturers', 'vpp_categories.manufacturers_id', '=', 'manufacturers.id')
             ->leftJoin('units', 'vpp_categories.unit_id', '=', 'units.id')
             // Phân loại riêng của phòng (dữ liệu gốc department_classification)
             ->leftJoin('department_classification', self::TABLE.'.classification_id', '=', 'department_classification.id')
@@ -253,8 +252,6 @@ class DepartmentVpp
                 'vpp_categories.app_status as category_app_status',
                 'vpp_categories.purchasing_department as category_purchasing_department',
                 'vpp_names.name as material_name',
-                'manufacturers.name as manufacturer_name',
-                'manufacturers.short_name as manufacturer_short_name',
                 'units.short_name as unit_short_name',
                 'units.name as unit_name',
                 'department_classification.name as classification_name',

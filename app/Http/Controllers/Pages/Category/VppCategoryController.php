@@ -19,7 +19,9 @@ use Illuminate\Support\Facades\Validator;
  *
  * Màn hình này có 2 tab nằm chung một trang:
  * - Tab 1 "Danh Mục VPP Công Ty": bản chất của VPP, dùng chung toàn công ty (chính
- *   là controller này). Một dòng = một tổ hợp Tên VPP + Nhà sản xuất.
+ *   là controller này). Một dòng = một Tên VPP (mỗi tên một mã). VPP không khai Nhà sản
+ *   xuất (bỏ 11/12/2026): cột manufacturers_id còn trong DB, mã cũ giữ nguyên giá trị đã nạp
+ *   nhưng màn hình này không hiện / không sửa nữa, mã mới để NULL.
  * - Tab 2 "VPP Của Phòng": cách dùng riêng của từng phòng (phân loại, đơn vị tính,
  *   ngưỡng tồn, định khu), do DepartmentVppController xử lý.
  * Controller này dựng cả trang, nên index() lấy dữ liệu cho cả hai tab.
@@ -53,7 +55,6 @@ class VppCategoryController extends Controller
     /** Các cột người dùng nhập, dùng chung cho validate - lưu - so sánh lịch sử. */
     private const FIELDS = [
         'vpp_names_id' => 'Tên VPP',
-        'manufacturers_id' => 'Nhà sản xuất',
         'unit_id' => 'Đơn vị tính',
         'classification' => 'Nhóm mua hàng',
         'purchasing_department' => 'Bộ phận mua hàng',
@@ -66,13 +67,10 @@ class VppCategoryController extends Controller
 
         $datas = DB::table(self::TABLE)
             ->leftJoin('vpp_names', self::TABLE . '.vpp_names_id', '=', 'vpp_names.id')
-            ->leftJoin('manufacturers', self::TABLE . '.manufacturers_id', '=', 'manufacturers.id')
             ->leftJoin('units', self::TABLE . '.unit_id', '=', 'units.id')
             ->select(
                 self::TABLE . '.*',
                 'vpp_names.name as material_name',
-                'manufacturers.name as manufacturer_name',
-                'manufacturers.short_name as manufacturer_short_name',
                 'units.name as unit_name',
                 'units.short_name as unit_short_name'
             )
@@ -104,7 +102,6 @@ class VppCategoryController extends Controller
                 'vpp',
                 collect((array) old('items', []))->filter(fn ($item) => is_array($item))->pluck('vpp_names_id')->all()
             ),
-            'manufacturers' => $this->options('manufacturers', $datas->pluck('manufacturers_id')->all()),
             // Đơn vị tính dùng chung toàn công ty của mã VPP
             'units' => DepartmentVpp::unitOptions($datas->pluck('unit_id')->all()),
             'nextCode' => $this->nextCode(),
@@ -151,10 +148,9 @@ class VppCategoryController extends Controller
      */
     public function store(Request $request)
     {
-        // Dòng để trống hoàn toàn (chưa chọn tên, nhà sản xuất) thì bỏ qua - đơn vị và nhóm
-        // không tính vì hàng Điền nhanh tự điền sẵn cho mọi dòng
-        $items = $this->batchItems($request, fn ($item) => blank($item['vpp_names_id'] ?? null)
-            && blank($item['manufacturers_id'] ?? null));
+        // Dòng chưa chọn tên VPP thì bỏ qua - đơn vị và nhóm không tính vì hàng Điền nhanh
+        // tự điền sẵn cho mọi dòng
+        $items = $this->batchItems($request, fn ($item) => blank($item['vpp_names_id'] ?? null));
 
         $validator = Validator::make(
             ['items' => $items],
@@ -301,14 +297,16 @@ class VppCategoryController extends Controller
                 $snapshot = [
                     'Mã VPP' => $row->code ?: '—',
                     'Tên VPP' => $row->material_name ?: '—',
-                    'Nhà sản xuất' => $row->manufacturer_name ?: '—',
                     'Đơn vị tính' => $row->unit_name ?: '—',
                     'Nhóm mua hàng' => VppClassification::describe($row->classification),
                     'Bộ phận mua hàng' => VppClassification::purchasingLabel($row->purchasing_department) ?: '—',
                 ];
 
-                // Các trường đã bỏ khỏi danh mục VPP (12/11/2026): ảnh chụp cũ vẫn hiện lại
-                // để không mất vết đã thay đổi.
+                // Các trường đã bỏ khỏi danh mục VPP (12/11/2026, NSX 11/12/2026): ảnh chụp cũ vẫn
+                // hiện lại để không mất vết đã thay đổi.
+                if ($row->manufacturer_name) {
+                    $snapshot['Nhà sản xuất (đã bỏ)'] = $row->manufacturer_name;
+                }
                 foreach (['part_number' => 'Part Number (đã bỏ)', 'technical_specification' => 'Thông tin kỹ thuật (đã bỏ)'] as $field => $label) {
                     if ($row->$field !== null && $row->$field !== '') {
                         $snapshot[$label] = $row->$field;
@@ -361,7 +359,6 @@ class VppCategoryController extends Controller
             'action' => $action,
             'code' => $row->code,
             'vpp_names_id' => $row->vpp_names_id,
-            'manufacturers_id' => $row->manufacturers_id,
             'unit_id' => $row->unit_id,
             'classification' => $row->classification,
             'purchasing_department' => $row->purchasing_department,
@@ -409,7 +406,6 @@ class VppCategoryController extends Controller
     {
         return [
             'vpp_names_id' => DB::table('vpp_names')->pluck('name', 'id')->all(),
-            'manufacturers_id' => DB::table('manufacturers')->pluck('name', 'id')->all(),
             'unit_id' => DB::table('units')->pluck('name', 'id')->all(),
         ];
     }
@@ -419,11 +415,9 @@ class VppCategoryController extends Controller
     {
         $row = DB::table(self::TABLE)
             ->leftJoin('vpp_names', self::TABLE . '.vpp_names_id', '=', 'vpp_names.id')
-            ->leftJoin('manufacturers', self::TABLE . '.manufacturers_id', '=', 'manufacturers.id')
             ->select(
                 self::TABLE . '.code',
-                'vpp_names.name as material_name',
-                'manufacturers.name as manufacturer_name'
+                'vpp_names.name as material_name'
             )
             ->where(self::TABLE . '.id', $id)
             ->first();
@@ -435,7 +429,6 @@ class VppCategoryController extends Controller
         return implode(' | ', [
             $row->code ?: '—',
             $row->material_name ?: '—',
-            $row->manufacturer_name ?: '—',
         ]);
     }
 
@@ -466,76 +459,51 @@ class VppCategoryController extends Controller
     }
 
     /**
-     * Không cho khai báo trùng cùng một tổ hợp VPP + Nhà sản xuất.
+     * Không cho khai báo trùng Tên VPP (mỗi tên một mã).
      */
     private function checkDuplicate($validator, Request $request, $ignoreId = null): void
     {
         $validator->after(function ($validator) use ($request, $ignoreId) {
             $exists = DB::table(self::TABLE)
                 ->where('vpp_names_id', $request->vpp_names_id)
-                ->where('manufacturers_id', $request->manufacturers_id)
                 ->when($ignoreId, fn ($query) => $query->where('id', '<>', $ignoreId))
                 ->exists();
 
             if ($exists) {
-                $validator->errors()->add('vpp_names_id', 'Tổ hợp VPP - Nhà sản xuất này đã có trong danh mục.');
+                $validator->errors()->add('vpp_names_id', 'Tên VPP này đã có trong danh mục.');
             }
         });
     }
 
     /**
-     * Không cho trùng tổ hợp VPP + Nhà sản xuất: với danh mục đang có và giữa các dòng
-     * trong cùng một lần thêm.
+     * Không cho trùng Tên VPP: với danh mục đang có và giữa các dòng trong cùng một lần thêm.
      */
     private function checkBatchDuplicates($validator, array $items): void
     {
         $validator->after(function ($validator) use ($items) {
-            $key = fn ($item) => (int) ($item['vpp_names_id'] ?? 0) . '-' . (int) ($item['manufacturers_id'] ?? 0);
+            $key = fn ($item) => (int) ($item['vpp_names_id'] ?? 0);
 
             $existing = DB::table(self::TABLE)
                 ->whereIn('vpp_names_id', collect($items)->pluck('vpp_names_id')->filter()->map(fn ($id) => (int) $id)->all())
-                ->get(['vpp_names_id', 'manufacturers_id'])
-                ->mapWithKeys(fn ($row) => [$row->vpp_names_id . '-' . $row->manufacturers_id => true]);
+                ->pluck('vpp_names_id')
+                ->mapWithKeys(fn ($id) => [(int) $id => true]);
 
             $seen = [];
 
             foreach ($items as $index => $item) {
-                if (blank($item['vpp_names_id'] ?? null) || blank($item['manufacturers_id'] ?? null)) {
+                if (blank($item['vpp_names_id'] ?? null)) {
                     continue;
                 }
 
                 if (isset($existing[$key($item)])) {
-                    $validator->errors()->add('items.' . $index . '.vpp_names_id', 'Tổ hợp VPP - Nhà sản xuất này đã có trong danh mục.');
+                    $validator->errors()->add('items.' . $index . '.vpp_names_id', 'Tên VPP này đã có trong danh mục.');
                 } elseif (isset($seen[$key($item)])) {
-                    $validator->errors()->add('items.' . $index . '.vpp_names_id', 'Trùng VPP - Nhà sản xuất với dòng ' . ($seen[$key($item)] + 1) . '.');
+                    $validator->errors()->add('items.' . $index . '.vpp_names_id', 'Trùng tên VPP với dòng ' . ($seen[$key($item)] + 1) . '.');
                 }
 
                 $seen[$key($item)] ??= $index;
             }
         });
-    }
-
-    /**
-     * Chỉ cho chọn dữ liệu gốc đã duyệt và đang hoạt động.
-     * Riêng những id đang được danh mục sử dụng thì vẫn giữ lại trong ô chọn
-     * để màn hình cập nhật không bị mất giá trị cũ.
-     */
-    private function options(string $table, array $usedIds)
-    {
-        $usedIds = array_values(array_filter($usedIds));
-
-        return DB::table($table)
-            ->where(function ($query) use ($usedIds) {
-                $query->where(function ($sub) {
-                    $sub->where('status_id', 1)->where('app_status', 'approved');
-                });
-
-                if ($usedIds) {
-                    $query->orWhereIn('id', $usedIds);
-                }
-            })
-            ->orderBy('name', 'asc')
-            ->get();
     }
 
     private function actor(): string
@@ -547,7 +515,6 @@ class VppCategoryController extends Controller
     {
         return [
             'vpp_names_id' => ['required', 'integer', 'exists:vpp_names,id'],
-            'manufacturers_id' => ['required', 'integer', 'exists:manufacturers,id'],
             'unit_id' => ['required', 'integer', 'exists:units,id'],
         ] + VppClassification::rules();
     }
@@ -557,7 +524,6 @@ class VppCategoryController extends Controller
     {
         return [
             'vpp_names_id' => (int) ($input['vpp_names_id'] ?? 0),
-            'manufacturers_id' => (int) ($input['manufacturers_id'] ?? 0),
             'unit_id' => (int) ($input['unit_id'] ?? 0),
             'classification' => VppClassification::encode($input['classification'] ?? null),
             // Bộ phận mua hàng cố định theo module, không chọn trên form: VPP luôn do Hành Chánh mua (kho VPP)
@@ -570,8 +536,6 @@ class VppCategoryController extends Controller
         return [
             'vpp_names_id.required' => 'Vui lòng chọn tên VPP.',
             'vpp_names_id.exists' => 'Tên VPP không hợp lệ.',
-            'manufacturers_id.required' => 'Vui lòng chọn nhà sản xuất.',
-            'manufacturers_id.exists' => 'Nhà sản xuất không hợp lệ.',
             'unit_id.required' => 'Vui lòng chọn đơn vị tính.',
             'unit_id.exists' => 'Đơn vị tính không hợp lệ.',
         ] + VppClassification::messages();

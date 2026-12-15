@@ -43,7 +43,7 @@
                             @if ($bag->has('category_id'))
                                 <div class="md-error text-danger small mt-1">{{ $bag->first('category_id') }}</div>
                             @endif
-                            <small class="text-muted">Mã xuất nhập (VT + mã phòng ban + chuỗi ngẫu nhiên) được cấp tự
+                            <small class="text-muted">Mã xuất nhập (M- + mã phòng ban + chuỗi ngẫu nhiên) được cấp tự
                                 động khi bấm Lưu.</small>
                             <div class="md-hint mi-info mt-1"></div>
                         </div>

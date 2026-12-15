@@ -7,14 +7,13 @@
 | - $bag    : bag lỗi createErrors
 | - $groups : VppClassification::formGroups() - một cột Nhóm Dự Trù
 | - $units  : đơn vị tính cho ô chọn (dùng chung toàn công ty)
-| - $nameLabels / $mfrLabels : [id => nhãn] để dựng option của giá trị cũ
+| - $nameLabels : [id => nhãn] để dựng option của giá trị cũ
 --}}
 @php
     $row = (array) ($row ?? []);
     $err = fn($field) => $index !== '' && $bag->has('items.' . $index . '.' . $field) ? 'is-invalid' : '';
     $rowHasError = $index !== '' && collect($bag->keys())->contains(fn($key) => str_starts_with($key, 'items.' . $index . '.'));
     $nameId = (string) ($row['vpp_names_id'] ?? '');
-    $mfrId = (string) ($row['manufacturers_id'] ?? '');
 @endphp
 <tbody class="cbt-item {{ $rowHasError ? 'has-error' : '' }}">
     <tr>
@@ -27,15 +26,6 @@
                 <option value="">-- Chọn tên VPP --</option>
                 @if ($nameId !== '' && isset($nameLabels[$nameId]))
                     <option value="{{ $nameId }}" selected>{{ $nameLabels[$nameId] }}</option>
-                @endif
-            </select>
-        </td>
-        <td>
-            <select name="items[{{ $index }}][manufacturers_id]" data-fill="manufacturers_id"
-                class="form-control cbt-select mcb-mfr {{ $err('manufacturers_id') }}" required>
-                <option value="">-- Chọn nhà sản xuất --</option>
-                @if ($mfrId !== '' && isset($mfrLabels[$mfrId]))
-                    <option value="{{ $mfrId }}" selected>{{ $mfrLabels[$mfrId] }}</option>
                 @endif
             </select>
         </td>
@@ -69,7 +59,7 @@
         @endforeach
         <td class="cbt-actions">
             <button type="button" class="btn btn-sm btn-outline-primary btn-cbt-copy"
-                title="Nhân bản dòng (giữ nhà sản xuất, đơn vị, nhóm mua hàng)">
+                title="Nhân bản dòng (giữ đơn vị, nhóm mua hàng)">
                 <i class="fas fa-clone"></i>
             </button>
             <button type="button" class="btn btn-sm btn-outline-danger btn-cbt-remove" title="Bỏ dòng">

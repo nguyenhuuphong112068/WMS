@@ -1,7 +1,7 @@
 @include('pages.userGuide.shared.flowMapLink', ['lane' => 'du-tru', 'no' => 1, 'label' => 'Mua hàng'])
 
 <p>Tập trung mọi VPP <b>đang cần mua</b> vào một chỗ, để lập phiếu mua hàng chỉ bằng vài cú tick. Tab chỉ có khi đang chọn
-    <b>phòng Hành Chánh</b> (phòng duy nhất lập mua hàng VPP). VPP vào danh sách
+    <b>phòng giữ kho VPP</b> (phòng duy nhất lập mua hàng VPP). VPP vào danh sách
     từ 2 nguồn (lọc được theo cột <b>Nguồn</b>):</p>
 @include('pages.userGuide.shared.shot', ['src' => 'img/userGuide/vpp/can-du-tru.png', 'caption' => 'Màn hình Mua Hàng › VPP › tab Danh sách VPP cần mua hàng'])
 <ol>
@@ -21,8 +21,8 @@
     <i class="fas fa-info-circle"></i>
     <div>
         <ul class="mb-0 pl-3">
-            <li>Phòng <b>Hành Chánh</b> (giữ kho VPP) thấy mọi VPP cần mua hàng để lập phiếu mua. Phòng khác không có
-                tab này; cần VPP thì xin từ kho Hành Chánh ở <a href="#de-nghi-vpp">Danh sách VPP cần đề nghị Hành Chính</a> bên Sử Dụng.</li>
+            <li>Phòng <b>giữ kho VPP</b> thấy mọi VPP cần mua hàng để lập phiếu mua. Phòng khác (kể cả phòng Hành Chính) không có
+                tab này; cần VPP thì xin từ kho ở <a href="#de-nghi-vpp">Danh sách VPP cần đề nghị Hành Chính</a> bên Sử Dụng.</li>
             <li>Bấm <b>Bỏ ghi nhớ</b> để gỡ một VPP. Nếu tồn vẫn dưới ngưỡng thì VPP sẽ tự hiện lại.</li>
         </ul>
     </div>

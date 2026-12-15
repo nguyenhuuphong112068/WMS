@@ -69,7 +69,7 @@
         <ul class="mb-0 pl-3">
             <li>Người ký đề nghị cấp phát vật tư nội bộ theo <b>Dữ Liệu Gốc › Trình Ký Đề Nghị CP Vật Tư</b> (vai trò nhận trình ký
                 phải có quyền <b>Duyệt Cấp Phát Vật Tư</b>; các bước ký đồng thời).</li>
-            <li>Đề nghị <b>liên phòng ban</b> (Vật Tư, VPP - kể cả đề nghị VPP đến Hành Chánh, Hoá Chất, Chất Chuẩn): 2 bước cố định,
+            <li>Đề nghị <b>liên phòng ban</b> (Vật Tư, VPP - kể cả đề nghị VPP đến kho VPP, Hoá Chất, Chất Chuẩn): 2 bước cố định,
                 vai trò <b>Quản Lý Bộ Phận</b> của phòng đề nghị rồi của phòng cấp phát.</li>
             <li>Phiếu mua hàng: vai trò <b>Quản Lý Bộ Phận</b> rồi <b>Ban Giám Đốc</b>.</li>
             <li>Người kiểm tra hoá chất cấm: vai trò <b>Quản Lý Kho Hoá Chất</b>.</li>

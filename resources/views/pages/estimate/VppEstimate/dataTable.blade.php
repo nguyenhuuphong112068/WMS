@@ -17,7 +17,7 @@
                             <button type="button" class="btn btn-primary" disabled>
                                 <i class="fas fa-plus mr-1"></i> Lập phiếu mua hàng
                             </button>
-                            <span class="text-muted small ml-2"><i class="fas fa-lock mr-1"></i>Chỉ phòng Hành Chánh (phòng giữ kho VPP) lập mua hàng VPP</span>
+                            <span class="text-muted small ml-2"><i class="fas fa-lock mr-1"></i>Chỉ phòng giữ kho VPP lập mua hàng VPP</span>
                         @endif
                     @endif
                 </div>

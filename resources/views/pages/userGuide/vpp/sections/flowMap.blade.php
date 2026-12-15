@@ -48,9 +48,9 @@
                 </tr>
             </thead>
             <tbody>
-                {{-- 1. Dự trù mua hàng: chỉ phòng Hành Chánh (kho VPP) lập, tự tiếp nhận --}}
+                {{-- 1. Dự trù mua hàng: chỉ phòng giữ kho VPP lập, tự tiếp nhận --}}
                 <tr class="m-row m1" data-lane="du-tru">
-                    <th class="m-lane"><span class="bnum">1</span><span class="m-lane-t"><b>Mua hàng</b><span>chỉ Hành Chánh lập · kho VPP tự mua về</span></span></th>
+                    <th class="m-lane"><span class="bnum">1</span><span class="m-lane-t"><b>Mua hàng</b><span>chỉ kho VPP lập · kho VPP tự mua về</span></span></th>
                     <td class="m-cell DM"><div class="m-flow">
                         <a class="m-src m-node" data-to="1" href="#danh-sach-chu-ky"><b>DS mua hàng theo chu kỳ</b><span>của HC · tự lập phiếu Nháp</span></a>
                         <a class="m-src m-node" data-to="0" href="#vat-tu-cua-phong"><b>Kho VPP HC dưới ngưỡng</b><span>tự động</span></a>
@@ -81,13 +81,13 @@
                         <a class="m-doc m-node done" data-n="8" href="#theo-doi-du-tru"><span class="k">Chi tiết phiếu · từng mục</span><span class="s">Hoàn thành</span></a>
                     </div></td>
                     <td class="m-cell KQ"><div class="m-flow">
-                        <div class="m-eff m-node up" data-from="7">▲ Kho VPP Hành Chánh tăng</div>
+                        <div class="m-eff m-node up" data-from="7">▲ Kho VPP tăng</div>
                     </div></td>
                 </tr>
 
-                {{-- 2a. Đề nghị cấp phát VPP đến HC (phòng khác xin kho VPP Hành Chánh) --}}
+                {{-- 2a. Đề nghị cấp phát VPP đến HC (phòng khác xin kho VPP) --}}
                 <tr class="m-row m2" data-lane="vpp">
-                    <th class="m-lane"><span class="bnum">2</span><span class="m-lane-t"><b>Đề nghị VPP đến HC</b><span>chuyển kho · phòng xin kho VPP Hành Chánh</span></span></th>
+                    <th class="m-lane"><span class="bnum">2</span><span class="m-lane-t"><b>Đề nghị VPP đến HC</b><span>chuyển kho · phòng xin kho VPP</span></span></th>
                     <td class="m-cell DM"><div class="m-flow">
                         <a class="m-src m-node" data-to="1" href="#danh-sach-chu-ky"><b>DS liên phòng ban theo chu kỳ</b><span>phòng cấp là HC</span></a>
                         <a class="m-src m-node" data-to="0" href="#vat-tu-cua-phong"><b>Dưới ngưỡng · nút Đề nghị mua hàng VPP</b><span>VPP của phòng</span></a>
@@ -230,24 +230,24 @@
         <tbody>
             <tr>
                 <td><span class="ugfm-no k1">1</span> Mua hàng</td>
-                <td><b>Chỉ phòng Hành Chánh</b> (kho VPP) lập; phòng khác không lập phiếu mua mà đi đường 2. VPP cần mua của kho Hành Chánh
+                <td><b>Chỉ phòng giữ kho VPP</b> (HC-Kho VPP) lập; phòng khác không lập phiếu mua mà đi đường 2. VPP cần mua của kho VPP
                     được gom vào <a href="#can-du-tru">Danh sách VPP cần mua hàng</a> từ 2 nguồn (dưới ngưỡng, nút Đề nghị mua hàng VPP), hoặc lập sẵn bằng <a href="#danh-sach-chu-ky">DS mua hàng theo chu kỳ</a>.
-                    Phiếu <a href="#du-tru">ký 2 bước</a> (Quản Lý Bộ Phận Hành Chánh, Ban Giám Đốc) rồi chính kho VPP Hành Chánh
+                    Phiếu <a href="#du-tru">ký 2 bước</a> (Quản Lý Bộ Phận kho VPP, Ban Giám Đốc) rồi chính kho VPP
                     <a href="#theo-doi-du-tru">tiếp nhận</a> và mua về. Hàng về được <a href="#nhap-vat-tu">nhập kho</a>,
-                    <a href="#cho-kiem-tra">kiểm tra Đạt</a> thì mới vào tồn; kho VPP Hành Chánh bấm <b>Hoàn thành</b> mục mua hàng.</td>
-                <td>Kho VPP Hành Chánh tăng khi lô kiểm tra Đạt.</td>
+                    <a href="#cho-kiem-tra">kiểm tra Đạt</a> thì mới vào tồn; kho VPP bấm <b>Hoàn thành</b> mục mua hàng.</td>
+                <td>Kho VPP tăng khi lô kiểm tra Đạt.</td>
             </tr>
             <tr>
                 <td><span class="ugfm-no k2">2</span> Đề nghị VPP đến HC</td>
-                <td>Phòng cần VPP xin thẳng kho VPP của Hành Chánh (<a href="#de-nghi-vpp">Đề nghị cấp phát VPP đến HC</a>), lập từ
+                <td>Phòng cần VPP xin thẳng kho VPP (<a href="#de-nghi-vpp">Đề nghị cấp phát VPP đến HC</a>), lập từ
                     <b>Danh sách VPP cần đề nghị Hành Chính</b> (phiếu mới hoặc thêm vào đề nghị nháp) hoặc bấm Tạo đề nghị. Phiếu ký 2 bước (Quản Lý Bộ Phận phòng đề nghị →
-                    Quản Lý Bộ Phận Hành Chánh) mới tới Hành Chánh. Hành Chánh xuất chuyển kho (cấp đủ hoặc một phần); phòng đề nghị
+                    Quản Lý Bộ Phận kho VPP) mới tới kho VPP. Kho VPP xuất chuyển kho (cấp đủ hoặc một phần); phòng đề nghị
                     nhận từng mục bằng <b>xác nhận kiểm tra</b>: Đạt thì hệ thống tự tạo lô nhập chuyển kho, Không đạt là <b>từ chối nhận</b>.</td>
                 <td>Kho HC giảm lúc xuất; phòng đề nghị tăng khi Đạt; từ chối nhận thì hoàn lại kho HC.</td>
             </tr>
             <tr>
                 <td><span class="ugfm-no k2">2</span> Đề nghị liên phòng ban</td>
-                <td>Giống đường trên nhưng phòng cấp là một phòng khác Hành Chánh (<a href="#lien-phong-ban">Đề nghị liên phòng ban</a>).
+                <td>Giống đường trên nhưng phòng cấp là một phòng khác kho VPP (<a href="#lien-phong-ban">Đề nghị liên phòng ban</a>).
                     Phiếu hiện ở mục <b>Gửi đến</b> của phòng cấp sau khi ký đủ 2 bước.</td>
                 <td>Phòng cấp giảm lúc xuất; phòng xin tăng khi Đạt; từ chối nhận thì hoàn lại phòng cấp.</td>
             </tr>

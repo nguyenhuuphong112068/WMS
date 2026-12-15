@@ -141,11 +141,7 @@
             var row = $(this).data('row') || {};
             var $form = $('#dmUpdateModal').find('form');
 
-            var name = row.material_name || '';
-            if (row.manufacturer_name) {
-                name += ' (' + row.manufacturer_name + ')';
-            }
-            $form.find('.dm-material-view').val(name);
+            $form.find('.dm-material-view').val(row.material_name || '');
 
             // Select2 chỉ vẽ lại khi có sự kiện change, .val() thôi là chưa đủ
             $form.find('.cat-select').each(function() {

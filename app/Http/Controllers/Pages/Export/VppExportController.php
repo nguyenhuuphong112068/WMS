@@ -9,6 +9,7 @@ use App\Support\DepartmentVpp;
 use App\Support\ListRange;
 use App\Support\VppClassification;
 use App\Support\VppPicking;
+use App\Support\VppRequestSummary;
 use App\Support\VppTransferRequest;
 use App\Support\VppTransferSignFlow;
 use App\Support\VppStore;
@@ -255,6 +256,10 @@ class VppExportController extends Controller
             'vppDonePerPage' => $vpp['donePerPage'],
             'vppTarget' => VppStore::targetDepartment($departmentId),
             'vppIsAdminDepartment' => VppStore::isVppDepartment($departmentId),
+            // Tab con "Tổng hợp đề nghị" của card các phòng gửi đến - chỉ kho VPP
+            'vppSummary' => VppStore::isVppDepartment($departmentId)
+                ? VppRequestSummary::build($departmentId, VppRequestSummary::monthOf($request->query(VppRequestSummary::MONTH_PARAM)))
+                : null,
             'vppDepartmentIds' => VppStore::departmentIds(),
             'vppWatchlistItems' => VppWatchlist::forVpp($departmentId),
             // Đề nghị nháp của phòng gửi HC - tuỳ chọn "Thêm vào đề nghị nháp" ở tab DS cần đề nghị
@@ -292,6 +297,11 @@ class VppExportController extends Controller
         }
 
         $departmentId = $this->departmentId();
+
+        // Kho VPP chính (phòng giữ kho VPP) chỉ nhập / cấp phát; phòng Hành Chính muốn dùng phải đề nghị cấp phát
+        if (VppStore::isVppDepartment($departmentId)) {
+            return redirect()->back()->with('error', 'Kho VPP chính không sử dụng VPP trực tiếp. Vui lòng chuyển sang phòng sử dụng và đề nghị cấp phát VPP đến kho.')->with('activeTab', 'book');
+        }
 
         $picked = [];
         foreach ((array) $request->input('items', []) as $importId => $row) {
@@ -600,6 +610,102 @@ class VppExportController extends Controller
      ========================================================== */
 
     /**
+     * XUẤT EXCEL TAB "TỔNG HỢP ĐỀ NGHỊ" (kho VPP) - một dòng mỗi VPP, mỗi phòng đề nghị một cột số
+     * lượng, kèm Tổng đề nghị / Đã cấp / Còn phải cấp / Tồn khả dụng / Tồn tối thiểu / Cần mua
+     * để làm bảng mua hàng cho tháng cấp phát. Cách tính: App\Support\VppRequestSummary.
+     */
+    public function vppSummaryExport(Request $request)
+    {
+        $departmentId = $this->departmentId();
+
+        if (! VppStore::isVppDepartment($departmentId)) {
+            return redirect()->back()->with('error', 'Chỉ phòng giữ kho VPP xuất được bảng tổng hợp đề nghị cấp phát VPP!');
+        }
+
+        $summary = VppRequestSummary::build($departmentId, VppRequestSummary::monthOf($request->query(VppRequestSummary::MONTH_PARAM)));
+        $monthLabel = $summary['month']->format('m/Y');
+        $departments = $summary['rows']->flatMap(fn ($row) => $row->departments)
+            ->unique('id')
+            ->sortBy('short', SORT_NATURAL | SORT_FLAG_CASE)
+            ->values();
+
+        $spreadsheet = new \PhpOffice\PhpSpreadsheet\Spreadsheet;
+        $spreadsheet->getDefaultStyle()->getFont()->setName('Arimo')->setSize(11);
+        $sheet = $spreadsheet->getActiveSheet();
+        $sheet->setTitle('Tổng hợp '.$summary['month']->format('m-Y'));
+
+        $headers = array_merge(
+            ['STT', 'Mã VPP', 'Tên VPP', 'ĐVT'],
+            $departments->map(fn ($d) => $d->short)->all(),
+            ['Tổng Đề Nghị', 'Đã Cấp', 'Còn Phải Cấp', 'Tồn Khả Dụng', 'Tồn Tối Thiểu', 'Cần Mua']
+        );
+        $lastCol = \PhpOffice\PhpSpreadsheet\Cell\Coordinate::stringFromColumnIndex(count($headers));
+        $deptStart = 5;
+
+        $sheet->setCellValue('A1', 'TỔNG HỢP ĐỀ NGHỊ CẤP PHÁT VPP - THÁNG '.$monthLabel);
+        $sheet->mergeCells('A1:'.$lastCol.'1');
+        $sheet->getStyle('A1')->getFont()->setBold(true)->setSize(14);
+        $sheet->setCellValue('A2', 'Kho: '.$this->departmentName($departmentId)
+            .' - Đề nghị gửi từ '.$summary['from']->format('d/m/Y').' đến '.$summary['to']->copy()->subDay()->format('d/m/Y')
+            .' - '.$summary['requestCount'].' phiếu, '.$summary['departmentCount'].' phòng - Xuất lúc '.now()->format('d/m/Y H:i').' bởi '.$this->actor());
+        $sheet->mergeCells('A2:'.$lastCol.'2');
+        $sheet->getStyle('A2')->getFont()->setItalic(true)->setSize(10);
+
+        $sheet->fromArray($headers, null, 'A4');
+
+        $r = 5;
+
+        foreach ($summary['rows'] as $i => $row) {
+            $byDept = $row->departments->keyBy('id');
+            $values = [$i + 1, $row->code, $row->name, $row->unit];
+
+            foreach ($departments as $d) {
+                $values[] = isset($byDept[$d->id]) ? $byDept[$d->id]->requested : null;
+            }
+
+            array_push($values, $row->requested, $row->issued, $row->open, $row->stock, $row->min_stock, $row->buy);
+            $sheet->fromArray($values, null, 'A'.$r, true);
+            $r++;
+        }
+
+        $lastRow = max($r - 1, 4);
+        $headStyle = $sheet->getStyle('A4:'.$lastCol.'4');
+        $headStyle->getFont()->setBold(true)->getColor()->setRGB('FFFFFF');
+        $headStyle->getFill()->setFillType(\PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID)->getStartColor()->setRGB('2E7BC4');
+        $headStyle->getAlignment()->setHorizontal('center')->setVertical('center')->setWrapText(true);
+        $sheet->getRowDimension(4)->setRowHeight(32);
+        $sheet->getStyle('A4:'.$lastCol.$lastRow)->getBorders()->getAllBorders()
+            ->setBorderStyle(\PhpOffice\PhpSpreadsheet\Style\Border::BORDER_THIN)->getColor()->setRGB('B7C9DB');
+
+        if ($r > 5) {
+            $sheet->getStyle('E5:'.$lastCol.$lastRow)->getNumberFormat()->setFormatCode('#,##0.##');
+            $sheet->getStyle($lastCol.'5:'.$lastCol.$lastRow)->getFont()->setBold(true)->getColor()->setRGB('C2410C');
+            $sheet->getStyle('A5:A'.$lastRow)->getAlignment()->setHorizontal('center');
+            $sheet->getStyle('D5:D'.$lastRow)->getAlignment()->setHorizontal('center');
+        }
+
+        $sheet->getColumnDimension('A')->setWidth(6);
+        $sheet->getColumnDimension('B')->setWidth(12);
+        $sheet->getColumnDimension('C')->setWidth(42);
+        $sheet->getColumnDimension('D')->setWidth(8);
+
+        for ($c = $deptStart; $c <= count($headers); $c++) {
+            $sheet->getColumnDimension(\PhpOffice\PhpSpreadsheet\Cell\Coordinate::stringFromColumnIndex($c))->setWidth(12);
+        }
+
+        $sheet->freezePane('E5');
+
+        AuditTrialController::log('Xuất Excel', self::TRANSFER_REQUEST_TABLE, 0, null,
+            'Xuất Excel tổng hợp đề nghị cấp phát VPP tháng '.$monthLabel.' ('.$summary['rows']->count().' VPP)');
+
+        $fileName = 'TongHopDeNghiVPP_'.$summary['month']->format('Y_m').'_'.now()->format('Ymd_His').'.xlsx';
+
+        return response()->streamDownload(function () use ($spreadsheet) {
+            (new \PhpOffice\PhpSpreadsheet\Writer\Xlsx($spreadsheet))->save('php://output');
+        }, $fileName, ['Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet']);
+    }
+
+    /**
      * LẬP ĐỀ NGHỊ VPP TỪ TAB "DANH SÁCH VPP CẦN ĐỀ NGHỊ HÀNH CHÍNH" (tab Đề nghị VPP)
      *
      * VPP Hành Chính mua (VppWatchlist::forVpp) không lập phiếu dự trù: phòng tick chọn
@@ -640,7 +746,6 @@ class VppExportController extends Controller
 
         $validator = Validator::make($request->all(), [
             'title' => [$isAppend ? 'nullable' : 'required', 'string', 'max:255'],
-            'needed_date' => ['nullable', 'date'],
             'note' => ['nullable', 'string', 'max:500'],
             'items' => ['required', 'array', 'min:1'],
             // Một mã VPP chỉ một dòng trong phiếu - cần thêm thì sửa số lượng ở dòng đã có
@@ -650,7 +755,6 @@ class VppExportController extends Controller
             'items.*.note' => ['nullable', 'string', 'max:500'],
         ], [
             'title.required' => 'Vui lòng nhập tiêu đề đề nghị.',
-            'needed_date.date' => 'Ngày cần dùng không hợp lệ.',
             'note.max' => 'Ghi chú tối đa 500 ký tự.',
             'items.required' => 'Vui lòng chọn ít nhất một VPP để đề nghị.',
             'items.min' => 'Vui lòng chọn ít nhất một VPP để đề nghị.',
@@ -679,6 +783,9 @@ class VppExportController extends Controller
         }
 
         $isDraft = $request->input('action_type', 'send') === 'draft';
+        // Chỉ gửi trong kỳ ngày 20 - 25 (trừ quyền đột xuất): ngoài kỳ thì giữ phiếu ở Lưu tạm
+        $sendBlocked = ! $isDraft && ! VppStore::canSendNow();
+        $isDraft = $isDraft || $sendBlocked;
         $items = [];
 
         foreach ((array) $request->input('items', []) as $item) {
@@ -714,7 +821,6 @@ class VppExportController extends Controller
             [
                 'title' => $this->nullIfBlank($request->title),
                 'note' => $this->nullIfBlank($request->note),
-                'needed_date' => $this->nullIfBlank($request->needed_date),
             ],
             $items,
             $isDraft ? 'draft' : 'pending',
@@ -732,7 +838,13 @@ class VppExportController extends Controller
             'NA',
             ($isDraft ? 'Lưu tạm đề nghị cấp phát VPP đến HC ' : 'Tạo đề nghị cấp phát VPP đến HC ').$result['code'].' gửi đến '.$toDeptName
                 .' ('.count($items).' mục) từ danh sách VPP cần đề nghị Hành Chính'
+                .($isDraft ? '' : $this->vppUrgentNote($toDepartmentId))
         );
+
+        if ($sendBlocked) {
+            return redirect()->route('pages.export.vppExport.list', ['tab' => VppStore::TAB])
+                ->with('error', VppStore::sendWindowMessage($result['code']));
+        }
 
         return redirect()->route('pages.export.vppExport.list', ['tab' => VppStore::TAB])->with(
             'success',
@@ -839,9 +951,13 @@ class VppExportController extends Controller
         // Gửi ngay cũng ghi Lưu tạm trước rồi đi qua quy trình ký (VppTransferSignFlow::start)
         $status = 'draft';
         $toDepartmentId = (int) $request->to_department_id;
+        $isVpp = VppStore::isVppDepartment($toDepartmentId);
+        // Đề nghị VPP đến HC chỉ gửi trong kỳ ngày 20 - 25 (trừ quyền đột xuất): ngoài kỳ thì giữ Lưu tạm
+        $sendBlocked = ! $isDraft && $isVpp && ! VppStore::canSendNow();
+        $isDraft = $isDraft || $sendBlocked;
         $code = $this->nextVppTransferCode($departmentId, $toDepartmentId);
 
-        $listId = DB::transaction(function () use ($request, $departmentId, $toDepartmentId, $code, $status) {
+        $listId = DB::transaction(function () use ($request, $departmentId, $toDepartmentId, $code, $status, $isVpp) {
             $listId = DB::table(self::TRANSFER_REQUEST_TABLE)->insertGetId([
                 'code' => $code,
                 'title' => $this->nullIfBlank($request->title),
@@ -849,7 +965,8 @@ class VppExportController extends Controller
                 'to_department_id' => $toDepartmentId,
                 'status' => $status,
                 'note' => $this->nullIfBlank($request->note),
-                'needed_date' => $this->nullIfBlank($request->needed_date),
+                // Đề nghị VPP đến HC không có Ngày Mong Muốn (cấp theo kỳ hàng tháng)
+                'needed_date' => $isVpp ? null : $this->nullIfBlank($request->needed_date),
                 'created_by' => $this->actor(),
                 'created_at' => now(),
                 'updated_at' => now(),
@@ -870,11 +987,17 @@ class VppExportController extends Controller
             'NA',
             ($isDraft ? 'Lưu tạm đề nghị ' : 'Tạo đề nghị chuyển liên phòng ban ').$code
                 .' gửi đến '.$toDeptName.' ('.count((array) $request->items).' mục)'
+                .($isDraft ? '' : $this->vppUrgentNote($toDepartmentId))
         );
 
-        $kindLabel = VppStore::isVppDepartment($toDepartmentId) ? 'đề nghị cấp phát VPP đến HC' : 'đề nghị chuyển VPP liên phòng ban';
+        $kindLabel = $isVpp ? 'đề nghị cấp phát VPP đến HC' : 'đề nghị chuyển VPP liên phòng ban';
+        $back = redirect()->route('pages.export.vppExport.list', ['tab' => $this->transferTabOf($request)]);
 
-        return redirect()->route('pages.export.vppExport.list', ['tab' => $this->transferTabOf($request)])->with(
+        if ($sendBlocked) {
+            return $back->with('error', VppStore::sendWindowMessage($code));
+        }
+
+        return $back->with(
             'success',
             $isDraft
                 ? 'Đã lưu tạm '.$kindLabel.' '.$code.'! Bạn có thể gửi đề nghị khi sẵn sàng.'
@@ -915,14 +1038,19 @@ class VppExportController extends Controller
         // Cập nhật rồi gửi cũng ghi Lưu tạm trước rồi đi qua quy trình ký (VppTransferSignFlow::start)
         $status = 'draft';
         $toDepartmentId = (int) $request->to_department_id;
+        $isVpp = VppStore::isVppDepartment($toDepartmentId);
+        // Đề nghị VPP đến HC chỉ gửi trong kỳ ngày 20 - 25 (trừ quyền đột xuất): ngoài kỳ chỉ lưu thay đổi
+        $sendBlocked = ! $isDraft && $isVpp && ! VppStore::canSendNow();
+        $isDraft = $isDraft || $sendBlocked;
 
-        DB::transaction(function () use ($request, $req, $toDepartmentId, $status) {
+        DB::transaction(function () use ($request, $req, $toDepartmentId, $status, $isVpp) {
             DB::table(self::TRANSFER_REQUEST_TABLE)->where('id', $req->id)->update([
                 'title' => $this->nullIfBlank($request->title),
                 'to_department_id' => $toDepartmentId,
                 'status' => $status,
                 'note' => $this->nullIfBlank($request->note),
-                'needed_date' => $this->nullIfBlank($request->needed_date),
+                // Đề nghị VPP đến HC không có Ngày Mong Muốn (cấp theo kỳ hàng tháng)
+                'needed_date' => $isVpp ? null : $this->nullIfBlank($request->needed_date),
                 'updated_by' => $this->actor(),
                 'updated_at' => now(),
             ]);
@@ -946,9 +1074,15 @@ class VppExportController extends Controller
             'draft',
             ($isDraft ? 'Cập nhật đề nghị ' : 'Gửi đề nghị ').$req->code.' gửi đến '.$toDeptName
                 .' ('.count((array) $request->items).' mục)'.($sendResult ? ' -> '.$sendResult['status'] : '')
+                .($isDraft ? '' : $this->vppUrgentNote($toDepartmentId))
         );
 
-        $kindLabel = VppStore::isVppDepartment($toDepartmentId) ? 'đề nghị cấp phát VPP đến HC' : 'đề nghị chuyển VPP liên phòng ban';
+        $kindLabel = $isVpp ? 'đề nghị cấp phát VPP đến HC' : 'đề nghị chuyển VPP liên phòng ban';
+
+        if ($sendBlocked) {
+            return redirect()->route('pages.export.vppExport.list', ['tab' => $this->transferTabOf($request)])
+                ->with('error', VppStore::sendWindowMessage($req->code));
+        }
 
         return redirect()->route('pages.export.vppExport.list', ['tab' => $this->transferTabOf($request)])->with(
             $sendResult && $sendResult['error'] ? 'error' : 'success',
@@ -974,6 +1108,12 @@ class VppExportController extends Controller
                 ->with('activeTab', $this->transferTabOf($request));
         }
 
+        // Đề nghị VPP đến HC chỉ gửi trong kỳ ngày 20 - 25 (trừ quyền đột xuất)
+        if (VppStore::isVppDepartment((int) $req->to_department_id) && ! VppStore::canSendNow()) {
+            return redirect()->route('pages.export.vppExport.list', ['tab' => VppStore::TAB])
+                ->with('error', VppStore::sendWindowMessage());
+        }
+
         // Có quy trình ký (Dữ Liệu Gốc > Trình Ký Đề Nghị Liên Phòng Ban) thì chuyển Chờ ký, chưa tới phòng nhận
         $result = VppTransferSignFlow::start((int) $req->id, $this->actor());
 
@@ -983,6 +1123,7 @@ class VppExportController extends Controller
             $req->id,
             'draft',
             'Gửi đề nghị chuyển liên phòng ban: '.$req->code.' -> '.$result['status']
+                .$this->vppUrgentNote((int) $req->to_department_id)
         );
 
         $kindLabel = VppStore::isVppDepartment((int) $req->to_department_id) ? 'đề nghị cấp phát VPP đến HC' : 'đề nghị chuyển liên phòng ban';
@@ -2042,6 +2183,14 @@ class VppExportController extends Controller
             'doneRange' => $doneRange,
             'donePerPage' => ListRange::perPage($request, $donePrefix),
         ];
+    }
+
+    /** Ghi chú Audit Trail khi gửi đề nghị VPP đến HC ngoài kỳ ngày 20 - 25 (bằng quyền đột xuất). */
+    private function vppUrgentNote(int $toDepartmentId): string
+    {
+        return VppStore::isVppDepartment($toDepartmentId) && ! VppStore::inSendWindow()
+            ? ' - gửi đột xuất ngoài kỳ ngày '.VppStore::SEND_FROM_DAY.'-'.VppStore::SEND_TO_DAY
+            : '';
     }
 
     /** Gửi tới phòng Hành Chính (đề nghị VPP) thì mọi dòng phải là VPP Hành Chánh mua. */

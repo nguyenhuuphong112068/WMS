@@ -198,6 +198,42 @@
         border-color: #86EFAC;
     }
 
+    /* ---------- Cột "Bộ Phận Tạo" (shared/creatorDepartmentCell) ---------- */
+    /* Phòng tạo mã: nền đậm để tách khỏi các phòng cập nhật */
+    .cat-chip.creator {
+        background: var(--primary);
+        color: #fff;
+        border-color: var(--primary);
+    }
+
+    /* Phòng cập nhật mã sau đó: viền đứt, nền trắng */
+    .cat-chip.updater {
+        background: #fff;
+        color: var(--primary-dark);
+        border-style: dashed;
+    }
+
+    /* Mã nạp từ phần mềm cũ, không có phòng tạo */
+    .cat-chip.source {
+        background: #F1F5F9;
+        color: #475569;
+        border-color: #CBD5E1;
+    }
+
+    .cdt-updaters {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 4px;
+        margin-top: 5px;
+    }
+
+    .cdt-updaters .cdt-label {
+        font-size: 0.74rem;
+        color: #64748B;
+        font-weight: 600;
+    }
+
     /* ---------- Mã danh mục: tô theo tình trạng phê duyệt (đồng bộ màu với .md-badge) ---------- */
     .cat-code {
         display: inline-block;

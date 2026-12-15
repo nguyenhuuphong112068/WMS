@@ -13,7 +13,7 @@
                     của bạn.</td>
             </tr>
             <tr>
-                <td>"PassWord Không Chính Xác... (sai n/5 lần)"</td>
+                <td>"PassWord Không Chính Xác... (sai n/3 lần)"</td>
                 <td style="font-weight: 400">Sai mật khẩu. Kiểm tra phím <span class="ug-key">Caps Lock</span> và bộ gõ tiếng Việt
                     (Unikey có thể biến <i>aa</i> thành <i>â</i>). Bấm biểu tượng con mắt để xem lại chữ đã gõ.</td>
             </tr>

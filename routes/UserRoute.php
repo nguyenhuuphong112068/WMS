@@ -26,6 +26,7 @@ Route::prefix('/user')
             ->controller(UserController::class)
             ->group(function () {
                 Route::get('', 'index')->name('list');
+                Route::get('print', 'printList')->name('print');
                 Route::post('store', 'store')->name('store');
                 Route::post('update', 'update')->name('update');
                 Route::post('resetPassword', 'resetPassword')->name('resetPassword');
@@ -55,5 +56,6 @@ Route::prefix('/user')
                 Route::post('store_or_update', 'store_or_update')->name('store_or_update');
                 Route::post('saveRole', 'saveRole')->name('saveRole');
                 Route::post('deleteRole/{id}', 'deleteRole')->name('deleteRole');
+                Route::get('history', 'history')->name('history');
             });
     });

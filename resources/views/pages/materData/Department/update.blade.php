@@ -47,6 +47,10 @@
                         </select>
                     </div>
                     <div class="form-group form-check">
+                        <input type="checkbox" name="is_vpp_store" id="update_is_vpp_store" class="form-check-input" value="1">
+                        <label class="form-check-label" for="update_is_vpp_store">Giữ kho VPP (được Nhập VPP, lập mua hàng VPP, nhận đề nghị cấp phát VPP)</label>
+                    </div>
+                    <div class="form-group form-check">
                         <input type="checkbox" name="is_common" id="update_is_common" class="form-check-input" value="1">
                         <label class="form-check-label" for="update_is_common">Phòng ban chung (chỉ để tạo user, không hiện trong Chuyển Bộ Phận, không tham gia nghiệp vụ)</label>
                     </div>

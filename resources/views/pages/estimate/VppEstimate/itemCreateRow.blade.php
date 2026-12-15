@@ -12,6 +12,8 @@
 | - $catLabels   : [category_id => ['name' => ..., 'meta' => ...]] để hiện tên dòng danh mục
 | - $bag / $units
 |
+| Không có Thông tin kỹ thuật / Mục đích sử dụng / File đính kèm (VPP bỏ các ô này 12/12).
+|
 | Tên ô do JS đặt lại theo data-f / thứ tự: items[i][<data-f>] và items[i][amounts][<k>].
 --}}
 @php
@@ -51,18 +53,6 @@
     </td>
 
     <td>
-        <textarea data-f="technical_information" name="{{ $name('technical_information') }}" rows="1" maxlength="1000"
-            class="form-control form-control-sm emi-auto {{ $err('technical_information') }}"
-            placeholder="Quy cách, kích thước, tiêu chuẩn">{{ $row['technical_information'] ?? '' }}</textarea>
-    </td>
-
-    <td>
-        <textarea data-f="purpose" name="{{ $name('purpose') }}" rows="1" maxlength="1000"
-            class="form-control form-control-sm emi-auto {{ $err('purpose') }}"
-            placeholder="Ví dụ: Lọc mẫu HPLC">{{ $row['purpose'] ?? '' }}</textarea>
-    </td>
-
-    <td>
         <select data-f="unit_id" name="{{ $name('unit_id') }}" class="form-control form-control-sm emi-unit {{ $err('unit_id') }}">
             <option value="">-- Chọn --</option>
             @foreach ($units as $unit)
@@ -71,16 +61,6 @@
                 </option>
             @endforeach
         </select>
-    </td>
-
-    <td class="emi-file-cell">
-        <label class="btn btn-sm btn-outline-secondary emi-file-btn mb-0 {{ $has('files') ? 'border-danger text-danger' : '' }}"
-            title="Đính kèm file cho VPP này (báo giá, ảnh, catalogue...)">
-            <i class="fas fa-paperclip"></i> <span class="emi-file-count">Chọn</span>
-            <input type="file" class="emi-files d-none" multiple
-                accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.ppt,.pptx,.txt,.jpg,.jpeg,.png,.gif,.bmp,.webp,.zip,.rar,.7z,.msg,.eml">
-        </label>
-        <div class="emi-file-names"></div>
     </td>
 
     @for ($k = 0; $k < $periodCount; $k++)

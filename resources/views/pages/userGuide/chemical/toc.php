@@ -30,10 +30,6 @@ return [
             'path' => 'Danh Mục › Hoá Chất › tab Hoá chất của phòng',
             'route' => 'pages.category.chemicalCategory.list', 'pane' => 'tabDepartment', 'perm' => 'category_chemical_view', 'chips' => [$byDept],
             'keywords' => 'don vi tinh khoi luong quy doi han dung noi bo dinh khu tuong ky'],
-        ['id' => 'theo-san-pham', 'file' => 'productList', 'title' => 'Danh Sách Hoá Chất Theo Sản Phẩm', 'icon' => 'fas fa-box-open',
-            'path' => 'Danh Mục › Hoá Chất › tab Danh sách hoá chất theo sản phẩm',
-            'route' => 'pages.category.chemicalCategory.list', 'pane' => 'tabProduct', 'perm' => 'category_chemical_view', 'chips' => [$byDept],
-            'keywords' => 'goi san pham chi tieu kiem hoa chat can dung goi y su dung'],
     ],
     'Nhập › Hoá Chất' => [
         ['id' => 'nhap-hoa-chat', 'file' => 'importCheck', 'title' => 'Nhập Hoá Chất & Kiểm Tra', 'icon' => 'fas fa-dolly',
@@ -56,13 +52,10 @@ return [
     ],
     'Sử Dụng › Hoá Chất' => [
         ['id' => 'su-dung',
-            // Hộp thoại Sử Dụng sau khi chọn gói ở Cách 3 · Theo sản phẩm - chỉ tiêu
             'extraShots' => [
-                ['name' => 'su-dung-theo-san-pham', 'url' => '/export/chemicalExport', 'tab' => ['expPaneDraft'], 'clip' => '#createModal .modal-content', 'pad' => 0, 'afterJs' => 1500,
-                    'js' => "(async () => { const w = ms => new Promise(r => setTimeout(r, ms)); __ug.click('.btn-md-create'); await w(700); $('#createModal .exp-kit-select').select2('open'); await w(900); $('.select2-results__option[aria-selected]').first().trigger('mouseup'); await w(900); return true; })()"],
                 // Bấm Đổi lô trên dòng cuối: danh sách mã xuất nhập khác của cùng hoá chất (FEFO rồi FIFO)
                 ['name' => 'su-dung-doi-lo', 'url' => '/export/chemicalExport', 'tab' => ['expPaneDraft'], 'clip' => '#createModal .modal-content', 'pad' => 0, 'afterJs' => 1500,
-                    'js' => "(async () => { const w = ms => new Promise(r => setTimeout(r, ms)); __ug.click('.btn-md-create'); await w(700); $('#createModal .exp-kit-select').select2('open'); await w(900); $('.select2-results__option[aria-selected]').first().trigger('mouseup'); await w(900); $('#expRowsBody .exp-lot-switch').last().trigger('click'); await w(500); return true; })()"],
+                    'js' => "(async () => { const w = ms => new Promise(r => setTimeout(r, ms)); __ug.click('.btn-md-create'); await w(700); $('.btn-open-exp-picker').trigger('click'); await w(1200); const rows = $('.exp-picker-row'); let pick = null; const seen = {}; rows.each(function () { const n = $(this).find('.font-weight-bold').first().text().trim(); if (seen[n] && !pick) pick = this; seen[n] = seen[n] || this; }); $(pick || rows.get(0)).find('.exp-picker-check').prop('checked', true).trigger('change'); $('#expPickerConfirm').trigger('click'); await w(900); $('#expRowsBody .exp-lot-switch').last().trigger('click'); await w(500); return true; })()"],
             ], 'file' => 'use', 'title' => 'Sử Dụng Hoá Chất & Phiếu Tạm', 'icon' => 'fas fa-vials',
             'path' => 'Đề Nghị - Sử Dụng › Hoá Chất › tab Sử Dụng Hoá Chất',
             'route' => 'pages.export.chemicalExport.list', 'pane' => 'expPaneDraft', 'perm' => 'export_chemical_view', 'chips' => [$byDept],
@@ -87,7 +80,12 @@ return [
             'path' => 'Đề Nghị - Sử Dụng › Hoá Chất › tab Đề nghị chuyển liên phòng ban',
             'route' => 'pages.export.chemicalExport.list', 'pane' => 'expPaneRequest', 'params' => ['tab' => 'request'], 'perm' => 'export_chemical_view',
             'keywords' => 'cap phat nhan tu choi nhan phong khac'],
-        ['id' => 'cach-ly', 'file' => 'quarantine', 'title' => 'Cách Ly - Loại Bỏ - Huỷ', 'icon' => 'fas fa-biohazard',
+        ['id' => 'cach-ly',
+            // Nhóm Đã loại bỏ - chờ huỷ (nút in nhãn QR cạnh Ghi nhận huỷ): phòng 9 có phiếu removed
+            'extraShots' => [
+                ['name' => 'cach-ly-loai-bo', 'url' => '/export/chemicalExport?tab=quarantine&qstatus=removed', 'dept' => 9, 'tab' => ['expPaneQuarantine'], 'clip' => '.content-wrapper', 'pad' => 0, 'maxHeight' => 760, 'afterJs' => 1200, 'js' => "(async () => { await new Promise(r => setTimeout(r, 1500)); $('#expPaneQuarantine table.dataTable tbody tr').first().children('td').first().trigger('click'); return true; })()", 'highlight' => ['a[href*="chemicalQuarantine/label"]']],
+            ],
+            'file' => 'quarantine', 'title' => 'Cách Ly - Loại Bỏ - Huỷ', 'icon' => 'fas fa-biohazard',
             'path' => 'Đề Nghị - Sử Dụng › Hoá Chất › tab Cách ly - Loại bỏ - Huỷ',
             'route' => 'pages.export.chemicalExport.list', 'pane' => 'expPaneQuarantine', 'params' => ['tab' => 'quarantine'], 'perm' => 'export_chemical_view', 'chips' => [$sign],
             'keywords' => 'hong het han cho quyet dinh'],

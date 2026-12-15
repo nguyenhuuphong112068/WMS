@@ -34,8 +34,8 @@
 
 <h3>Đề nghị mua hàng một VPP</h3>
 <p>Nút <span class="btn btn-sm btn-outline-warning ug-ui"><i class="fas fa-bookmark"></i></span> ở dòng mở hộp <b>Đề nghị mua hàng VPP này?</b>:
-    nhập số lượng cần đề nghị + lý do mua hàng. Ở phòng thường VPP được đưa vào danh sách cần đề nghị Hành Chánh của tab
-    <a href="#de-nghi-vpp">Đề nghị VPP đến HC</a>; ở phòng Hành Chánh VPP vào <a href="#can-du-tru">Danh sách VPP cần mua hàng</a>.
+    nhập số lượng cần đề nghị + lý do mua hàng. Ở phòng thường VPP được đưa vào <b>Danh sách VPP cần đề nghị Hành Chính</b> của tab
+    <a href="#de-nghi-vpp">Đề nghị VPP đến HC</a>; ở phòng giữ kho VPP thì VPP vào <a href="#can-du-tru">Danh sách VPP cần mua hàng</a>.
     Dòng mã đã khoá không có nút này.</p>
 
 <div class="ug-callout">

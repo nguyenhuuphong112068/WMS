@@ -47,6 +47,9 @@
                         <th>Thông Tin Kỹ Thuật</th>
                         <th style="width: 190px">Phân Loại</th>
                         <th class="text-center" style="width: 95px">Thời Gian Đặt Hàng</th>
+                        <th style="width: 150px"
+                            title="Phòng ban đã tạo mã vật tư (chip đậm) và các phòng ban đã cập nhật mã sau đó (chip viền đứt)">
+                            Bộ Phận Tạo</th>
                         <th style="width: 170px">Phòng Ban Đang Dùng</th>
                         <th style="width: 120px">Người Tạo</th>
                         <th class="text-center" style="width: 100px">Ngày Tạo</th>
@@ -115,6 +118,7 @@
                             </td>
                             @include('pages.category.shared.leadTimeCell', ['row' => $row, 'permPrefix' => 'category_material_',
                                 'applies' => $row->purchasing_department !== MaterialClassification::PURCHASING_ADMIN])
+                            @include('pages.category.shared.creatorDepartmentCell', ['trail' => $departmentTrail[$row->id] ?? null])
                             <td>
                                 @if ($usingDepts->count())
                                     <div class="cat-chips">

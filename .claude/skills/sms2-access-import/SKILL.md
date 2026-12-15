@@ -80,7 +80,7 @@ Script ở `.claude/skills/sms2-access-import/scripts/`; thư mục dữ liệu 
 
 ### Tách danh mục công ty theo CSDL công ty (bước 6, 02/12/2026)
 - `php scripts/6_split_by_company.php <D> [--dry]` (cùng khuôn bước 9 cms3-access-import): QC1/QC2/AD → `wms`, QC (NM1) → `wms_nm1`. "Dùng" = có dòng danh mục phòng (dmhc_dept) hoặc còn ống tồn. Mã chỉ QC dùng → xoá khỏi wms; chỉ QC1/QC2/AD → không có ở wms_nm1; dùng chung / không ai dùng → cả hai. Đánh lại S00001… ở cả hai DB (wms: lịch sử "Cập nhật" mã cũ → mới; wms_nm1: "Thêm mới" chép nguyên ghi chú SMS 2.0 gốc nên sms2_codes_from_history vẫn đọc được).
-- Đã chạy 02/12/2026: wms 3.858 → 3.688 (S00001–S03688, xoá 170), wms_nm1 879 (S00001–S00879). Báo cáo `Desktop\TachDanhMucChatChuan_wms_wms_nm1_20261202.csv`; backup `C:\WMS_db_backups\wms(_nm1)_truoc_tach_dm_cc_20261202.sql`.
+- Đã chạy 02/12/2026: wms 3.858 → 3.688 (S00001–S03688, xoá 170), wms_nm1 879 (S00001–S00879). Báo cáo `Desktop\TachDanhMucChatChuan_wms_wms_nm1_20261202.csv`; backup `Z:\16. Phần Mềm\10. CMS\04. WMS_db_backups\wms(_nm1)_truoc_tach_dm_cc_20261202.sql`.
 - Còn 73 mã SMS mới (S4159–S4231) chưa có danh mục ở cả 2 DB: QC1 27, AD 22, QC2 3, QC 4, không ai dùng 17. Bước 5 hiện xét mọi bộ phận - lọc theo DB trước khi chạy (`DB_DATABASE=wms_nm1` cho QC).
 
 ## 3. Bẫy dữ liệu đã gặp

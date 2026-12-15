@@ -17,7 +17,8 @@
 </table>
 <p>Giai đoạn 1 là một file toàn hệ thống. Giai đoạn 2 không chia module: tải file chung, hoặc chọn <b>Phạm vi file</b> là một
     phòng ban để file điền sẵn tổ và người dùng phòng đó đã có trên hệ thống (dòng xám), phòng chỉ thêm người / tổ mới hoặc
-    sửa người đã có. Giai đoạn 2 và 3 làm song song được. File mẫu hiện là phiên bản <b>V7</b>; file V6 giai đoạn 1, 2, 4
+    sửa người đã có. Giai đoạn 2 và 3 làm song song được. File mẫu hiện là phiên bản <b>V8</b> (sheet <b>19</b> có thêm cột
+    <b>Part Number</b> - mã linh kiện của vật tư); file V7 mọi giai đoạn (cột Part Number coi là trống), file V6 giai đoạn 1, 2, 4
     và file V4 - V5 giai đoạn 1 - 2 vẫn nộp được.</p>
 <div class="ug-callout">
     <i class="fas fa-info-circle"></i>

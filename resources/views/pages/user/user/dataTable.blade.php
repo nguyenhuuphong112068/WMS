@@ -16,6 +16,13 @@
                 </button>
             @endperm
 
+            @perm('user_view')
+                <a href="{{ route('pages.user.user.print') }}" target="_blank" class="btn btn-primary mb-2 ml-1"
+                    title="In danh sách user kèm cấp độ theo QA-SOP-081 (biểu mẫu QA/F/067)">
+                    <i class="fas fa-print"></i> In danh sách
+                </a>
+            @endperm
+
             <table id="example1" class="table table-bordered table-striped">
 
                 <thead>
@@ -304,7 +311,9 @@
             buildGroupOptions($(this));
         });
 
-        $('.btn-edit').click(function() {
+        // Gắn sự kiện kiểu uỷ quyền: dòng ở trang khác của DataTables và dòng con (Responsive thu cột Edit
+        // vào nút +) không có sẵn trong DOM lúc tải trang nên .click() trực tiếp không bắt được
+        $(document).on('click', '.btn-edit', function() {
             const button = $(this);
             const modal = $('#UpdateModal');
             // Gán dữ liệu vào input
@@ -333,7 +342,7 @@
         });
 
         // Mở modal reset mật khẩu: nạp id + tên đăng nhập của dòng đang chọn
-        $('.btn-reset-pass').click(function() {
+        $(document).on('click', '.btn-reset-pass', function() {
             const button = $(this);
             const modal = $('#ResetPassModal');
             modal.find('input[name="id"]').val(button.data('id'));
@@ -341,7 +350,7 @@
             modal.find('#resetNewPassword, #resetConfirmPassword').val('');
         });
 
-        $('.form-deActive').on('submit', function(e) {
+        $(document).on('submit', '.form-deActive', function(e) {
             e.preventDefault();
             const form = this;
             const name = $(form).find('button[type="submit"]').data('name');

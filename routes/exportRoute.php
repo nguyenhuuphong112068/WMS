@@ -72,6 +72,9 @@ Route::prefix('/export')
             Route::post('update', 'update')->name('update');
             Route::post('decide', 'decide')->name('decide');
             Route::post('dispose', 'dispose')->name('dispose');
+            // Tab "Đã loại bỏ - chờ huỷ" - in nhãn Loại bỏ - Chờ huỷ (QR mã xuất nhập), mỗi lần in ghi audit log
+            Route::get('label', 'label')->name('label');
+            Route::post('labelPrinted', 'labelPrinted')->name('labelPrinted');
         });
 
         /*
@@ -84,6 +87,9 @@ Route::prefix('/export')
             Route::post('update', 'update')->name('update');
             Route::post('decide', 'decide')->name('decide');
             Route::post('dispose', 'dispose')->name('dispose');
+            // Tab "Đã loại bỏ - chờ huỷ" - in nhãn Loại bỏ - Chờ huỷ (QR mã xuất nhập), mỗi lần in ghi audit log
+            Route::get('label', 'label')->name('label');
+            Route::post('labelPrinted', 'labelPrinted')->name('labelPrinted');
         });
 
         Route::prefix('/standardExport')->name('standardExport.')->controller(StandardExportController::class)->group(function () {
@@ -188,6 +194,8 @@ Route::prefix('/export')
             // Tab "VPP đến HC": lập đề nghị tới kho VPP (Hành Chính) từ danh sách VPP cần đề nghị
             Route::post('vppWatchlistStore', 'vppWatchlistStore')->name('vppWatchlistStore');
             Route::post('watchlistDismiss', 'watchlistDismiss')->name('watchlistDismiss');
+            // Kho VPP: xuất Excel tab "Tổng hợp đề nghị" theo tháng cấp phát (App\Support\VppRequestSummary)
+            Route::get('vppSummaryExport', 'vppSummaryExport')->name('vppSummaryExport');
 
             // Đề nghị chuyển VPP LIÊN PHÒNG BAN: A đề nghị -> B cấp phát (trừ tồn B) -> A nhận (tạo tồn A)
             // Danh mục + tồn kho của phòng được đề nghị, trả JSON cho picker chọn nhiều VPP
@@ -227,6 +235,9 @@ Route::prefix('/export')
             Route::post('update', 'update')->name('update');
             Route::post('decide', 'decide')->name('decide');
             Route::post('dispose', 'dispose')->name('dispose');
+            // Tab "Đã loại bỏ - chờ huỷ" - in nhãn Loại bỏ - Chờ huỷ (QR mã xuất nhập), mỗi lần in ghi audit log
+            Route::get('label', 'label')->name('label');
+            Route::post('labelPrinted', 'labelPrinted')->name('labelPrinted');
         });
 
         // VPP - nhân bản từ nhóm /materialQuarantine (module VPP tách khỏi Vật Tư, bộ bảng vpp_*)

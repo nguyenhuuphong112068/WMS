@@ -225,7 +225,7 @@
                                                 <div class="md-actions">
                                                     <span class="md-sub text-muted" title="Sinh từ phiếu cách ly, chỉ điều chỉnh ở tab Cách ly - Loại bỏ - Huỷ"><i class="fas fa-lock"></i></span>
                                                     @if (in_array($row->quarantine_status, \App\Http\Controllers\Pages\Export\MaterialExportController::LABEL_QUARANTINE_STATUSES, true))
-                                                        @include('pages.export.MaterialExport.labelButton', ['lblTitle' => $row->quarantine_status === 'removed' ? 'In nhãn Loại bỏ - Chờ huỷ (mã QR)' : 'In nhãn Cách ly - Chờ quyết định (mã QR)'])
+                                                        @include('pages.export.MaterialExport.labelButton', ['lblTitle' => 'In nhãn Cách ly - Chờ quyết định (mã QR)'])
                                                     @endif
                                                 </div>
                                             @else

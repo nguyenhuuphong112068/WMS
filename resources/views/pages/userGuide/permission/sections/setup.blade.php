@@ -53,10 +53,24 @@
 @include('pages.userGuide.shared.shot', ['src' => 'img/userGuide/permission/thiet-lap-nhom-quyen.png', 'caption' => 'Bảng Nhóm Quyền: khối theo module, cột nhóm quyền gom theo loại, hàng Số quyền đã cấp dưới tiêu đề'])
 @include('pages.userGuide.shared.shot', ['src' => 'img/userGuide/permission/thiet-lap-loc.png', 'caption' => 'Lọc theo loại Hoá Chất và mở danh sách nhóm quyền cần xem (khung đỏ)'])
 
+<h3>Xem lịch sử phân quyền</h3>
+<p>Mọi thao tác trên màn hình Nhóm Quyền đều được ghi lại: <b>Cấp quyền</b> / <b>Gỡ quyền</b> (tick hoặc bỏ tick một ô, kể cả ô
+    quyền cha / con được tick theo), <b>Thêm</b>, <b>Sửa</b> (ghi rõ tên, diễn giải, loại phụ trách trước → sau) và <b>Xoá nhóm
+    quyền</b> (kèm số quyền bị gỡ theo). Mỗi dòng có thời điểm, người thao tác, nhóm quyền và quyền.</p>
+<ol class="ug-steps">
+    <li>Bấm <span class="btn btn-sm btn-outline-primary ug-ui"><i class="fas fa-history"></i> Lịch Sử Phân Quyền</span> ở cuối thanh
+        công cụ. Dòng mới nhất ở trên cùng.</li>
+    <li>Thu hẹp bằng ô <b>Tất cả nhóm quyền</b>, <b>Tất cả thao tác</b> và ô <b>Tìm theo quyền, người thao tác</b>; số dòng đang hiện
+        ghi ở góc dưới hộp thoại.</li>
+    <li>Nhóm quyền đã xoá hoặc đổi tên vẫn hiện đúng tên tại thời điểm thao tác.</li>
+</ol>
+@include('pages.userGuide.shared.shot', ['src' => 'img/userGuide/permission/thiet-lap-lich-su.png', 'caption' => 'Hộp thoại Lịch Sử Phân Quyền: lọc theo nhóm quyền, thao tác, tìm theo quyền hoặc người thao tác'])
+
 <h3>3. Gán nhóm quyền cho người dùng</h3>
 <ol class="ug-steps">
     <li>Vào <b>Quản Trị › Phân Quyền › User</b>, bấm <span class="btn btn-sm btn-success ug-ui"><i class="fas fa-plus"></i> Thêm</span>
-        hoặc nút Sửa trên dòng người dùng.</li>
+        hoặc nút <span class="btn btn-sm btn-warning ug-ui"><i class="fas fa-edit"></i></span> trên dòng người dùng (hộp thoại
+        Cập Nhật User nạp sẵn thông tin hiện có của người đó).</li>
     <li>Chọn một hoặc nhiều nhóm ở ô <b>Phân Quyền (Chọn 1 hoặc nhiều)</b>.</li>
     <li>Ở <b>Phạm vi phòng ban của từng quyền</b>, chọn phòng ban cho từng nhóm. <b>Để trống</b> nghĩa là nhóm đó áp dụng cho
         mọi phòng ban. Ô Công ty chỉ để lọc nhanh danh sách phòng ban. Phòng ngoài phạm vi người dùng vẫn chuyển sang xem
@@ -72,7 +86,20 @@
         (bước 1) hoặc phòng cấp phát (bước 2).</div>
 </div>
 
-<h3>4. Cấp quyền riêng cho một người</h3>
+<h3>In danh sách user</h3>
+<p>Dùng khi cần nộp danh sách người dùng theo QA-SOP-081 (biểu mẫu QA/F/067-03).</p>
+<ol class="ug-steps">
+    <li>Ở màn hình User, bấm <span class="btn btn-sm btn-primary ug-ui"><i class="fas fa-print"></i> In danh sách</span>. Trang in
+        mở ở thẻ mới, khổ A4 ngang.</li>
+    <li>Chọn <b>Phòng ban</b> (theo phòng ban chính của người dùng, mặc định <i>Tất cả phòng ban</i>), tick
+        <b>Kèm tài khoản đã vô hiệu</b> nếu cần, rồi bấm <b>Lọc</b>.</li>
+    <li>Bấm <b>In danh sách</b> trên thanh công cụ để in (thanh công cụ không in ra giấy).</li>
+</ol>
+<p>Cột <b>Cấp độ</b> là các nhóm quyền của người dùng, trong ngoặc là phòng ban được giới hạn (không ghi = mọi phòng). Cột
+    <b>Mã số nhân viên</b> và ô <b>Cập nhật lần thứ</b> để trống, ghi tay. Cột <b>Ghi chú</b> ghi ngày tạo và tình trạng
+    <i>Đã vô hiệu</i> / <i>Đang khoá</i>. Mỗi lần mở trang in được ghi vào Audit Trail.</p>
+
+<h3>4.Cấp quyền riêng cho một người</h3>
 <ol class="ug-steps">
     <li>Ở màn hình User, bấm <span class="btn btn-sm btn-primary ug-ui"><i class="fas fa-user-shield"></i></span>
         <i>Cấp quyền riêng ngoài nhóm quyền</i> (quyền <i>Cấp Quyền Riêng Cho User</i>).</li>

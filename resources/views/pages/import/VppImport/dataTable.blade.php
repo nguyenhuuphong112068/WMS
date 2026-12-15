@@ -88,9 +88,17 @@
                 <div class="imp-pane {{ $activeTab === 'check' ? 'is-active' : '' }}" id="impPaneCheck">
                     <div class="md-toolbar">
                         @perm('import_vpp_create')
-                            <button type="button" class="btn btn-primary btn-md-create">
-                                <i class="fas fa-plus mr-1"></i> Nhập VPP
-                            </button>
+                            @if ($canCreateHere)
+                                <button type="button" class="btn btn-primary btn-md-create">
+                                    <i class="fas fa-plus mr-1"></i> Nhập VPP
+                                </button>
+                            @else
+                                {{-- Chỉ phòng giữ kho VPP (Dữ Liệu Gốc > Phòng Ban) nhập VPP --}}
+                                <button type="button" class="btn btn-primary" disabled>
+                                    <i class="fas fa-plus mr-1"></i> Nhập VPP
+                                </button>
+                                <span class="text-muted small ml-2"><i class="fas fa-lock mr-1"></i>Chỉ phòng giữ kho VPP được nhập VPP</span>
+                            @endif
                         @endperm
                     </div>
                     <div class="table-responsive">

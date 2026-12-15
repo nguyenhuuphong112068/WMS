@@ -81,7 +81,7 @@ class VppEstimateController extends Controller
     private const EDITABLE_STATUSES = ['draft', 'rejected'];
 
     /** Chỉ phòng Hành Chánh (deparments.purchasing_key = admin, giữ kho VPP) lập dự trù VPP. */
-    private const ONLY_ADMIN_MESSAGE = 'Chỉ phòng Hành Chánh (phòng giữ kho VPP) lập được phiếu mua hàng VPP!';
+    private const ONLY_ADMIN_MESSAGE = 'Chỉ phòng giữ kho VPP lập được phiếu mua hàng VPP!';
 
     /** Xuất Excel tab "Đơn dự trù đã được phê duyệt" - xem App\Http\Controllers\Concerns\EstimateApprovedExport. */
     protected function exportConfig(): array

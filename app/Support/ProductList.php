@@ -5,19 +5,18 @@ namespace App\Support;
 use Illuminate\Support\Facades\DB;
 
 /**
- * DANH SÁCH THEO SẢN PHẨM - "gói" Sản phẩm + Chỉ tiêu của một phòng ban, dùng cho Hoá chất và Chất chuẩn.
+ * DANH SÁCH THEO SẢN PHẨM - "gói" Sản phẩm + Chỉ tiêu của một phòng ban, hiện chỉ dùng cho Chất chuẩn.
  *
  *   <loại>_product_lists       : department_id, product_name (chữ, từ product_names), purpose_id (Chỉ tiêu kiểm)
  *   <loại>_product_list_items  : list_id, category_id, amount (lượng gợi ý, đơn vị của phòng)
  *
- * Khai ở tab "Danh sách ... theo sản phẩm" của trang Danh Mục (ProductListController). Nơi dùng:
- *   - Hoá chất : modal Sử Dụng Hoá Chất, Cách 3 - gợi ý một lô FEFO/FIFO cho từng hoá chất
- *   - Chất chuẩn: modal Đề nghị cấp phát chuẩn nội bộ - thêm các dòng đề nghị theo gói
+ * Khai ở tab "Danh sách chất chuẩn theo sản phẩm" của trang Danh Mục (ProductListController). Nơi dùng:
+ * modal Đề nghị cấp phát chuẩn nội bộ - thêm các dòng đề nghị theo gói.
+ * 12/12/2026 bỏ "Danh sách hoá chất theo sản phẩm" (tab ở Danh Mục HC + Cách 3 ở modal Sử Dụng HC);
+ * bảng chemical_product_lists / _items vẫn giữ dữ liệu cũ, không còn màn hình nào đọc.
  */
 class ProductList
 {
-    public const CHEMICAL = 'chemical';
-
     public const STANDARD = 'standard';
 
     /** Số mã tối đa của một gói. */
@@ -30,16 +29,6 @@ class ProductList
      * noun / title            : tên loại hàng trong câu chữ / trên nhãn, tiêu đề cột
      */
     public const TYPES = [
-        self::CHEMICAL => [
-            'table' => 'chemical_product_lists',
-            'item_table' => 'chemical_product_list_items',
-            'category_table' => 'chemical_categories',
-            'name_table' => 'chem_names',
-            'department' => DepartmentChemical::class,
-            'permission' => 'category_chemical_product_manage',
-            'noun' => 'hoá chất',
-            'title' => 'Hoá Chất',
-        ],
         self::STANDARD => [
             'table' => 'standard_product_lists',
             'item_table' => 'standard_product_list_items',

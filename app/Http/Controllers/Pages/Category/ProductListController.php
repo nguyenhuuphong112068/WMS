@@ -25,7 +25,7 @@ abstract class ProductListController extends Controller
 {
     use RequiresChangeReason;
 
-    /** ProductList::CHEMICAL | ProductList::STANDARD */
+    /** ProductList::STANDARD (hoá chất đã bỏ 12/12/2026) */
     protected const TYPE = '';
 
     public function store(Request $request)

@@ -1,9 +1,9 @@
 {{--
-| Modal "Thêm Danh Mục VPP Công Ty Mới" dạng bảng: mỗi dòng là một mã VPP (Tên + Nhà sản
-| xuất), lưu một lần được nhiều mã - xem VppCategoryController::store(). Mã M00001... cấp
+| Modal "Thêm Danh Mục VPP Công Ty Mới" dạng bảng: mỗi dòng là một mã VPP (một Tên VPP
+| một mã, không khai Nhà sản xuất), lưu một lần được nhiều mã - xem VppCategoryController::store(). Mã M00001... cấp
 | theo thứ tự dòng lúc lưu, cột Mã chỉ là mã dự kiến.
 |
-| Hàng "Điền nhanh" ở đầu bảng: chọn Nhà sản xuất / đơn vị / nhóm dự trù là áp cho mọi dòng đang có và làm
+| Hàng "Điền nhanh" ở đầu bảng: chọn đơn vị / nhóm dự trù là áp cho mọi dòng đang có và làm
 | giá trị sẵn của dòng thêm sau. Nút nhân bản chép cả dòng trừ Tên VPP.
 --}}
 @php
@@ -17,14 +17,6 @@
     $mcbGroups = VppClassification::formGroups();
 
     $mcbNameLabels = collect($batchNames ?? [])->mapWithKeys(fn($n) => [(string) $n->id => $n->name])->all();
-    $mcbMfrLabels = collect($manufacturers)->mapWithKeys(fn($m) => [(string) $m->id => $m->name])->all();
-    $mcbMfrItems = collect($manufacturers)
-        ->map(fn($m) => [
-            'id' => (string) $m->id,
-            'text' => $m->name,
-            'search' => trim($m->name . ' ' . ($m->short_name ?? '')),
-        ])
-        ->values();
 
     // Gom lỗi thành "Dòng N: ..." để biết dòng nào sai
     $mcbErrors = collect($bag->messages())
@@ -38,7 +30,7 @@
 @include('pages.category.shared.batchTable')
 
 <div class="modal fade md-modal cbt-modal" id="createModal" tabindex="-1" role="dialog"
-    data-next-code="{{ $nextCode }}" data-manufacturers="{{ json_encode($mcbMfrItems, JSON_UNESCAPED_UNICODE) }}">
+    data-next-code="{{ $nextCode }}">
     <div class="modal-dialog" role="document">
         <div class="modal-content">
             <div class="modal-header">
@@ -67,12 +59,11 @@
                     </div>
 
                     <div class="cbt-scroll">
-                        <table class="table cbt-table" data-no-datatable style="min-width: 1180px">
+                        <table class="table cbt-table" data-no-datatable style="min-width: 970px">
                             <colgroup>
                                 <col style="width: 44px">
                                 <col style="width: 90px">
                                 <col>
-                                <col style="width: 210px">
                                 <col style="width: 170px">
                                 @foreach ($mcbGroups as $group)
                                     <col style="width: 300px">
@@ -84,7 +75,6 @@
                                     <th class="text-center">#</th>
                                     <th>Mã</th>
                                     <th>Tên VPP <span class="text-danger">*</span></th>
-                                    <th>Nhà Sản Xuất <span class="text-danger">*</span></th>
                                     <th>Đơn Vị Tính <span class="text-danger">*</span></th>
                                     @foreach ($mcbGroups as $group)
                                         <th>{{ $group['label'] }} <span class="text-danger">*</span></th>
@@ -96,11 +86,6 @@
                                         <span class="cbt-fill-label">
                                             <i class="fas fa-fill-drip"></i> Điền nhanh cho mọi dòng
                                         </span>
-                                    </th>
-                                    <th>
-                                        <select class="form-control cbt-select mcb-mfr" data-fill="manufacturers_id">
-                                            <option value="">-- Nhà sản xuất --</option>
-                                        </select>
                                     </th>
                                     <th>
                                         <select class="form-control cbt-select" data-fill="unit_id" data-placeholder="-- Đơn vị --">
@@ -131,12 +116,11 @@
                                     'groups' => $mcbGroups,
                                     'units' => $units,
                                     'nameLabels' => $mcbNameLabels,
-                                    'mfrLabels' => $mcbMfrLabels,
                                 ])
                             @endforeach
                             <tbody class="cbt-empty" @if (count($mcbRows)) style="display:none" @endif>
                                 <tr>
-                                    <td colspan="{{ 6 + count($mcbGroups) }}">
+                                    <td colspan="{{ 5 + count($mcbGroups) }}">
                                         <i class="fas fa-cubes"></i>
                                         Chưa có dòng nào. Bấm <b>Thêm dòng</b> để khai mã VPP mới.
                                     </td>
@@ -152,14 +136,13 @@
                             'groups' => $mcbGroups,
                             'units' => $units,
                             'nameLabels' => [],
-                            'mfrLabels' => [],
                         ])
                     </template>
 
                     <div class="md-hint mt-3 mb-0">
                         <i class="fas fa-info-circle mr-1"></i>
                         Ô chọn chỉ hiển thị dữ liệu gốc <b>đã duyệt</b> và <b>đang hoạt động</b>.
-                        Bản ghi mới ở trạng thái <b>Chờ duyệt</b>, cần được duyệt trước khi dùng.
+                        Mã VPP mới dùng được ngay sau khi lưu.
                         Đơn vị tính khai ở đây dùng chung cho mọi phòng.
                     </div>
                 </div>
@@ -189,9 +172,6 @@
         cbtBatch({
             modal: '#createModal',
             template: '#mcbRowTpl',
-            local: {
-                '.mcb-mfr': $('#createModal').data('manufacturers') || []
-            },
             blankStart: true
         });
     });

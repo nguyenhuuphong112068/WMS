@@ -23,7 +23,7 @@
 <h3 id="ky-lien-phong-ban">Ký duyệt liên phòng ban (2 bước cố định)</h3>
 <ol class="ug-steps">
     <li><b>Bước 1 - Quản Lý Bộ Phận phòng đề nghị</b> (phòng A).</li>
-    <li><b>Bước 2 - Quản Lý Bộ Phận phòng cấp phát</b> (phòng B; đề nghị VPP đến HC là Hành Chánh).</li>
+    <li><b>Bước 2 - Quản Lý Bộ Phận phòng cấp phát</b> (phòng B; đề nghị VPP đến HC là kho VPP).</li>
 </ol>
 <ul>
     <li>Người ký là mọi tài khoản có vai trò Quản Lý Bộ Phận của đúng phòng, ai ký trước cũng được; ký lần lượt bước 1 rồi bước 2.

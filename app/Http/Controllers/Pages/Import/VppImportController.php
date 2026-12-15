@@ -11,6 +11,7 @@ use App\Support\ListRange;
 use App\Support\VppCode;
 use App\Support\VppPeriodicRequest;
 use App\Support\QrCode;
+use App\Support\VppStore;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -38,6 +39,9 @@ use Illuminate\Validation\Rule;
  */
 class VppImportController extends Controller
 {
+    /** Nhập VPP chỉ ở phòng giữ kho VPP - xem App\Support\VppStore. */
+    private const ONLY_STORE_MESSAGE = 'Chỉ phòng giữ kho VPP được nhập VPP!';
+
     private const TABLE = 'vpp_imports';
 
     private const HISTORY_TABLE = 'vpp_import_histories';
@@ -158,6 +162,8 @@ class VppImportController extends Controller
             // Tab "Chờ kiểm tra": lô vừa nhập, chưa cộng tồn, chờ bước Xác nhận kiểm tra
             'pendingRows' => $pendingRows,
             'pendingCount' => $pendingRows->count(),
+            // Chỉ phòng giữ kho VPP (Dữ Liệu Gốc > Phòng Ban, ô Giữ kho VPP) được nhập VPP
+            'canCreateHere' => VppStore::isVppDepartment($departmentId),
         ]);
     }
 
@@ -448,6 +454,10 @@ class VppImportController extends Controller
     public function store(Request $request)
     {
         $departmentId = $this->departmentId();
+
+        if (! VppStore::isVppDepartment($departmentId)) {
+            return redirect()->back()->with('error', self::ONLY_STORE_MESSAGE)->withInput();
+        }
 
         $validator = Validator::make($request->all(), $this->rules($departmentId, true), $this->messages());
 

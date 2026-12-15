@@ -11,6 +11,6 @@
         <li>Danh mục VPP công ty <b>không có quyền duyệt</b>: ai có quyền Thêm / Sửa Danh Mục VPP Chung thì lưu là có hiệu lực ngay.</li>
         <li><b>Tạo Đề Nghị VPP Liên Phòng Ban / Đến HC</b>: lập và gửi đề nghị ở 2 tab liên phòng ban.</li>
         <li>Người <b>ký</b> đề nghị liên phòng ban / VPP đến HC xét theo <b>vai trò Quản Lý Bộ Phận</b> của phòng đề nghị và phòng cấp phát,
-            không theo quyền. Phiếu mua hàng chỉ phòng Hành Chánh lập; người ký: Quản Lý Bộ Phận Hành Chánh rồi Ban Giám Đốc; kho VPP Hành Chánh tự tiếp nhận.</li>
+            không theo quyền. Phiếu mua hàng chỉ phòng giữ kho VPP lập; người ký: Quản Lý Bộ Phận kho VPP rồi Ban Giám Đốc; kho VPP tự tiếp nhận. Đề nghị VPP đến HC chỉ gửi được ngày 20 - 25 hàng tháng, trừ người có quyền Gửi Đề Nghị VPP Đột Xuất.</li>
     </ul></div>
 </div>

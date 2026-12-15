@@ -11,7 +11,6 @@
 
 use App\Http\Controllers\Pages\Category\CategoryLookupController;
 use App\Http\Controllers\Pages\Category\ChemicalCategoryController;
-use App\Http\Controllers\Pages\Category\ChemicalProductListController;
 use App\Http\Controllers\Pages\Category\StandardProductListController;
 use App\Http\Controllers\Pages\Category\DepartmentChemicalController;
 use App\Http\Controllers\Pages\Category\DepartmentMaterialController;
@@ -150,14 +149,6 @@ Route::prefix('/category')
         // Không có route hiển thị: nội dung nằm ở tab "Hoá Chất Của Phòng" của trang
         // /category/chemicalCategory, các thao tác bên dưới gọi từ chính tab đó.
         Route::prefix('/departmentChemical')->name('departmentChemical.')->controller(DepartmentChemicalController::class)->group(function () {
-            Route::post('store', 'store')->name('store');
-            Route::post('update', 'update')->name('update');
-            Route::post('deActive', 'deActive')->name('deActive');
-        });
-
-        // Tab "Danh sách hoá chất theo sản phẩm" của /category/chemicalCategory: gói Sản phẩm + Chỉ tiêu
-        // + các hoá chất cần dùng, modal Sử Dụng Hoá Chất chọn gói thì gợi ý cả danh sách.
-        Route::prefix('/chemicalProductList')->name('chemicalProductList.')->controller(ChemicalProductListController::class)->group(function () {
             Route::post('store', 'store')->name('store');
             Route::post('update', 'update')->name('update');
             Route::post('deActive', 'deActive')->name('deActive');
