@@ -180,6 +180,10 @@
                                                         'expired_date' => $row->expired_date,
                                                         'location_id' => $row->location_id,
                                                         'purpose' => $row->purpose,
+                                                        // Tách lô theo vị trí: số lượng lô + định khu đã khai ở danh mục
+                                                        'amount' => (float) $row->amount,
+                                                        'unit' => $row->unit_short_name ?: $row->unit_name,
+                                                        'default_location_ids' => $checkDefaultLocations[$row->category_id] ?? [],
                                                     ]) }}">
                                                     <i class="fas fa-clipboard-check mr-1"></i> Kiểm tra
                                                 </button>

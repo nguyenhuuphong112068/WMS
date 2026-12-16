@@ -9,15 +9,18 @@
                 <div class="md-toolbar">
                     @if ($tabAllowed['list'] && user_can('estimate_vpp_create'))
                         @if ($canCreateHere)
-                            <button type="button" class="btn btn-primary btn-md-create">
+                            <button type="button" class="btn btn-primary btn-est-summary-create">
+                                <i class="fas fa-layer-group mr-1"></i> Lập từ tổng hợp đề nghị
+                            </button>
+                            <button type="button" class="btn btn-outline-primary btn-md-create">
                                 <i class="fas fa-plus mr-1"></i> Lập phiếu mua hàng
                             </button>
                         @else
-                            {{-- Dự trù VPP chỉ phòng Hành Chánh (giữ kho VPP) lập --}}
+                            {{-- Mua hàng VPP chỉ phòng Hành Chính (bộ phận mua hàng VPP) lập --}}
                             <button type="button" class="btn btn-primary" disabled>
                                 <i class="fas fa-plus mr-1"></i> Lập phiếu mua hàng
                             </button>
-                            <span class="text-muted small ml-2"><i class="fas fa-lock mr-1"></i>Chỉ phòng giữ kho VPP lập mua hàng VPP</span>
+                            <span class="text-muted small ml-2"><i class="fas fa-lock mr-1"></i>{{ $isStoreHere ? 'Phòng Hành Chính lập phiếu mua hàng VPP; kho kiểm tra tồn và xác nhận hoàn thành' : 'Chỉ phòng Hành Chính lập phiếu mua hàng VPP' }}</span>
                         @endif
                     @endif
                 </div>
@@ -25,7 +28,12 @@
                 <ul class="nav nav-tabs mb-3" id="estimateTabs" role="tablist">
                     @if ($tabAllowed['list'])
                         <li class="nav-item">
-                            <a class="nav-link {{ $activeTab === 'list' ? 'active' : '' }}" id="list-tab" data-toggle="tab" href="#list" role="tab">Danh sách phiếu</a>
+                            <a class="nav-link {{ $activeTab === 'list' ? 'active' : '' }}" id="list-tab" data-toggle="tab" href="#list" role="tab">
+                                Danh sách phiếu
+                                @if ($isStoreHere && ($estStoreWaiting = $datas->filter(fn ($row) => $row->store_check_status === 'pending' && in_array($row->app_status, ['draft', 'rejected']))->count()))
+                                    <span class="badge badge-warning" title="Phiếu chờ kho kiểm tra tồn">{{ $estStoreWaiting }}</span>
+                                @endif
+                            </a>
                         </li>
                     @endif
                     @if ($tabAllowed['watchlist'])
@@ -68,7 +76,11 @@
                         <tbody>
                             @foreach ($datas as $row)
                                 @php
-                                    $estEditable = in_array($row->app_status, ['draft', 'rejected']) && $row->status_id == 1;
+                                    // Phiếu của phòng đang chọn (Hành Chính); HC-Kho VPP chỉ mở chi tiết để kiểm tra / nhận hàng
+                                    $estOwn = (int) $row->department_id === (int) (session('user')['selected_department_id'] ?? 0);
+                                    $estCheck = $row->store_check_status;
+                                    $estEditable = $estOwn && in_array($row->app_status, ['draft', 'rejected']) && $row->status_id == 1 && $estCheck !== 'pending';
+                                    $estStoreTodo = ! $estOwn && $estCheck === 'pending' && in_array($row->app_status, ['draft', 'rejected']);
                                     $estReception = $row->reception_status;
                                 @endphp
                                 <tr>
@@ -102,6 +114,13 @@
                                         <span class="md-badge {{ $estStatusClass }}">
                                             {{ $appStatuses[$row->app_status] ?? $row->app_status }}
                                         </span>
+                                        @if ($estCheck && in_array($row->app_status, ['draft', 'rejected']))
+                                            <div class="mt-1">
+                                                <span class="md-badge {{ $estCheck === 'checked' ? 'approved' : 'pending' }}" title="{{ $estCheck === 'checked' ? 'Kho kiểm tra: ' . $row->store_checked_by : 'Gửi kho: ' . $row->store_check_sent_by }}">
+                                                    <i class="fas fa-warehouse mr-1"></i>{{ $storeCheckLabels[$estCheck] ?? $estCheck }}
+                                                </span>
+                                            </div>
+                                        @endif
                                         @if ($row->app_status === 'rejected' && $row->reject_reason)
                                             <div class="md-sub">
                                                 <span class="md-note" title="{{ $row->reject_reason }}">
@@ -131,8 +150,9 @@
                                     </td>
                                     <td>
                                         <div class="md-actions">
+                                            @php $estHighlight = ($row->app_status === 'pending_sign' && $row->can_sign) || $estStoreTodo; @endphp
                                             <a href="{{ route($estRoute . 'detail', ['id' => $row->id]) }}"
-                                                class="btn btn-sm {{ $row->app_status === 'pending_sign' && $row->can_sign ? 'btn-success' : 'btn-primary' }}" title="{{ $row->app_status === 'pending_sign' && $row->can_sign ? 'Xem chi tiết và ký duyệt' : 'Xem chi tiết VPP mua hàng' }}">
+                                                class="btn btn-sm {{ $estHighlight ? 'btn-success' : 'btn-primary' }}" title="{{ $estStoreTodo ? 'Xem chi tiết và kiểm tra tồn kho' : ($row->app_status === 'pending_sign' && $row->can_sign ? 'Xem chi tiết và ký duyệt' : 'Xem chi tiết VPP mua hàng') }}">
                                                 <i class="fas fa-list-ul"></i>
                                             </a>
 
@@ -154,10 +174,23 @@
                                                     <i class="fas fa-edit"></i>
                                                 </button>
 
-                                                <button type="button" class="btn btn-sm btn-success btn-est-submit" title="Trình ký"
-                                                    data-id="{{ $row->id }}" data-code="{{ $row->code }}">
-                                                    <i class="fas fa-paper-plane"></i>
-                                                </button>
+                                                @if ($estCheck === 'checked')
+                                                    <button type="button" class="btn btn-sm btn-success btn-est-submit" title="Trình ký"
+                                                        data-id="{{ $row->id }}" data-code="{{ $row->code }}">
+                                                        <i class="fas fa-paper-plane"></i>
+                                                    </button>
+                                                @else
+                                                    {{-- Chưa trình ký được: kho phải kiểm tra tồn trước --}}
+                                                    <form class="form-md-confirm d-inline" action="{{ route($estRoute . 'sendStoreCheck') }}" method="POST"
+                                                        data-title="Gửi kho kiểm tra phiếu {{ $row->code }}?"
+                                                        data-text="HC-Kho VPP sẽ kiểm tra, sửa số lượng theo tồn kho. Trong lúc chờ kho, phiếu không sửa được.">
+                                                        @csrf
+                                                        <input type="hidden" name="id" value="{{ $row->id }}">
+                                                        <button type="submit" class="btn btn-sm btn-success" title="Gửi kho kiểm tra">
+                                                            <i class="fas fa-warehouse"></i>
+                                                        </button>
+                                                    </form>
+                                                @endif
                                             @endif
 
 

@@ -25,6 +25,8 @@ use Illuminate\Support\Facades\DB;
  *   - forEstimate(): tab "Danh sách VPP cần dự trù" ở DỰ TRÙ VPP. Phòng Hành Chính (không tự đề
  *     nghị kho của mình) thấy mọi dòng để dự trù mua; phòng thường chỉ còn VPP ngoài danh mục -
  *     không đề nghị kho VPP được nên lập dự trù, Hành Chánh vẫn là bộ phận mua hàng.
+ *     Từ 15/12/2026 phiếu mua hàng VPP do phòng Hành Chính lập: tab ở phòng Hành Chính đọc dữ liệu
+ *     của KHO VPP cùng công ty (VppEstimateController gọi forEstimate(kho)).
  */
 class VppWatchlist
 {
@@ -446,9 +448,14 @@ class VppWatchlist
             $out[$bucket][$key][$ref['type'].$ref['id']] = $ref;
         };
 
+        // Kho VPP: phiếu mua hàng do phòng Hành Chính cùng công ty lập (từ 15/12/2026) cũng tính
+        $estimateDepartmentIds = VppStore::isVppDepartment($departmentId)
+            ? array_values(array_unique(array_merge([$departmentId], VppStore::purchasersForStore($departmentId))))
+            : [$departmentId];
+
         $estimates = DB::table('vpp_estimate_items as i')
             ->join('vpp_estimates as e', 'e.id', '=', 'i.vpp_estimate_id')
-            ->where('e.department_id', $departmentId)
+            ->whereIn('e.department_id', $estimateDepartmentIds)
             ->where('e.status_id', 1)
             ->where('e.app_status', '!=', 'cancelled')
             ->where('i.active', 1)

@@ -168,7 +168,8 @@
         }
 
         function attach(select) {
-            if (select._loc3d || select.multiple || select.hasAttribute('data-no-loc3d')) return;
+            // Ô chọn nhiều chỉ gắn nút khi khai rõ data-loc3d (vd. Định khu của VPP của phòng): chọn trên 3D = thêm một vị trí
+            if (select._loc3d || (select.multiple && !select.hasAttribute('data-loc3d')) || select.hasAttribute('data-no-loc3d')) return;
             select._loc3d = true;
             var label = $(select).closest('.form-group').find('label').first();
             var btn = $('<button type="button" class="loc3d-btn" title="Chọn vị trí trên mô hình 3D của kệ/tủ"><i class="fas fa-cube mr-1"></i>' +
@@ -234,7 +235,9 @@
                 if (!state.stage.classList.contains('is-full')) close();
             });
 
-            state = { select: select, $ov: $ov, stage: $ov.find('.w3d')[0], picked: Number($(select).val()) || null, shelf: null, data: null, tier: 0, boxes: false, only: null };
+            var current = $(select).val();
+            if (Array.isArray(current)) current = current.length ? current[current.length - 1] : '';
+            state = { select: select, $ov: $ov, stage: $ov.find('.w3d')[0], picked: Number(current) || null, shelf: null, data: null, tier: 0, boxes: false, only: null };
             if (!isAjax(select)) {
                 state.only = {};
                 $(select).find('option').each(function() { if (this.value) state.only[this.value] = true; });
@@ -429,7 +432,17 @@
             if (!$s.find('option[value="' + l.id + '"]').length) {
                 $s.append($('<option>').val(l.id).text(l.text).attr('data-zone', l.zone_type || ''));
             }
-            $s.val(String(l.id)).trigger('change');
+            if (state.select.multiple) {
+                // Ô chọn nhiều: thêm vị trí vào cuối danh sách đang chọn (đã có thì giữ nguyên)
+                var values = ($s.val() || []).map(String);
+                if (values.indexOf(String(l.id)) === -1) {
+                    $s.find('option[value="' + l.id + '"]').appendTo($s);
+                    values.push(String(l.id));
+                }
+                $s.val(values).trigger('change');
+            } else {
+                $s.val(String(l.id)).trigger('change');
+            }
             close();
         }
 

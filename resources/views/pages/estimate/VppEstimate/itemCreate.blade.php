@@ -57,7 +57,96 @@
 
 @include('pages.estimate.shared.batchItemStyle')
 
-<div class="modal fade md-modal" id="itemCreateModal" tabindex="-1" role="dialog"
+{{-- Riêng modal VPP (ít cột hơn VT/HC/CC): khung gọn, cột Đơn Vị / Tháng đủ rộng để không che chữ --}}
+<style>
+    #itemCreateModal.emi-vpp .modal-dialog {
+        max-width: 1200px !important;
+        width: 96vw;
+        margin: 3vh auto;
+    }
+
+    #itemCreateModal.emi-vpp .emi-scroll {
+        min-height: 240px;
+        max-height: 62vh;
+    }
+
+    #itemCreateModal.emi-vpp .emi-table td {
+        vertical-align: middle;
+        padding: 10px 10px;
+    }
+
+    #itemCreateModal.emi-vpp .emi-table thead th {
+        padding: 10px;
+    }
+
+    #itemCreateModal.emi-vpp .emi-no {
+        padding-top: 10px !important;
+    }
+
+    #itemCreateModal.emi-vpp .emi-col-no {
+        width: 48px;
+    }
+
+    #itemCreateModal.emi-vpp .emi-col-unit {
+        width: 170px;
+    }
+
+    #itemCreateModal.emi-vpp .emi-col-period {
+        width: 200px;
+    }
+
+    #itemCreateModal.emi-vpp .emi-col-act {
+        width: 104px;
+    }
+
+    #itemCreateModal.emi-vpp .emi-table .form-control-sm {
+        height: 38px;
+        font-size: 0.9rem;
+    }
+
+    #itemCreateModal.emi-vpp .emi-unit {
+        width: 100%;
+        padding: 4px 28px 4px 10px;
+        text-overflow: ellipsis;
+    }
+
+    #itemCreateModal.emi-vpp .emi-amount {
+        font-weight: 600;
+    }
+
+    #itemCreateModal.emi-vpp .emi-period input {
+        height: 32px;
+        font-size: 0.82rem;
+        min-width: 140px;
+    }
+
+    #itemCreateModal.emi-vpp .emi-mat-label {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        column-gap: 8px;
+        min-height: 44px;
+        padding: 5px 12px;
+    }
+
+    #itemCreateModal.emi-vpp .emi-mat-label .emi-badge-cat {
+        margin-right: 0;
+    }
+
+    #itemCreateModal.emi-vpp .emi-mat-name {
+        font-size: 0.92rem;
+    }
+
+    #itemCreateModal.emi-vpp .emi-mat-meta {
+        flex-basis: 100%;
+    }
+
+    #itemCreateModal.emi-vpp .emi-act {
+        white-space: nowrap;
+    }
+</style>
+
+<div class="modal fade md-modal emi-vpp" id="itemCreateModal" tabindex="-1" role="dialog"
     data-default-periods="{{ json_encode($emiDefaultPeriods) }}"
     data-max-stock="{{ json_encode($maxStock ?? [], JSON_UNESCAPED_UNICODE) }}">
     <div class="modal-dialog" role="document">
@@ -254,8 +343,7 @@
 
                 <div class="modal-footer">
                     <button type="button" class="btn btn-secondary" data-dismiss="modal">Huỷ</button>
-                    <button type="submit" class="btn btn-primary"><i class="fas fa-save mr-1"></i> Lưu vật
-                        tư</button>
+                    <button type="submit" class="btn btn-primary"><i class="fas fa-save mr-1"></i> Lưu VPP</button>
                 </div>
             </form>
         </div>
@@ -310,7 +398,7 @@
             var rows = $tbody.find('.emi-row').length;
             $tbody.find('.emi-empty').toggle(rows === 0).find('td').attr('colspan', 4 + periodCount());
             $thead.find('.btn-emi-period-remove').prop('disabled', periodCount() <= 1);
-            $table.css('min-width', (760 + periodCount() * 150) + 'px');
+            $table.css('min-width', (700 + periodCount() * 200) + 'px');
             $form.find('.emi-count').text(rows + ' dòng VPP · ' + periodCount() + ' tháng');
         }
 

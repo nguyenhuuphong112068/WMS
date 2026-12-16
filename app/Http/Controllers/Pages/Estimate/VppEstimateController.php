@@ -10,6 +10,8 @@ use App\Http\Controllers\Controller;
 use App\Http\Controllers\Pages\AuditTrail\AuditTrialController;
 use App\Support\AttachmentBackup;
 use App\Support\DepartmentVpp;
+use App\Support\VppPicking;
+use App\Support\VppRequestSummary;
 use App\Support\VppStore;
 use App\Support\VppWatchlist;
 use Illuminate\Http\Request;
@@ -20,20 +22,26 @@ use Illuminate\Support\Facades\Validator;
 /**
  * DỰ TRÙ - DỰ TRÙ VPP
  *
- * CHỈ PHÒNG HÀNH CHÁNH (deparments.purchasing_key = admin, giữ kho VPP - VppStore) lập phiếu
- * dự trù VPP cho một tháng/năm (vpp_estimates), khai từng VPP cần mua (vpp_estimate_items) và
- * số lượng cần cho từng tháng (vpp_estimate_item_amounts). Phòng khác lấy VPP từ kho Hành Chánh
- * qua Sử Dụng VPP, không dự trù VPP.
+ * LUỒNG THỰC TẾ (người dùng chốt 15/12/2026) - hai phòng cùng một trưởng bộ phận:
+ *   - PHÒNG HÀNH CHÍNH (Bộ phận mua hàng Hành Chánh, deparments.purchasing_key = admin -
+ *     VppStore::isPurchaserDepartment) lập phiếu mua hàng VPP cho một tháng (vpp_estimates), thường
+ *     lập thẳng từ Tổng hợp đề nghị cấp phát VPP của tháng (summaryEstimateStore - số lượng = Cần mua),
+ *     vẫn thêm / sửa VPP tay được (vpp_estimate_items + vpp_estimate_item_amounts).
+ *   - Gửi kho kiểm tra (sendStoreCheck, store_check_status = pending): HC-KHO VPP (VppStore::isVppDepartment,
+ *     quyền estimate_vpp_store_check) sửa số lượng theo tồn kho (storeAdjust - giữ số HC đề xuất ở
+ *     proposed_amount) rồi bấm Đã kiểm tra (storeCheckConfirm, = checked). Đang chờ kho thì HC không sửa được.
+ *   - HC trình ký (submit - chỉ khi kho đã kiểm tra; HC sửa VPP sau khi kho kiểm tra thì phải gửi lại).
  *
  * Mặt hàng chọn từ Danh Mục VPP, hoặc tự gõ tên khi VPP chưa có trong danh mục
- * (vpp_estimate_items.category_id = NULL). VPP không có "nhóm chuẩn" nên bỏ hẳn
- * khái niệm đó so với dự trù chất chuẩn.
+ * (vpp_estimate_items.category_id = NULL).
  *
  * TRÌNH KÝ 2 BƯỚC dùng chung khai báo config/estimate.php:
- *   Nháp -> [Trình ký] -> Chờ Phó/Trưởng Phòng ký -> [Ký bước 1] -> Chờ Ban Giám Đốc ký
+ *   Nháp -> [Trình ký] -> Chờ Quản Lý Bộ Phận HC ký -> [Ký bước 1] -> Chờ Ban Giám Đốc (có phạm vi) ký
  *        -> [Ký bước 2] -> Đã phê duyệt -> Chờ tiếp nhận
- *        (reception_status = waiting) - chính phòng Hành Chánh (quyền estimate_vpp_purchasing) bấm
- *        Tiếp nhận ở Trang chủ / trang chi tiết phiếu, hẹn ngày đáp ứng, huỷ mặt hàng một lần xác nhận.
+ *        (reception_status = waiting) - phòng Hành Chính (quyền estimate_vpp_purchasing) bấm Tiếp nhận ở
+ *        Trang chủ / trang chi tiết phiếu, xử lý mua hàng, huỷ mặt hàng không mua (một lần xác nhận).
+ *   Nhận hàng: HC-Kho VPP nhập kho ở màn Nhập VPP rồi bấm Hoàn thành từng VPP (quyền estimate_vpp_tracking
+ *   tại phòng kho - updateItemStatus complete / undo).
  *   Bị từ chối ở bước nào cũng quay về "Bị từ chối", sửa lại rồi trình ký lại từ đầu.
  */
 class VppEstimateController extends Controller
@@ -80,8 +88,17 @@ class VppEstimateController extends Controller
 
     private const EDITABLE_STATUSES = ['draft', 'rejected'];
 
-    /** Chỉ phòng Hành Chánh (deparments.purchasing_key = admin, giữ kho VPP) lập dự trù VPP. */
-    private const ONLY_ADMIN_MESSAGE = 'Chỉ phòng giữ kho VPP lập được phiếu mua hàng VPP!';
+    /** Chỉ phòng Hành Chính (Bộ phận mua hàng Hành Chánh - VppStore::isPurchaserDepartment) lập phiếu mua hàng VPP. */
+    private const ONLY_ADMIN_MESSAGE = 'Chỉ phòng Hành Chính (bộ phận mua hàng VPP) lập được phiếu mua hàng VPP!';
+
+    /** HC-Kho VPP kiểm tra / sửa số lượng theo tồn kho trước khi Hành Chính trình ký. */
+    private const STORE_CHECK_PERMISSION = 'estimate_vpp_store_check';
+
+    /** vpp_estimates.store_check_status: null = chưa gửi kho, pending = chờ kho kiểm tra, checked = kho đã kiểm tra. */
+    public const STORE_CHECK_LABELS = [
+        'pending' => 'Chờ kho kiểm tra',
+        'checked' => 'Kho đã kiểm tra',
+    ];
 
     /** Xuất Excel tab "Đơn dự trù đã được phê duyệt" - xem App\Http\Controllers\Concerns\EstimateApprovedExport. */
     protected function exportConfig(): array
@@ -129,10 +146,25 @@ class VppEstimateController extends Controller
         // Quyền con xem từng tab (cha: estimate_vpp_view) - tab không có quyền thì không nạp dữ liệu
         $tabAllowed = \App\Support\PageTabs::map('estimate_vpp');
 
+        // HC-Kho VPP: thấy phiếu của phòng Hành Chính đã gửi kho kiểm tra / đang ký / đã duyệt (kiểm tra tồn, nhận hàng)
+        $isStoreHere = VppStore::isVppDepartment($departmentId);
+
         $datas = ! $tabAllowed['list'] ? collect() : DB::table(self::TABLE)
             ->leftJoin('deparments', self::TABLE.'.department_id', '=', 'deparments.id')
             ->select(self::TABLE.'.*', 'deparments.shortName as department_short_name')
-            ->where(self::TABLE.'.department_id', $departmentId)
+            ->where(function ($query) use ($departmentId, $isStoreHere) {
+                $query->where(self::TABLE.'.department_id', $departmentId);
+
+                if ($isStoreHere) {
+                    $query->orWhere(function ($sub) use ($departmentId) {
+                        $sub->where(self::TABLE.'.store_department_id', $departmentId)
+                            ->where(function ($state) {
+                                $state->whereNotNull(self::TABLE.'.store_check_status')
+                                    ->orWhereIn(self::TABLE.'.app_status', ['pending_sign', 'approved']);
+                            });
+                    });
+                }
+            })
             ->orderBy(self::TABLE.'.year', 'desc')
             ->orderBy(self::TABLE.'.month', 'desc')
             ->orderBy(self::TABLE.'.id', 'desc')
@@ -150,13 +182,13 @@ class VppEstimateController extends Controller
             $row->can_sign = $row->pending_sign ? $this->canSignRow($row->pending_sign) : false;
         });
 
-        // VPP tồn dưới ngưỡng tối thiểu + VPP người dùng bấm "Ghi nhớ" bên Sử Dụng VPP.
-        // Phòng thường đề nghị VPP trong danh mục từ kho VPP (Sử Dụng VPP) - xem VppWatchlist::forEstimate()
-        // Dự trù VPP là việc của phòng Hành Chánh (giữ kho VPP) - phòng khác không lập phiếu, không có tab này
-        $canCreateHere = VppStore::isVppDepartment($departmentId);
-        $tabAllowed['watchlist'] = $tabAllowed['watchlist'] && $canCreateHere;
+        // VPP tồn dưới ngưỡng tối thiểu + VPP người dùng bấm "Ghi nhớ" bên Sử Dụng VPP - của KHO VPP.
+        // Mua hàng VPP là việc của phòng Hành Chính (bộ phận mua hàng) - phòng khác không lập phiếu, không có tab này
+        $canCreateHere = VppStore::isPurchaserDepartment($departmentId);
+        $storeId = $canCreateHere ? VppStore::storeForPurchaser($departmentId) : null;
+        $tabAllowed['watchlist'] = $tabAllowed['watchlist'] && $canCreateHere && $storeId;
 
-        $watchlistItems = $tabAllowed['watchlist'] ? VppWatchlist::forEstimate($departmentId) : collect();
+        $watchlistItems = $tabAllowed['watchlist'] ? VppWatchlist::forEstimate($storeId) : collect();
 
 
 
@@ -183,6 +215,11 @@ class VppEstimateController extends Controller
             'signPermission' => self::SIGN_PERMISSION,
             'nextCode' => $this->nextCode($departmentId),
             'canCreateHere' => $canCreateHere,
+            'isStoreHere' => $isStoreHere,
+            'storeCheckLabels' => self::STORE_CHECK_LABELS,
+            // Lập phiếu từ Tổng hợp đề nghị cấp phát VPP: tháng cấp phát mặc định + phòng kho tổng hợp
+            'summaryMonth' => VppRequestSummary::defaultMonth()->format('Y-m'),
+            'summaryStoreName' => $storeId ? DB::table('deparments')->where('id', $storeId)->value('name') : null,
             'watchlistItems' => $watchlistItems,
             'units' => $this->unitOptions(),
             'activeTab' => $activeTab,
@@ -201,10 +238,12 @@ class VppEstimateController extends Controller
             ->where(self::TABLE.'.id', $request->id)
             ->first();
 
-        // Phiếu phòng khác: bộ phận mua hàng chỉ được mở xem (chỉ đọc) khi phiếu đã duyệt
+        // Phiếu phòng khác: bộ phận mua hàng chỉ được mở xem (chỉ đọc) khi phiếu đã duyệt;
+        // HC-Kho VPP mở phiếu của Hành Chính để kiểm tra tồn / xác nhận hoàn thành
         $readOnly = $list && (int) $list->department_id !== $this->departmentId();
+        $storeView = $list && $readOnly && $this->isStoreOf($list);
 
-        if (! $list || ($readOnly && ! $this->canViewAsPurchaser($list))) {
+        if (! $list || ($readOnly && ! $storeView && ! $this->canViewAsPurchaser($list))) {
             return redirect()->route('pages.estimate.vppEstimate.list')
                 ->with('error', 'Không tìm thấy '.self::LABEL.' của phòng ban đang chọn!');
         }
@@ -214,9 +253,20 @@ class VppEstimateController extends Controller
         $signs = $this->signRows([$list->id])->get($list->id, collect());
         $pendingSign = $this->pendingSign($list, $signs);
 
+        $storeId = $this->storeIdOf($list);
+
         return view('pages.estimate.VppEstimate.detail', [
-            // Ngưỡng tồn tối đa + tồn hiện tại của phòng, để khối số lượng cảnh báo dự trù quá nhiều
-            'maxStock' => \App\Support\MaxStockWarning::forVpp((int) $list->department_id),
+            // Ngưỡng tồn tối đa + tồn hiện tại của KHO VPP, để khối số lượng cảnh báo mua quá nhiều
+            'maxStock' => $storeId ? \App\Support\MaxStockWarning::forVpp($storeId) : [],
+            // Tồn khả dụng của kho VPP theo VPP (lô còn hạn, trừ phần đang giữ) - cột Tồn Kho
+            'storeStock' => $storeId ? $this->storeStock($storeId) : collect(),
+            'storeName' => $storeId ? DB::table('deparments')->where('id', $storeId)->value('shortName') : null,
+            'storeView' => $storeView,
+            'storeCheckLabels' => self::STORE_CHECK_LABELS,
+            // Kho sửa số lượng + bấm Đã kiểm tra: phiếu chưa trình ký, đang chờ kho
+            'canStoreCheck' => $storeView && $this->awaitingStoreCheck($list) && user_can(self::STORE_CHECK_PERMISSION),
+            // Kho xác nhận hoàn thành từng VPP khi nhận hàng
+            'canStoreComplete' => $storeView && $list->app_status === 'approved' && user_can(self::TRACK_PERMISSION),
             'list' => $list,
             'items' => self::itemsOf($list->id),
             'histories' => self::historiesOf($list->id),
@@ -234,6 +284,9 @@ class VppEstimateController extends Controller
             'canSignCurrent' => ! $readOnly && $pendingSign && $this->canSignRow($pendingSign),
             'signPermission' => self::SIGN_PERMISSION,
             'canEditItems' => ! $readOnly && $this->editable($list),
+            // Hành Chính: Gửi kho kiểm tra (chưa gửi / kho đã kiểm tra nhưng muốn gửi lại sau khi sửa) và Trình ký
+            'canSendStoreCheck' => ! $readOnly && $this->editable($list) && $list->store_check_status !== 'checked' && $storeId !== null,
+            'canSubmit' => ! $readOnly && $this->editable($list) && $list->store_check_status === 'checked',
             'readOnly' => $readOnly,
             // Hiện cột Ngày Hẹn Đáp Ứng + nút Tiếp nhận cho bộ phận mua hàng. Phiếu VPP do chính Hành
             // Chánh (bộ phận mua hàng) lập nên mở từ tab nào cũng hiện, không chỉ từ tab đã duyệt
@@ -254,7 +307,9 @@ class VppEstimateController extends Controller
      */
     public function watchlistDismiss(Request $request)
     {
-        $ok = VppWatchlist::dismiss((int) $request->id, $this->departmentId(), $this->actor());
+        // Danh sách VPP cần mua hàng là của kho VPP (phòng Hành Chính lập phiếu thay kho)
+        $storeId = VppStore::isPurchaserDepartment($this->departmentId()) ? VppStore::storeForPurchaser($this->departmentId()) : null;
+        $ok = $storeId && VppWatchlist::dismiss((int) $request->id, $storeId, $this->actor());
 
         if (! $ok) {
             return redirect()->back()
@@ -281,8 +336,9 @@ class VppEstimateController extends Controller
     public function watchlistEstimateStore(Request $request)
     {
         $departmentId = $this->departmentId();
+        $storeId = VppStore::isPurchaserDepartment($departmentId) ? VppStore::storeForPurchaser($departmentId) : null;
 
-        if (! VppStore::isVppDepartment($departmentId)) {
+        if (! $storeId) {
             return redirect()->back()->with('error', self::ONLY_ADMIN_MESSAGE)->with('activeTab', 'watchlist');
         }
 
@@ -292,7 +348,7 @@ class VppEstimateController extends Controller
             $this->messages() + $this->watchlistItemMessages()
         );
 
-        $validator->after(function ($validator) use ($request) {
+        $validator->after(function ($validator) use ($request, $storeId) {
             $categoryIds = [];
 
             foreach ((array) $request->input('items', []) as $index => $item) {
@@ -307,7 +363,7 @@ class VppEstimateController extends Controller
                 $validator->errors()->add($key, $message);
             }
 
-            foreach (VppWatchlist::inProgressErrors($this->departmentId(), (array) $request->input('items', [])) as $key => $message) {
+            foreach (VppWatchlist::inProgressErrors($storeId, (array) $request->input('items', [])) as $key => $message) {
                 $validator->errors()->add($key, $message);
             }
         });
@@ -322,12 +378,13 @@ class VppEstimateController extends Controller
 
         $items = (array) $request->input('items', []);
 
-        $result = DB::transaction(function () use ($request, $departmentId, $items) {
+        $result = DB::transaction(function () use ($request, $departmentId, $storeId, $items) {
             $code = $this->nextCode($departmentId);
 
             $id = DB::table(self::TABLE)->insertGetId($this->payload($request) + [
                 'code' => $code,
                 'department_id' => $departmentId,
+                'store_department_id' => $storeId,
                 'app_status' => 'draft',
                 'status_id' => 1,
                 'created_by' => $this->actor(),
@@ -363,7 +420,7 @@ class VppEstimateController extends Controller
             }
 
             VppWatchlist::closeFor(
-                $departmentId,
+                $storeId,
                 array_column($items, 'category_id'),
                 array_map(fn ($item) => empty($item['category_id']) ? ($item['material_name'] ?? null) : null, $items),
                 $this->actor()
@@ -390,7 +447,7 @@ class VppEstimateController extends Controller
 
     public function store(Request $request)
     {
-        if (! VppStore::isVppDepartment($this->departmentId())) {
+        if (! VppStore::isPurchaserDepartment($this->departmentId())) {
             return redirect()->back()->with('error', self::ONLY_ADMIN_MESSAGE);
         }
 
@@ -408,6 +465,7 @@ class VppEstimateController extends Controller
             $id = DB::table(self::TABLE)->insertGetId($this->payload($request) + [
                 'code' => $code,
                 'department_id' => $departmentId,
+                'store_department_id' => VppStore::storeForPurchaser($departmentId),
                 'app_status' => 'draft',
                 'status_id' => 1,
                 'created_by' => $this->actor(),
@@ -431,7 +489,7 @@ class VppEstimateController extends Controller
         }
 
         if (! $this->editable($current)) {
-            return redirect()->back()->with('error', 'Phiếu '.$current->code.' đã trình ký nên không sửa được nữa!');
+            return redirect()->back()->with('error', $this->lockedMessage($current, 'sửa'));
         }
 
         $validator = Validator::make($request->all(), $this->rules(), $this->messages());
@@ -478,6 +536,320 @@ class VppEstimateController extends Controller
     }
 
     /* ==========================================================
+     |  LẬP TỪ TỔNG HỢP ĐỀ NGHỊ CẤP PHÁT VPP + KHO KIỂM TRA TỒN
+     ========================================================== */
+
+    /**
+     * Phòng Hành Chính lập phiếu mua hàng từ Tổng hợp đề nghị cấp phát VPP của tháng (các phòng gửi
+     * đề nghị đến kho VPP ngày 20 - 25 tháng trước - App\Support\VppRequestSummary). Mỗi VPP có Cần mua
+     * > 0 thành một dòng, số lượng = Cần mua (còn phải cấp + tồn tối thiểu của kho - tồn khả dụng), tháng
+     * cần = tháng cấp phát. Mỗi tháng chỉ một phiếu lập từ tổng hợp (source_month), trừ phiếu đã huỷ.
+     */
+    public function summaryEstimateStore(Request $request)
+    {
+        $departmentId = $this->departmentId();
+        $storeId = VppStore::isPurchaserDepartment($departmentId) ? VppStore::storeForPurchaser($departmentId) : null;
+
+        if (! $storeId) {
+            return redirect()->back()->with('error', self::ONLY_ADMIN_MESSAGE);
+        }
+
+        if (! user_can('estimate_vpp_create')) {
+            return redirect()->back()->with('error', 'Bạn không có quyền lập phiếu mua hàng VPP!');
+        }
+
+        $validator = Validator::make($request->all(), [
+            'summary_month' => ['required', 'date_format:Y-m'],
+            'note' => ['nullable', 'max:500'],
+        ], [
+            'summary_month.required' => 'Vui lòng chọn tháng cấp phát.',
+            'summary_month.date_format' => 'Tháng cấp phát không hợp lệ.',
+            'note.max' => 'Ghi chú tối đa 500 ký tự.',
+        ]);
+
+        if ($validator->fails()) {
+            return redirect()->back()->withErrors($validator, 'summaryErrors')->with('error', $validator->errors()->first())->withInput();
+        }
+
+        $month = VppRequestSummary::monthOf($request->summary_month);
+        $monthKey = $month->format('Y-m');
+        $monthLabel = $month->format('m/Y');
+
+        $existing = DB::table(self::TABLE)
+            ->where('department_id', $departmentId)
+            ->where('source_month', $monthKey)
+            ->where('app_status', '!=', 'cancelled')
+            ->value('code');
+
+        if ($existing) {
+            return redirect()->back()->with('error', 'Tháng cấp phát '.$monthLabel.' đã có phiếu mua hàng '.$existing.' lập từ tổng hợp đề nghị. Mở phiếu đó để sửa, hoặc huỷ phiếu đó rồi lập lại.');
+        }
+
+        $summary = VppRequestSummary::build($storeId, $month);
+        $rows = $summary['rows']->filter(fn ($row) => $row->buy > 0)->values();
+
+        if ($rows->isEmpty()) {
+            return redirect()->back()->with('error', 'Tổng hợp đề nghị cấp phát VPP tháng '.$monthLabel.' ('.$summary['departmentCount'].' phòng, '
+                .$summary['requestCount'].' phiếu đề nghị) không có VPP nào cần mua - tồn kho đã đủ.');
+        }
+
+        $units = DB::table('vpp_categories')->whereIn('id', $rows->pluck('category_id')->all())->pluck('unit_id', 'id');
+        $num = fn ($value) => rtrim(rtrim(number_format((float) $value, 4, '.', ''), '0'), '.');
+
+        $result = DB::transaction(function () use ($request, $departmentId, $storeId, $month, $monthKey, $monthLabel, $summary, $rows, $units, $num) {
+            $code = $this->nextCode($departmentId);
+            $now = now();
+
+            $id = DB::table(self::TABLE)->insertGetId([
+                'code' => $code,
+                'department_id' => $departmentId,
+                'store_department_id' => $storeId,
+                'month' => (int) $month->format('m'),
+                'year' => (int) $month->format('Y'),
+                'source_month' => $monthKey,
+                'note' => $this->nullIfBlank($request->note)
+                    ?: 'Lập từ tổng hợp đề nghị cấp phát VPP tháng '.$monthLabel.' ('.$summary['departmentCount'].' phòng, '.$summary['requestCount'].' phiếu đề nghị).',
+                'app_status' => 'draft',
+                'status_id' => 1,
+                'created_by' => $this->actor(),
+                'created_at' => $now,
+                'updated_at' => $now,
+            ]);
+
+            foreach ($rows as $row) {
+                // Căn cứ số lượng: đề nghị từng phòng, tồn khả dụng, tồn tối thiểu của kho
+                $departments = $row->departments->map(fn ($dept) => $dept->short.' '.$num($dept->open))->implode(', ');
+
+                $itemId = DB::table(self::ITEM_TABLE)->insertGetId([
+                    'vpp_estimate_id' => $id,
+                    'category_id' => $row->category_id,
+                    // Giới hạn 1000 ký tự như ô Mục đích của form sửa VPP
+                    'purpose' => mb_strimwidth('Còn phải cấp '.$num($row->open).($departments !== '' ? ' ('.$departments.')' : '')
+                        .' · Tồn khả dụng '.$num($row->stock).' · Tồn tối thiểu '.$num($row->min_stock), 0, 1000, '…'),
+                    'status_id' => 1,
+                    'created_by' => $this->actor(),
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ]);
+
+                DB::table(self::AMOUNT_TABLE)->insert([
+                    'vpp_estimate_item_id' => $itemId,
+                    'amount' => $row->buy,
+                    'unit_id' => $units[$row->category_id] ?? null,
+                    'for_month_year' => $month->format('Y-m-01'),
+                    'status_id' => 1,
+                    'created_by' => $this->actor(),
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ]);
+            }
+
+            return ['id' => $id, 'code' => $code];
+        });
+
+        AuditTrialController::log('Thêm mới', self::TABLE, $result['id'], 'NA',
+            'Lập '.self::LABEL.' '.$result['code'].' từ tổng hợp đề nghị cấp phát VPP tháng '.$monthLabel.' ('.$rows->count().' VPP)');
+
+        return redirect()->route(self::EST_ROUTE.'detail', ['id' => $result['id']])
+            ->with('success', 'Đã lập '.self::LABEL.' '.$result['code'].' với '.$rows->count().' VPP cần mua của tháng cấp phát '.$monthLabel.'! Kiểm tra lại rồi bấm "Gửi kho kiểm tra".');
+    }
+
+    /** Hành Chính gửi phiếu nháp / bị từ chối cho HC-Kho VPP kiểm tra số lượng theo tồn kho. */
+    public function sendStoreCheck(Request $request)
+    {
+        $current = $this->findOwn($request->id);
+
+        if (! $current) {
+            return redirect()->back()->with('error', 'Không tìm thấy '.self::LABEL.' cần gửi kho kiểm tra!');
+        }
+
+        if (! user_can('estimate_vpp_update')) {
+            return redirect()->back()->with('error', 'Bạn không có quyền gửi phiếu mua hàng VPP cho kho kiểm tra!');
+        }
+
+        if (! $this->editable($current)) {
+            return redirect()->back()->with('error', 'Phiếu '.$current->code.' đang chờ kho kiểm tra hoặc đã trình ký, không gửi lại được!');
+        }
+
+        if ($current->store_check_status === 'checked') {
+            return redirect()->back()->with('error', 'Phiếu '.$current->code.' đã được kho kiểm tra, có thể trình ký ngay.');
+        }
+
+        if (! DB::table(self::ITEM_TABLE)->where('vpp_estimate_id', $current->id)->where('active', 1)->exists()) {
+            return redirect()->back()->with('error', 'Phiếu '.$current->code.' chưa có VPP nào, chưa gửi kho kiểm tra được!');
+        }
+
+        $storeId = $this->storeIdOf($current);
+
+        if (! $storeId) {
+            return redirect()->back()->with('error', 'Chưa có phòng giữ kho VPP (Dữ Liệu Gốc > Phòng Ban, ô "Giữ kho VPP") để gửi kiểm tra!');
+        }
+
+        $now = now();
+
+        DB::table(self::TABLE)->where('id', $current->id)->update([
+            'store_department_id' => $storeId,
+            'store_check_status' => 'pending',
+            'store_check_sent_by' => $this->actor(),
+            'store_check_sent_at' => $now,
+            'store_checked_by' => null,
+            'store_checked_at' => null,
+            'updated_by' => $this->actor(),
+            'updated_at' => $now,
+        ]);
+
+        $storeName = DB::table('deparments')->where('id', $storeId)->value('name');
+
+        self::writeHistory($current->id, 'Gửi kho kiểm tra', null, $current->app_status, $current->app_status,
+            trim('Gửi '.$storeName.' kiểm tra số lượng theo tồn kho. '.($this->nullIfBlank($request->note) ?? '')));
+
+        AuditTrialController::log('Gửi kho kiểm tra', self::TABLE, $current->id, 'store_check_status: '.($current->store_check_status ?: 'NA'), 'store_check_status: pending');
+
+        return redirect()->back()->with('success', 'Đã gửi phiếu '.$current->code.' cho '.$storeName.' kiểm tra tồn kho!');
+    }
+
+    /**
+     * HC-Kho VPP sửa số lượng của MỘT VPP (mỗi tháng một ô) theo tình hình tồn kho. Lần sửa đầu giữ
+     * số Hành Chính đề xuất ở proposed_amount để thấy kho đã đổi gì. Số 0 = kho đủ hàng, không cần mua.
+     */
+    public function storeAdjust(Request $request)
+    {
+        [$item, $list] = $this->findStoreItem($request->id);
+
+        if (! $item) {
+            return redirect()->back()->with('error', 'Không tìm thấy VPP cần sửa số lượng ở phiếu kho đang kiểm tra!');
+        }
+
+        if (! user_can(self::STORE_CHECK_PERMISSION)) {
+            return redirect()->back()->with('error', 'Bạn không có quyền kiểm tra phiếu mua hàng VPP!');
+        }
+
+        if (! $this->awaitingStoreCheck($list)) {
+            return redirect()->back()->with('error', 'Phiếu '.$list->code.' không ở bước chờ kho kiểm tra nên không sửa số lượng được!');
+        }
+
+        $validator = Validator::make($request->all(), [
+            'amounts' => ['required', 'array'],
+            'amounts.*' => ['required', 'numeric', 'min:0', 'max:999999999'],
+            'note' => ['nullable', 'max:255'],
+        ], [
+            'amounts.required' => 'Không có số lượng nào để sửa.',
+            'amounts.*.required' => 'Vui lòng nhập số lượng (nhập 0 nếu không cần mua).',
+            'amounts.*.numeric' => 'Số lượng phải là số.',
+            'amounts.*.min' => 'Số lượng không được âm.',
+            'amounts.*.max' => 'Số lượng quá lớn.',
+            'note.max' => 'Lý do tối đa 255 ký tự.',
+        ]);
+
+        if ($validator->fails()) {
+            return redirect()->back()->withErrors($validator, 'storeAdjustErrors')->with('error', $validator->errors()->first())->withInput();
+        }
+
+        $rows = DB::table(self::AMOUNT_TABLE)
+            ->where('vpp_estimate_item_id', $item->id)
+            ->where('active', 1)
+            ->get()
+            ->keyBy('id');
+
+        $num = fn ($value) => rtrim(rtrim(number_format((float) $value, 4, '.', ','), '0'), '.');
+        $changes = [];
+
+        DB::transaction(function () use ($request, $rows, $num, &$changes) {
+            foreach ((array) $request->input('amounts', []) as $amountId => $value) {
+                $row = $rows->get((int) $amountId);
+
+                if (! $row || abs((float) $value - (float) $row->amount) < 0.00005) {
+                    continue;
+                }
+
+                DB::table(self::AMOUNT_TABLE)->where('id', $row->id)->update([
+                    'amount' => (float) $value,
+                    'proposed_amount' => $row->proposed_amount ?? $row->amount,
+                    'updated_by' => $this->actor(),
+                    'updated_at' => now(),
+                ]);
+
+                $changes[] = \Carbon\Carbon::parse($row->for_month_year)->format('m/Y').': '.$num($row->amount).' → '.$num($value);
+            }
+        });
+
+        if (! $changes) {
+            return redirect()->back()->with('success', 'Số lượng không thay đổi.');
+        }
+
+        $name = $item->category_id
+            ? DB::table('vpp_categories')->leftJoin('vpp_names', 'vpp_categories.vpp_names_id', '=', 'vpp_names.id')->where('vpp_categories.id', $item->category_id)->value('vpp_names.name')
+            : $item->material_name;
+        $note = $name.' - '.implode('; ', $changes).($this->nullIfBlank($request->note) ? '. Lý do: '.$request->note : '');
+
+        self::writeHistory($list->id, 'Kho sửa số lượng', null, $list->app_status, $list->app_status, $note);
+        AuditTrialController::log('Cập nhật', self::AMOUNT_TABLE, $item->id, 'Phiếu '.$list->code, 'Kho sửa số lượng: '.$note);
+
+        return redirect()->back()->with('success', 'Đã sửa số lượng '.$name.' theo tồn kho!');
+    }
+
+    /** HC-Kho VPP xác nhận đã kiểm tra xong: Hành Chính được trình ký. */
+    public function storeCheckConfirm(Request $request)
+    {
+        $list = $this->findForStore($request->id);
+
+        if (! $list) {
+            return redirect()->back()->with('error', 'Không tìm thấy '.self::LABEL.' kho cần kiểm tra!');
+        }
+
+        if (! user_can(self::STORE_CHECK_PERMISSION)) {
+            return redirect()->back()->with('error', 'Bạn không có quyền kiểm tra phiếu mua hàng VPP!');
+        }
+
+        if (! $this->awaitingStoreCheck($list)) {
+            return redirect()->back()->with('error', 'Phiếu '.$list->code.' không ở bước chờ kho kiểm tra!');
+        }
+
+        if ($stop = $this->guardSignature($request, self::TABLE, $list->id, 'Kho xác nhận kiểm tra tồn')) {
+            return $stop;
+        }
+
+        $now = now();
+
+        DB::table(self::TABLE)->where('id', $list->id)->update([
+            'store_check_status' => 'checked',
+            'store_checked_by' => $this->actor(),
+            'store_checked_at' => $now,
+            'updated_by' => $this->actor(),
+            'updated_at' => $now,
+        ]);
+
+        self::writeHistory($list->id, 'Kho đã kiểm tra', null, $list->app_status, $list->app_status,
+            $this->nullIfBlank($request->note) ?? 'Kho đã kiểm tra số lượng theo tồn kho, phòng Hành Chính trình ký được.');
+
+        AuditTrialController::log('Kho xác nhận kiểm tra', self::TABLE, $list->id, 'store_check_status: pending', 'store_check_status: checked');
+
+        return redirect()->back()->with('success', 'Đã xác nhận kiểm tra tồn phiếu '.$list->code.'! Phòng Hành Chính có thể trình ký.');
+    }
+
+    /**
+     * Hành Chính đổi VPP / số lượng sau khi kho đã kiểm tra: kết quả kiểm tra không còn đúng, phải gửi
+     * kho kiểm tra lại trước khi trình ký. Trả về câu nhắc để nối vào thông báo, rỗng nếu không đổi gì.
+     */
+    private function resetStoreCheck($list): string
+    {
+        if (($list->store_check_status ?? null) !== 'checked') {
+            return '';
+        }
+
+        DB::table(self::TABLE)->where('id', $list->id)->update([
+            'store_check_status' => null,
+            'store_checked_by' => null,
+            'store_checked_at' => null,
+        ]);
+
+        self::writeHistory($list->id, 'Huỷ kết quả kho kiểm tra', null, $list->app_status, $list->app_status,
+            'Hành Chính sửa VPP sau khi kho kiểm tra - cần gửi kho kiểm tra lại trước khi trình ký.');
+
+        return ' Phiếu cần gửi kho kiểm tra lại trước khi trình ký.';
+    }
+
+    /* ==========================================================
      |  FILE ĐÍNH KÈM - mỗi file gắn với MỘT mục dự trù.
      |  Chỉ đính kèm / xoá khi phiếu còn Nháp / Bị từ chối. Xoá là xoá mềm.
      ========================================================== */
@@ -510,7 +882,7 @@ class VppEstimateController extends Controller
         }
 
         if (! $this->editable($list)) {
-            return redirect()->back()->with('error', 'Phiếu '.$list->code.' đã trình ký nên không đính kèm file được nữa!');
+            return redirect()->back()->with('error', $this->lockedMessage($list, 'đính kèm file'));
         }
 
         // Mỗi file phải gắn với một mục dự trù thuộc đúng phiếu này
@@ -567,7 +939,9 @@ class VppEstimateController extends Controller
         // Bộ phận mua hàng xem được file của phiếu đã duyệt ở tab "Đơn dự trù đã được phê duyệt"
         $isPurchaser = $this->canViewAsPurchaser(DB::table(self::TABLE)->where('id', $attachment->vpp_estimate_id)->first());
 
-        if ((int) $attachment->department_id !== $this->departmentId() && ! $isSigner && ! $isPurchaser) {
+        $isStore = $this->isStoreOf(DB::table(self::TABLE)->where('id', $attachment->vpp_estimate_id)->first());
+
+        if ((int) $attachment->department_id !== $this->departmentId() && ! $isSigner && ! $isPurchaser && ! $isStore) {
             abort(403, 'Bạn không có quyền xem file này.');
         }
 
@@ -594,7 +968,7 @@ class VppEstimateController extends Controller
         }
 
         if (! $this->editable($list)) {
-            return redirect()->back()->with('error', 'Phiếu '.$list->code.' đã trình ký nên không xoá file đính kèm được nữa!');
+            return redirect()->back()->with('error', $this->lockedMessage($list, 'xoá file đính kèm'));
         }
 
         DB::table(self::ATTACHMENT_TABLE)->where('id', $attachment->id)->update([
@@ -631,7 +1005,7 @@ class VppEstimateController extends Controller
         }
 
         if (! $this->editable($list)) {
-            return redirect()->back()->with('error', 'Phiếu '.$list->code.' đã trình ký nên không thêm mặt hàng được nữa!');
+            return redirect()->back()->with('error', $this->lockedMessage($list, 'thêm VPP'));
         }
 
         $itemFiles = $this->pruneEmptyItemRows($request);
@@ -728,7 +1102,9 @@ class VppEstimateController extends Controller
             self::writeHistory($list->id, 'Thêm mặt hàng', null, $list->app_status, $list->app_status, 'Thêm '.count($itemIds).' mặt hàng vào phiếu.');
         }
 
-        return redirect()->back()->with('success', 'Đã thêm '.count($itemIds).' '.self::ITEM_LABEL.' vào phiếu '.$list->code.'!');
+        $recheck = $this->resetStoreCheck($list);
+
+        return redirect()->back()->with('success', 'Đã thêm '.count($itemIds).' '.self::ITEM_LABEL.' vào phiếu '.$list->code.'!'.$recheck);
     }
 
     public function updateItem(Request $request)
@@ -740,7 +1116,7 @@ class VppEstimateController extends Controller
         }
 
         if (! $this->editable($list)) {
-            return redirect()->back()->with('error', 'Phiếu '.$list->code.' đã trình ký nên không sửa mặt hàng được nữa!');
+            return redirect()->back()->with('error', $this->lockedMessage($list, 'sửa VPP'));
         }
 
         $this->pruneEmptyAmounts($request);
@@ -778,7 +1154,9 @@ class VppEstimateController extends Controller
             self::writeHistory($list->id, 'Sửa mặt hàng', null, $list->app_status, $list->app_status, 'Chỉnh sửa mặt hàng trong phiếu.');
         }
 
-        return redirect()->back()->with('success', 'Cập nhật '.self::ITEM_LABEL.' thành công!');
+        $recheck = $this->resetStoreCheck($list);
+
+        return redirect()->back()->with('success', 'Cập nhật '.self::ITEM_LABEL.' thành công!'.$recheck);
     }
 
     public function deleteItem(Request $request)
@@ -790,7 +1168,7 @@ class VppEstimateController extends Controller
         }
 
         if (! $this->editable($list)) {
-            return redirect()->back()->with('error', 'Phiếu '.$list->code.' đã trình ký nên không xoá mặt hàng được nữa!');
+            return redirect()->back()->with('error', $this->lockedMessage($list, 'xoá VPP'));
         }
 
         DB::transaction(function () use ($item) {
@@ -807,13 +1185,15 @@ class VppEstimateController extends Controller
             self::writeHistory($list->id, 'Xoá mặt hàng', null, $list->app_status, $list->app_status, 'Xoá mặt hàng khỏi phiếu.');
         }
 
-        return redirect()->back()->with('success', 'Đã xoá '.self::ITEM_LABEL.' khỏi phiếu mua hàng!');
+        $recheck = $this->resetStoreCheck($list);
+
+        return redirect()->back()->with('success', 'Đã xoá '.self::ITEM_LABEL.' khỏi phiếu mua hàng!'.$recheck);
     }
 
     /**
-     * Phòng đề nghị cập nhật trạng thái mục đã duyệt: hoàn thành / hoàn tác, và phần của
-     * PHÒNG ĐỀ NGHỊ trong luồng huỷ 2 bên (cancel / cancel_reject / cancel_withdraw) -
-     * xem EstimateItemCancel. Bộ phận mua hàng thao tác phần của mình qua purchaseCancel().
+     * Cập nhật trạng thái mục đã duyệt:
+     *  - complete / undo: HC-KHO VPP (phòng kho của phiếu) xác nhận đã nhận hàng, nhập kho / hoàn tác;
+     *  - cancel...: phòng Hành Chính (phòng lập, cũng là bộ phận mua hàng) huỷ VPP không mua - xem EstimateItemCancel.
      */
     public function updateItemStatus(Request $request)
     {
@@ -826,10 +1206,14 @@ class VppEstimateController extends Controller
             'action' => 'required|in:complete,cancel,cancel_reject,cancel_withdraw,undo',
         ]);
 
-        [$item, $list] = $this->findItem($request->id);
+        $isStoreAction = in_array($request->action, ['complete', 'undo'], true);
+
+        [$item, $list] = $isStoreAction ? $this->findStoreItem($request->id) : $this->findItem($request->id);
 
         if (! $item) {
-            return redirect()->back()->with('error', 'Không tìm thấy '.self::ITEM_LABEL.' cần cập nhật!');
+            return redirect()->back()->with('error', $isStoreAction
+                ? 'Chỉ HC-Kho VPP (đang chọn phòng giữ kho VPP) xác nhận hoàn thành / hoàn tác VPP mua hàng!'
+                : 'Không tìm thấy '.self::ITEM_LABEL.' cần cập nhật!');
         }
 
         if ($list->app_status !== 'approved') {
@@ -845,15 +1229,19 @@ class VppEstimateController extends Controller
                 return redirect()->back()->with('error', 'Mục đang chờ xác nhận huỷ, xử lý đề nghị huỷ trước khi xác nhận hoàn thành!');
             }
 
-            $updateData = ['fulfilled_date' => now(), 'status_id' => 1];
-            $logMessage = 'Đã xác nhận hoàn thành (giao hàng).';
+            if ((int) $item->status_id === 0) {
+                return redirect()->back()->with('error', 'Mục '.self::ITEM_LABEL.' đã bị huỷ, không xác nhận hoàn thành được!');
+            }
+
+            $updateData = ['fulfilled_date' => now(), 'fulfilled_by' => $this->actor(), 'status_id' => 1];
+            $logMessage = 'Kho đã nhận hàng, nhập kho - xác nhận hoàn thành.';
         } else {
             // Mục đã huỷ (đủ xác nhận của hai bên) là trạng thái cuối, không hoàn tác được
             if ((int) $item->status_id === 0) {
                 return redirect()->back()->with('error', 'Mục '.self::ITEM_LABEL.' đã được xác nhận huỷ, không thể hoàn tác!');
             }
 
-            $updateData = ['fulfilled_date' => null, 'status_id' => 1] + $this->clearCancel();
+            $updateData = ['fulfilled_date' => null, 'fulfilled_by' => null, 'status_id' => 1] + $this->clearCancel();
             $logMessage = 'Đã khôi phục lại trạng thái mặt hàng.';
         }
 
@@ -892,6 +1280,11 @@ class VppEstimateController extends Controller
 
         if (! DB::table(self::ITEM_TABLE)->where('vpp_estimate_id', $current->id)->where('active', 1)->exists()) {
             return redirect()->back()->with('error', 'Phiếu '.$current->code.' chưa có VPP nào, chưa trình ký được!');
+        }
+
+        // HC-Kho VPP phải kiểm tra số lượng theo tồn kho trước
+        if ($current->store_check_status !== 'checked') {
+            return redirect()->back()->with('error', 'Phiếu '.$current->code.' chưa được HC-Kho VPP kiểm tra tồn kho. Bấm "Gửi kho kiểm tra", kho xác nhận xong mới trình ký được!');
         }
 
         // Bước 1 Quản Lý Bộ Phận (tự gán theo phòng lập phiếu), bước 2 Ban Giám Đốc người lập chọn
@@ -1408,6 +1801,55 @@ class VppEstimateController extends Controller
         return $list ? [$item, $list] : [null, null];
     }
 
+    /** Phòng kho VPP kiểm tra / nhận hàng của phiếu: ghi trên phiếu, phiếu cũ chưa ghi thì kho cùng công ty. */
+    private function storeIdOf($list): ?int
+    {
+        $id = (int) ($list->store_department_id ?? 0);
+
+        return $id ?: VppStore::storeForPurchaser((int) $list->department_id);
+    }
+
+    /** Phòng đang chọn là kho VPP của phiếu (HC-Kho VPP mở phiếu của Hành Chính). */
+    private function isStoreOf($list): bool
+    {
+        $departmentId = $this->departmentId();
+
+        return VppStore::isVppDepartment($departmentId) && $this->storeIdOf($list) === $departmentId;
+    }
+
+    /** Phiếu đang chờ kho kiểm tra: đã gửi kho, chưa trình ký (Nháp / Bị từ chối), không khoá. */
+    private function awaitingStoreCheck($list): bool
+    {
+        return ($list->store_check_status ?? null) === 'pending'
+            && in_array($list->app_status, self::EDITABLE_STATUSES, true)
+            && (int) $list->status_id === 1;
+    }
+
+    /** Phiếu của Hành Chính mà phòng kho đang chọn phụ trách kiểm tra / nhận hàng. */
+    private function findForStore($id)
+    {
+        $list = DB::table(self::TABLE)->where('id', $id)->first();
+
+        return $list && $this->isStoreOf($list) ? $list : null;
+    }
+
+    private function findStoreItem($id): array
+    {
+        $item = DB::table(self::ITEM_TABLE)->where('id', $id)->where('active', 1)->first();
+        $list = $item ? $this->findForStore($item->vpp_estimate_id) : null;
+
+        return $list ? [$item, $list] : [null, null];
+    }
+
+    /** Tồn khả dụng của kho VPP theo category_id: lô còn hạn trừ phần đang giữ - cùng cách tính Tổng hợp đề nghị. */
+    private function storeStock(int $storeId)
+    {
+        return VppPicking::lots($storeId)
+            ->where('suggestable', true)
+            ->groupBy('category_id')
+            ->map(fn ($lots) => (float) $lots->sum('available'));
+    }
+
     /**
      * Mỗi mã VPP (category_id) chỉ được MỘT dòng còn hiệu lực trong một phiếu dự trù - cần
      * nhiều tháng thì khai thêm cột số lượng ở dòng đã có. Kiểm cả dòng đã lưu trong phiếu và
@@ -1462,9 +1904,21 @@ class VppEstimateController extends Controller
         return $errors;
     }
 
+    /** Lý do phiếu không sửa được: đang chờ kho kiểm tra, hoặc đã trình ký / khoá. */
+    private function lockedMessage($list, string $action): string
+    {
+        if (($list->store_check_status ?? null) === 'pending' && in_array($list->app_status, self::EDITABLE_STATUSES, true)) {
+            return 'Phiếu '.$list->code.' đang chờ HC-Kho VPP kiểm tra tồn nên không '.$action.' được!';
+        }
+
+        return 'Phiếu '.$list->code.' đã trình ký nên không '.$action.' được nữa!';
+    }
+
+    /** Hành Chính sửa được phiếu: Nháp / Bị từ chối, không khoá, không đang chờ kho kiểm tra. */
     private function editable($list): bool
     {
-        return in_array($list->app_status, self::EDITABLE_STATUSES, true) && $list->status_id == 1;
+        return in_array($list->app_status, self::EDITABLE_STATUSES, true) && $list->status_id == 1
+            && ($list->store_check_status ?? null) !== 'pending';
     }
 
     private function statusLabel(?string $appStatus): string

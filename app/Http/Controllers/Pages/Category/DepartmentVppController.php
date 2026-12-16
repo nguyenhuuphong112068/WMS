@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Pages\Category;
 use App\Http\Controllers\Concerns\RequiresChangeReason;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Pages\AuditTrail\AuditTrialController;
+use App\Support\DepartmentVpp;
 use App\Support\VppWatchlist;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -25,9 +26,10 @@ use Illuminate\Validation\Rule;
  * PHÂN LOẠI ở đây (classification_id) là bộ nhóm do chính phòng khai ở Dữ Liệu Gốc → Phân
  * Loại, không liên quan tới phân loại bản chất VPP của danh mục công ty.
  *
- * ĐỊNH KHU (default_location_id) là chỗ DỰ KIẾN để VPP, chỉ dùng để điền sẵn ô vị trí
- * lúc nhập. Vị trí THỰC TẾ của từng lô nằm ở vpp_imports.location_id, hai cái này
- * khác nhau và không thay thế cho nhau được.
+ * ĐỊNH KHU là chỗ DỰ KIẾN để VPP, chỉ dùng để điền sẵn ô vị trí lúc nhập / kiểm tra lô.
+ * Từ 16/12/2026 một VPP khai được MỘT HOẶC NHIỀU định khu (bảng vpp_department_category_location,
+ * default_location_id = định khu đầu tiên - xem DepartmentVpp::syncLocations). Vị trí THỰC TẾ của
+ * từng lô nằm ở vpp_imports.location_id, hai cái này khác nhau và không thay thế cho nhau được.
  *
  * Dòng phòng do HỆ THỐNG tạo: thêm một mã ở Danh Mục VPP Công Ty là mọi phòng ban có ngay một
  * dòng tương ứng (DepartmentVpp::syncRows) - số mã chung và số mã của phòng luôn bằng nhau.
@@ -67,13 +69,27 @@ class DepartmentVppController extends Controller
             return $this->backToTab()->withErrors($validator, 'dmUpdateErrors')->withInput();
         }
 
-        DB::table(self::TABLE)->where('id', $current->id)->update($this->payload($request->all()) + [
-            'updated_by' => $this->actor(),
-            'updated_at' => now(),
-        ]);
+        // Định khu trước khi sửa (đọc trước khi ghi đè) - để ghi Audit Trail
+        $oldLocationIds = array_map(
+            fn ($location) => (int) $location->id,
+            DepartmentVpp::locationsOf([$current->id], [$current->id => $current->default_location_id])[$current->id] ?? []
+        );
+        $newLocationIds = $this->locationIds($request->all());
+
+        DB::transaction(function () use ($request, $current, $newLocationIds) {
+            DB::table(self::TABLE)->where('id', $current->id)->update($this->payload($request->all()) + [
+                'updated_by' => $this->actor(),
+                'updated_at' => now(),
+            ]);
+
+            DepartmentVpp::syncLocations((int) $current->id, $newLocationIds, $this->actor());
+        });
 
         $locations = DB::table('locations')->pluck('code', 'id');
         $classifications = DB::table('department_classification')->pluck('name', 'id');
+        $locationText = fn (array $ids) => $ids
+            ? implode(', ', array_map(fn ($id) => $locations[$id] ?? ('#'.$id), $ids))
+            : 'chưa khai';
 
         AuditTrialController::log(
             'Cập nhật',
@@ -82,11 +98,11 @@ class DepartmentVppController extends Controller
             'phân loại: '.($classifications[$current->classification_id] ?? 'chưa khai')
                 .' | ngưỡng: '.($current->min_stock ?? 'chưa khai')
                 .' | ngưỡng tối đa: '.($current->max_stock ?? 'chưa khai')
-                .' | định khu: '.($locations[$current->default_location_id] ?? 'chưa khai'),
+                .' | định khu: '.$locationText($oldLocationIds),
             'phân loại: '.($classifications[(int) $request->classification_id] ?? 'chưa khai')
                 .' | ngưỡng: '.($request->min_stock ?: 'chưa khai')
                 .' | ngưỡng tối đa: '.($request->max_stock ?: 'chưa khai')
-                .' | định khu: '.($locations[(int) $request->default_location_id] ?? 'chưa khai')
+                .' | định khu: '.$locationText($newLocationIds)
                 .' | Lý do: '.$this->changeReason($request)
         );
 
@@ -157,9 +173,12 @@ class DepartmentVppController extends Controller
             ],
             'min_stock' => ['nullable', 'numeric', 'min:0'],
             'max_stock' => ['nullable', 'numeric', 'min:0'],
-            // Định khu phải là ô phòng đang chọn được cất hàng: ô của phòng (chưa giao đi) hoặc ô phòng khác giao cho (LocationShare)
-            'default_location_id' => [
+            // Một hoặc nhiều định khu. Mỗi định khu phải là ô phòng đang chọn được cất hàng: ô của phòng
+            // (chưa giao đi) hoặc ô phòng khác giao cho (LocationShare)
+            'default_location_ids' => ['nullable', 'array', 'max:'.DepartmentVpp::MAX_LOCATIONS],
+            'default_location_ids.*' => [
                 'nullable',
+                'integer',
                 Rule::exists('locations', 'id')
                     ->where(fn ($q) => \App\Support\LocationShare::scope($q, $departmentId, ''))
                     ->where('status_id', 1),
@@ -201,9 +220,14 @@ class DepartmentVppController extends Controller
             'classification_id' => ! empty($input['classification_id']) ? (int) $input['classification_id'] : null,
             'min_stock' => $this->nullIfBlank($input['min_stock'] ?? null),
             'max_stock' => $this->nullIfBlank($input['max_stock'] ?? null),
-            'default_location_id' => ! empty($input['default_location_id']) ? (int) $input['default_location_id'] : null,
             'note' => $this->nullIfBlank($input['note'] ?? null),
         ];
+    }
+
+    /** Định khu đã chọn theo đúng thứ tự, bỏ trùng / rỗng (default_location_id do syncLocations() ghi). */
+    private function locationIds(array $input): array
+    {
+        return array_values(array_unique(array_filter(array_map('intval', (array) ($input['default_location_ids'] ?? [])))));
     }
 
     private function nullIfBlank($value)
@@ -223,7 +247,10 @@ class DepartmentVppController extends Controller
             'min_stock.min' => 'Ngưỡng tồn tối thiểu không được âm.',
             'max_stock.numeric' => 'Ngưỡng tồn tối đa phải là số.',
             'max_stock.min' => 'Ngưỡng tồn tối đa không được âm.',
-            'default_location_id.exists' => 'Định khu không thuộc phòng ban đang chọn.',
+            'default_location_ids.array' => 'Định khu không hợp lệ.',
+            'default_location_ids.max' => 'Chỉ khai tối đa '.DepartmentVpp::MAX_LOCATIONS.' định khu cho một VPP.',
+            'default_location_ids.*.integer' => 'Định khu không hợp lệ.',
+            'default_location_ids.*.exists' => 'Định khu không thuộc phòng ban đang chọn.',
             'note.max' => 'Ghi chú tối đa 500 ký tự.',
         ];
     }

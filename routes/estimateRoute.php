@@ -181,6 +181,13 @@ Route::prefix('/estimate')
             Route::post('update', 'update')->name('update');
             Route::post('destroy', 'destroy')->name('destroy');
 
+            // Phòng Hành Chính lập phiếu từ Tổng hợp đề nghị cấp phát VPP của tháng, gửi HC-Kho VPP kiểm tra;
+            // kho sửa số lượng theo tồn rồi xác nhận Đã kiểm tra - Hành Chính mới trình ký được
+            Route::post('summaryEstimateStore', 'summaryEstimateStore')->name('summaryEstimateStore');
+            Route::post('sendStoreCheck', 'sendStoreCheck')->name('sendStoreCheck');
+            Route::post('storeAdjust', 'storeAdjust')->name('storeAdjust');
+            Route::post('storeCheckConfirm', 'storeCheckConfirm')->name('storeCheckConfirm');
+
             // VPP dự trù + số lượng theo tháng
             Route::post('storeItem', 'storeItem')->name('storeItem');
             Route::post('updateItem', 'updateItem')->name('updateItem');

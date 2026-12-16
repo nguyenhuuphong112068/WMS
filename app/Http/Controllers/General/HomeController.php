@@ -457,6 +457,8 @@ class HomeController extends Controller
         'estimate_sign' => ['group' => 'estimate', 'actor' => 'sign', 'label' => 'Ký mua hàng'],
         'estimate_reception' => ['group' => 'estimate', 'actor' => 'dept', 'label' => 'Mua hàng mới chờ tiếp nhận'],
         'estimate_cancel' => ['group' => 'estimate', 'actor' => 'dept', 'label' => 'Đề nghị huỷ mục mua hàng'],
+        'vpp_estimate_check' => ['group' => 'estimate', 'actor' => 'dept', 'label' => 'Mua hàng VPP chờ kho kiểm tra'],
+        'vpp_estimate_checked' => ['group' => 'estimate', 'actor' => 'dept', 'label' => 'Kho đã kiểm tra, chờ trình ký'],
         'material_request' => ['group' => 'internal', 'actor' => 'sign', 'label' => 'Ký đề nghị cấp phát'],
         'issue_pending' => ['group' => 'internal', 'actor' => 'dept', 'label' => 'Chờ kho cấp'],
         'issued_to_me' => ['group' => 'internal', 'actor' => 'me', 'label' => 'Chuẩn đã cấp cho bạn'],
@@ -618,7 +620,8 @@ class HomeController extends Controller
             $this->issuePendingReviews(),
             $this->standardIssuedToMeReviews(),
             $this->estimateCancelReviews(),
-            $this->estimateReceptionReviews()
+            $this->estimateReceptionReviews(),
+            $this->vppEstimateStoreCheckReviews()
         );
 
         usort($rows, fn ($a, $b) => strcmp((string) $a['since'], (string) $b['since']));
@@ -1716,6 +1719,61 @@ class HomeController extends Controller
                     route($kind['route'].'detail', ['id' => $record->id, 'from' => 'approved'])
                 );
             }
+        }
+
+        return $rows;
+    }
+
+    /**
+     * Phiếu mua hàng VPP giữa phòng Hành Chính và HC-Kho VPP (VppEstimateController, 15/12/2026):
+     *  - kho đang chọn: phiếu Hành Chính gửi sang chờ kiểm tra tồn (quyền estimate_vpp_store_check);
+     *  - Hành Chính đang chọn: phiếu kho đã kiểm tra xong, chờ trình ký (quyền estimate_vpp_update).
+     */
+    private function vppEstimateStoreCheckReviews(): array
+    {
+        $departmentId = $this->departmentId();
+
+        if ($departmentId <= 0 || ! Schema::hasColumn('vpp_estimates', 'store_check_status')) {
+            return [];
+        }
+
+        $isStore = VppStore::isVppDepartment($departmentId);
+        $isPurchaser = VppStore::isPurchaserDepartment($departmentId);
+
+        if (! ($isStore && user_can('estimate_vpp_store_check')) && ! ($isPurchaser && user_can('estimate_vpp_update'))) {
+            return [];
+        }
+
+        $lists = DB::table('vpp_estimates as e')
+            ->leftJoin('deparments as d', 'e.department_id', '=', 'd.id')
+            ->select('e.id', 'e.code', 'e.month', 'e.year', 'e.store_check_status', 'e.store_check_sent_at', 'e.store_checked_at', 'd.shortName as department_short')
+            ->whereIn('e.app_status', ['draft', 'rejected'])
+            ->where('e.status_id', 1)
+            ->where(function ($query) use ($departmentId, $isStore, $isPurchaser) {
+                if ($isStore && user_can('estimate_vpp_store_check')) {
+                    $query->orWhere(fn ($q) => $q->where('e.store_department_id', $departmentId)->where('e.store_check_status', 'pending'));
+                }
+
+                if ($isPurchaser && user_can('estimate_vpp_update')) {
+                    $query->orWhere(fn ($q) => $q->where('e.department_id', $departmentId)->where('e.store_check_status', 'checked'));
+                }
+            })
+            ->get();
+
+        $rows = [];
+
+        foreach ($lists as $record) {
+            $pending = $record->store_check_status === 'pending';
+
+            $rows[] = $this->reviewRow(
+                $pending ? 'vpp_estimate_check' : 'vpp_estimate_checked',
+                'vpp',
+                $record->code,
+                'Mua hàng VPP',
+                $this->joinMeta(['Kỳ '.str_pad($record->month, 2, '0', STR_PAD_LEFT).'/'.$record->year, $record->department_short]),
+                $pending ? $record->store_check_sent_at : $record->store_checked_at,
+                route('pages.estimate.vppEstimate.detail', ['id' => $record->id])
+            );
         }
 
         return $rows;

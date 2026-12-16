@@ -78,28 +78,33 @@
                                 Theo <b class="dm-unit-hint">đơn vị</b> của danh mục công ty.</small>
                         </div>
 
-                        <div class="form-group col-md-6">
+                        <div class="form-group col-md-12">
                             <label>Định Khu</label>
-                            <select name="default_location_id" data-zone-filter
+                            {{-- Một hoặc nhiều định khu (thứ tự chọn = thứ tự điền sẵn lúc kiểm tra lô) --}}
+                            @php
+                                $dmOldLocations = array_map('strval', (array) $old('default_location_ids', []));
+                                $dmLocationErrors = collect($bag->getMessages())
+                                    ->filter(fn ($m, $key) => str_starts_with($key, 'default_location_ids'))
+                                    ->flatten();
+                            @endphp
+                            <select name="default_location_ids[]" multiple data-zone-filter data-loc3d
                                 data-lookup-url="{{ route('pages.category.lookup.locations', ['type' => 'vpp']) }}"
-                                class="form-control cat-select {{ $bag->has('default_location_id') ? 'is-invalid' : '' }}">
+                                class="form-control cat-select {{ $dmLocationErrors->isNotEmpty() ? 'is-invalid' : '' }}">
                                 <option value="">-- Chưa định khu --</option>
-                                @foreach ($locations as $location)
-                                    <option value="{{ $location->id }}" data-zone="{{ $location->zone_type ?? '' }}"
-                                        {{ $old('default_location_id') == $location->id ? 'selected' : '' }}>
-                                        {{ $location->warehouse_name ?: '—' }} /
-                                        {{ $location->shelf_name ?: '—' }} /
-                                        {{ $location->column_name ?: '—' }} /
-                                        {{ $location->tier_name ?: '—' }} /
-                                        {{ $location->code }}
-                                    </option>
+                                @foreach ($dmOldLocations as $locationId)
+                                    @php $location = $locations->firstWhere('id', (int) $locationId); @endphp
+                                    @if ($location)
+                                        <option value="{{ $location->id }}" data-zone="{{ $location->zone_type ?? '' }}" selected>
+                                            {{ \App\Support\CategoryLookup::locationLabel($location) }}
+                                        </option>
+                                    @endif
                                 @endforeach
                             </select>
-                            @if ($bag->has('default_location_id'))
-                                <span class="md-error">{{ $bag->first('default_location_id') }}</span>
+                            @if ($dmLocationErrors->isNotEmpty())
+                                <span class="md-error">{{ $dmLocationErrors->first() }}</span>
                             @endif
-                            <small class="md-sub">Đổi định khu chỉ đổi chỗ điền sẵn khi nhập, các lô đã xếp định khu
-                                giữ nguyên.</small>
+                            <small class="md-sub">Chọn được nhiều định khu. Đổi định khu chỉ đổi chỗ điền sẵn khi
+                                kiểm tra lô nhập, các lô đã xếp định khu giữ nguyên.</small>
                         </div>
                     </div>
 

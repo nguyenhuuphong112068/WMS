@@ -32,6 +32,15 @@ class DepartmentVpp
     public const UNIT_CATEGORY_ALIAS = 'dm_unit_cat';
 
     /**
+     * Các định khu của một dòng VPP của phòng (16/12/2026: khai được một hoặc nhiều định khu).
+     * Cột default_location_id của bảng chính luôn bằng định khu đầu tiên - xem syncLocations().
+     */
+    public const LOCATION_TABLE = 'vpp_department_category_location';
+
+    /** Số định khu tối đa của một dòng VPP của phòng. */
+    public const MAX_LOCATIONS = 20;
+
+    /**
      * DANH MỤC PHÒNG LUÔN ĐỦ BẰNG DANH MỤC CHUNG (12/11/2026): mỗi mã VPP công ty có đúng một
      * dòng ở MỌI phòng ban. Phòng không tự thêm / khoá dòng, chỉ sửa phần riêng (phân loại phòng,
      * ngưỡng tồn, định khu, ghi chú); mã bị khoá / chưa duyệt ở danh mục chung thì phòng cũng
@@ -166,8 +175,10 @@ class DepartmentVpp
                 'manufacturers.short_name as manufacturer_short_name',
                 self::TABLE.'.min_stock',
                 self::TABLE.'.max_stock',
-                // Định khu phòng đã khai cho VPP này - màn hình Nhập điền sẵn vào ô vị trí
+                // Định khu phòng đã khai cho VPP này (định khu đầu tiên) - màn hình Nhập điền sẵn vào ô
+                // vị trí; đủ các định khu lấy qua locationIdsByCategory() theo department_category_id
                 self::TABLE.'.default_location_id',
+                self::TABLE.'.id as department_category_id',
                 'vpp_categories.unit_id',
                 'units.short_name as unit_short_name',
                 'units.name as unit_name'
@@ -227,9 +238,141 @@ class DepartmentVpp
     }
 
     /**
+     * ĐỊNH KHU CỦA NHIỀU DÒNG VPP CỦA PHÒNG: [department_category_id => [định khu, ...]] theo thứ tự
+     * đã chọn. Mỗi định khu là object id, code, zone_type, warehouse_name, shelf_name, column_name,
+     * tier_name, label ("Kho / Kệ / Cột / Tầng / mã").
+     *
+     * $defaults = [department_category_id => default_location_id]: dòng chưa có trong bảng định khu
+     * (khai bằng đường cũ, ví dụ Khởi Tạo Dữ Liệu sheet 35) lấy default_location_id làm định khu duy nhất.
+     */
+    public static function locationsOf(array $departmentCategoryIds, array $defaults = []): array
+    {
+        $ids = array_values(array_unique(array_filter(array_map('intval', $departmentCategoryIds))));
+
+        if (! $ids) {
+            return [];
+        }
+
+        $out = [];
+
+        foreach (array_chunk($ids, 1000) as $chunk) {
+            $rows = DB::table(self::LOCATION_TABLE)
+                ->join('locations', self::LOCATION_TABLE.'.location_id', '=', 'locations.id')
+                ->leftJoin('warehouses', 'locations.warehouse_id', '=', 'warehouses.id')
+                ->leftJoin('shelves', 'locations.shelf_id', '=', 'shelves.id')
+                ->leftJoin('columns', 'locations.column_id', '=', 'columns.id')
+                ->leftJoin('tiers', 'locations.tier_id', '=', 'tiers.id')
+                ->whereIn(self::LOCATION_TABLE.'.department_category_id', $chunk)
+                ->select(
+                    self::LOCATION_TABLE.'.department_category_id',
+                    'locations.id',
+                    'locations.code',
+                    'locations.zone_type',
+                    'warehouses.name as warehouse_name',
+                    'shelves.name as shelf_name',
+                    'columns.name as column_name',
+                    'tiers.name as tier_name'
+                )
+                ->orderBy(self::LOCATION_TABLE.'.sort_order')
+                ->orderBy(self::LOCATION_TABLE.'.id')
+                ->get();
+
+            foreach ($rows as $row) {
+                $row->label = CategoryLookup::locationLabel($row);
+                $out[(int) $row->department_category_id][] = $row;
+            }
+        }
+
+        // Dòng chưa có trong bảng định khu: dùng default_location_id (một định khu)
+        $fallback = [];
+        foreach ($defaults as $dcId => $locationId) {
+            if ($locationId && empty($out[(int) $dcId])) {
+                $fallback[(int) $dcId] = (int) $locationId;
+            }
+        }
+
+        if ($fallback) {
+            $locations = CategoryLookup::locationsByIds(array_values($fallback))->keyBy('id');
+
+            foreach ($fallback as $dcId => $locationId) {
+                if ($location = $locations->get($locationId)) {
+                    $location = clone $location;
+                    $location->department_category_id = $dcId;
+                    $location->label = CategoryLookup::locationLabel($location);
+                    $out[$dcId] = [$location];
+                }
+            }
+        }
+
+        return $out;
+    }
+
+    /**
+     * Định khu của các VPP phòng ĐƯỢC PHÉP nhập (importCategoryOptions): [category_id => [location_id, ...]]
+     * theo thứ tự đã chọn - modal Xác nhận kiểm tra lô điền sẵn vị trí lưu trữ từ đây.
+     */
+    public static function locationIdsByCategory($categoryOptions): array
+    {
+        $rows = collect($categoryOptions);
+        $locations = self::locationsOf(
+            $rows->pluck('department_category_id')->all(),
+            $rows->pluck('default_location_id', 'department_category_id')->all()
+        );
+
+        $out = [];
+        foreach ($rows as $row) {
+            $out[(int) $row->id] = array_map(fn ($location) => (int) $location->id, $locations[(int) $row->department_category_id] ?? []);
+        }
+
+        return $out;
+    }
+
+    /**
+     * Ghi lại định khu của một dòng VPP của phòng theo đúng thứ tự $locationIds (bỏ trùng, bỏ rỗng),
+     * đồng thời đặt default_location_id = định khu đầu tiên (null khi bỏ hết). Gọi trong transaction.
+     */
+    public static function syncLocations(int $departmentCategoryId, array $locationIds, string $actor): void
+    {
+        $locationIds = array_values(array_unique(array_filter(array_map('intval', $locationIds))));
+        $now = now();
+
+        DB::table(self::LOCATION_TABLE)->where('department_category_id', $departmentCategoryId)->delete();
+
+        if ($locationIds) {
+            DB::table(self::LOCATION_TABLE)->insert(array_map(fn ($locationId, $order) => [
+                'department_category_id' => $departmentCategoryId,
+                'location_id' => $locationId,
+                'sort_order' => $order,
+                'created_by' => $actor,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ], $locationIds, array_keys($locationIds)));
+        }
+
+        DB::table(self::TABLE)->where('id', $departmentCategoryId)->update([
+            'default_location_id' => $locationIds[0] ?? null,
+        ]);
+    }
+
+    /**
      * Cấu hình VPP của ĐÚNG một phòng ban, kèm phần mô tả lấy từ danh mục chung.
+     *
+     * Mỗi dòng có thêm $row->locations: các định khu đã khai (locationsOf()), định khu đầu tiên
+     * cũng là location_code / location_zone_type... nối sẵn qua default_location_id.
      */
     public static function rowsOfDepartment(int $departmentId)
+    {
+        $rows = self::rowsOfDepartmentQuery($departmentId)->get();
+        $locations = self::locationsOf($rows->pluck('id')->all(), $rows->pluck('default_location_id', 'id')->all());
+
+        foreach ($rows as $row) {
+            $row->locations = $locations[(int) $row->id] ?? [];
+        }
+
+        return $rows;
+    }
+
+    private static function rowsOfDepartmentQuery(int $departmentId)
     {
         return DB::table(self::TABLE)
             ->leftJoin('vpp_categories', self::TABLE.'.category_id', '=', 'vpp_categories.id')
@@ -263,8 +406,7 @@ class DepartmentVpp
                 'tiers.name as tier_name'
             )
             ->where(self::TABLE.'.department_id', $departmentId)
-            ->orderBy('vpp_names.name', 'asc')
-            ->get();
+            ->orderBy('vpp_names.name', 'asc');
     }
 
     /**

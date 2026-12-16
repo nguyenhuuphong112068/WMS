@@ -7,7 +7,8 @@
 | mục, chỉ khi phòng đề nghị đã bấm huỷ - xem App\Http\Controllers\Concerns\EstimateItemCancel.
 |
 | Biến vào: $item, $list, $estRoute, $trackPermission (vd. 'estimate_material_tracking'),
-|           $purchaserView, $readOnly, $singleSideCancel (VPP: phòng lập = bộ phận mua hàng, huỷ 1 lần)
+|           $purchaserView, $readOnly, $singleSideCancel (VPP: phòng lập = bộ phận mua hàng, huỷ 1 lần),
+|           $hideComplete (VPP: Hoàn thành / Hoàn tác do HC-Kho VPP bấm - VppEstimate/storeItemStatus)
 --}}
 @php
     $isCancelPending = (int) $item->status_id === 1 && (($item->cancel_requester_at ?? null) || ($item->cancel_purchasing_at ?? null));
@@ -49,12 +50,14 @@
             @if ($fulfilledBy)
                 <div class="small text-muted mb-1"><i class="fas fa-user-check mr-1"></i> {{ $fulfilledBy }}</div>
             @endif
+            @unless ($hideComplete ?? false)
             <form action="{{ route($estRoute . 'updateItemStatus') }}" method="POST" class="d-inline mt-1 form-md-confirm" data-title="Hoàn tác trạng thái?" data-text="Mặt hàng này chưa được giao?">
                 @csrf
                 <input type="hidden" name="id" value="{{ $item->id }}">
                 <input type="hidden" name="action" value="undo">
                 <button type="submit" class="btn btn-xs btn-outline-secondary" title="Hoàn tác"><i class="fas fa-undo"></i> Hoàn tác</button>
             </form>
+            @endunless
         @elseif ($isCancelPending)
             @include('pages.estimate.shared.cancelState')
 
@@ -80,12 +83,16 @@
                 </form>
             @endif
         @else
+            @if ($hideComplete ?? false)
+                <span class="badge badge-light mb-1 d-inline-block" title="HC-Kho VPP xác nhận hoàn thành khi nhận hàng, nhập kho">Chờ kho nhận hàng</span>
+            @else
             <form action="{{ route($estRoute . 'updateItemStatus') }}" method="POST" class="d-inline mr-1 form-md-confirm" data-title="Xác nhận hoàn thành?" data-text="Mặt hàng này đã được giao đến khoa/phòng?">
                 @csrf
                 <input type="hidden" name="id" value="{{ $item->id }}">
                 <input type="hidden" name="action" value="complete">
                 <button type="submit" class="btn btn-sm btn-success" title="Xác nhận đã được giao"><i class="fas fa-check"></i> Hoàn thành</button>
             </form>
+            @endif
             @if ($singleSideCancel ?? false)
                 {{-- Phòng lập phiếu cũng là bộ phận mua hàng (dự trù VPP - Hành Chánh): huỷ ngay, không chờ bên kia --}}
                 <form action="{{ route($estRoute . 'updateItemStatus') }}" method="POST" class="d-inline form-md-confirm-cancel" data-title="Huỷ mặt hàng này?" data-text="Mặt hàng bị huỷ ngay, không hoàn tác được." data-danger="1">

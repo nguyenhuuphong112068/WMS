@@ -15,8 +15,8 @@ use Illuminate\Support\Facades\DB;
  * phòng ban của VppExportController.
  *
  * Phòng giữ kho VPP khai ở Dữ Liệu Gốc > Phòng Ban, ô "Giữ kho VPP" (deparments.is_vpp_store) -
- * tách khỏi Bộ phận mua hàng từ 10/12/2026. Chỉ phòng này được Nhập VPP, lập mua hàng VPP và nhận
- * đề nghị cấp phát VPP.
+ * tách khỏi Bộ phận mua hàng từ 10/12/2026. Chỉ phòng này được Nhập VPP và nhận đề nghị cấp phát VPP.
+ * Phiếu mua hàng VPP từ 15/12/2026 do phòng Hành Chính (Bộ phận mua hàng) lập - purchaserDepartmentIds().
  *
  * Đề nghị gửi tới Hành Chính CHỈ gồm VPP có Bộ Phận Mua Hàng = Hành Chánh - VPP Hành
  * Chánh mua cũng là VPP Hành Chánh cấp phát (VppClassification::isAdminPurchased).
@@ -61,6 +61,56 @@ class VppStore
     public static function isVppDepartment(?int $departmentId): bool
     {
         return $departmentId && in_array((int) $departmentId, self::departmentIds(), true);
+    }
+
+    /**
+     * MUA HÀNG VPP (15/12/2026): phòng lập phiếu mua hàng VPP, trình ký và tiếp nhận xử lý mua hàng là
+     * Bộ phận mua hàng Hành Chánh (deparments.purchasing_key = admin) - phòng Hành Chính, KHÁC phòng giữ
+     * kho. Kho (HC-Kho VPP) kiểm tra số lượng theo tồn trước khi trình ký và xác nhận hoàn thành khi
+     * nhận hàng - xem VppEstimateController.
+     */
+    public static function purchaserDepartmentIds(): array
+    {
+        return MaterialPurchasing::departmentIdsOf(self::PURCHASING_KEY);
+    }
+
+    public static function isPurchaserDepartment(?int $departmentId): bool
+    {
+        return $departmentId && in_array((int) $departmentId, self::purchaserDepartmentIds(), true);
+    }
+
+    /** Phòng kho VPP kiểm tra / nhận hàng cho phiếu mua hàng của phòng $purchaserId: cùng công ty, không có thì kho đầu tiên. */
+    public static function storeForPurchaser(int $purchaserId): ?int
+    {
+        return self::sameCompanyOrFirst($purchaserId, self::departmentIds());
+    }
+
+    /** Các phòng mua hàng VPP mà kho $storeId phục vụ (cùng công ty; công ty chưa có thì mọi phòng mua hàng VPP). */
+    public static function purchasersForStore(int $storeId): array
+    {
+        $ids = self::purchaserDepartmentIds();
+        $companyId = DB::table('deparments')->where('id', $storeId)->value('company_id');
+
+        $same = $companyId
+            ? DB::table('deparments')->whereIn('id', $ids)->where('company_id', $companyId)->orderBy('id')->pluck('id')->map(fn ($id) => (int) $id)->all()
+            : [];
+
+        return $same ?: $ids;
+    }
+
+    private static function sameCompanyOrFirst(int $departmentId, array $ids): ?int
+    {
+        if (! $ids) {
+            return null;
+        }
+
+        $companyId = DB::table('deparments')->where('id', $departmentId)->value('company_id');
+
+        $sameCompany = $companyId
+            ? DB::table('deparments')->whereIn('id', $ids)->where('company_id', $companyId)->orderBy('id')->value('id')
+            : null;
+
+        return (int) ($sameCompany ?: $ids[0]);
     }
 
     /** Hôm nay có nằm trong kỳ gửi đề nghị VPP đến HC (ngày 20 - 25) không. */

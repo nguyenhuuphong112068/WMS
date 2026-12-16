@@ -449,6 +449,30 @@
            row['<name>_text'] mà nút Sửa gửi kèm. */
         window.catSetSelectValue = function($select, row) {
             var field = $select.attr('name');
+
+            /* Ô chọn nhiều (name="x[]"): row.x là mảng id, row.x_text / row.x_zone là {id: nhãn / phân loại} */
+            if ($select.prop('multiple')) {
+                var key = String(field || '').replace(/\[\]$/, '');
+                var values = (Array.isArray(row[key]) ? row[key] : []).map(String);
+                var texts = row[key + '_text'] || {};
+                var zones = row[key + '_zone'] || {};
+
+                values.forEach(function(value) {
+                    if ($select.find('option').filter(function() { return this.value === value; }).length) return;
+                    var option = new Option(texts[value] || value, value, false, false);
+                    if (zones[value] !== undefined) option.setAttribute('data-zone', zones[value] || '');
+                    $select.append(option);
+                });
+
+                // Giữ đúng thứ tự đã chọn: Select2 hiện thẻ theo thứ tự option trong ô
+                values.forEach(function(value) {
+                    $select.find('option').filter(function() { return this.value === value; }).appendTo($select);
+                });
+
+                $select.val(values).trigger('change');
+                return;
+            }
+
             var value = row[field] === undefined || row[field] === null ? '' : String(row[field]);
 
             if (value !== '' && !$select.find('option').filter(function() {

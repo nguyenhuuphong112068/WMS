@@ -97,6 +97,20 @@
                 </div>
             @endif
 
+            @if ($list->store_check_status && in_array($list->app_status, ['draft', 'rejected']))
+                <div class="est-store-check {{ $list->store_check_status === 'checked' ? 'is-checked' : '' }}">
+                    <i class="fas fa-warehouse mr-1"></i>
+                    <b>{{ $storeCheckLabels[$list->store_check_status] ?? $list->store_check_status }}</b>
+                    @if ($list->store_check_status === 'checked')
+                        - {{ $list->store_checked_by ?: 'NA' }}
+                        {{ $list->store_checked_at ? '(' . \Carbon\Carbon::parse($list->store_checked_at)->format('d/m/Y H:i') . ')' : '' }}
+                    @else
+                        - gửi {{ $storeName ?: 'kho VPP' }} bởi {{ $list->store_check_sent_by ?: 'NA' }}
+                        {{ $list->store_check_sent_at ? '(' . \Carbon\Carbon::parse($list->store_check_sent_at)->format('d/m/Y H:i') . ')' : '' }}
+                    @endif
+                </div>
+            @endif
+
             <div class="card md-card">
                 <div class="card-body">
 
@@ -111,6 +125,37 @@
                             <button type="button" class="btn btn-primary btn-est-item-create">
                                 <i class="fas fa-plus mr-1"></i> Thêm VPP
                             </button>
+                        @endif
+
+                        {{-- Hành Chính: gửi HC-Kho VPP kiểm tra tồn -> kho xác nhận -> trình ký --}}
+                        @if (($canSendStoreCheck ?? false) && user_can('estimate_vpp_update'))
+                            <form class="form-md-confirm d-inline" action="{{ route($estRoute . 'sendStoreCheck') }}" method="POST"
+                                data-title="Gửi kho kiểm tra phiếu {{ $list->code }}?"
+                                data-text="{{ $storeName ?: 'Kho VPP' }} sẽ kiểm tra, sửa số lượng theo tồn kho. Trong lúc chờ kho, phiếu không sửa được.">
+                                @csrf
+                                <input type="hidden" name="id" value="{{ $list->id }}">
+                                <button type="submit" class="btn btn-success">
+                                    <i class="fas fa-warehouse mr-1"></i> Gửi kho kiểm tra
+                                </button>
+                            </form>
+                        @endif
+                        @if (($canSubmit ?? false) && user_can('estimate_vpp_update'))
+                            <button type="button" class="btn btn-success btn-est-submit" data-id="{{ $list->id }}" data-code="{{ $list->code }}">
+                                <i class="fas fa-paper-plane mr-1"></i> Trình ký
+                            </button>
+                        @endif
+
+                        {{-- HC-Kho VPP: sửa số lượng từng VPP (nút trên dòng) rồi xác nhận đã kiểm tra --}}
+                        @if ($canStoreCheck ?? false)
+                            <form class="form-md-confirm d-inline" data-require-password="1" action="{{ route($estRoute . 'storeCheckConfirm') }}" method="POST"
+                                data-title="Xác nhận đã kiểm tra tồn phiếu {{ $list->code }}?"
+                                data-text="Số lượng trên phiếu là số cần mua sau khi đối chiếu tồn kho. Phòng Hành Chính sẽ trình ký được.">
+                                @csrf
+                                <input type="hidden" name="id" value="{{ $list->id }}">
+                                <button type="submit" class="btn btn-success">
+                                    <i class="fas fa-clipboard-check mr-1"></i> Đã kiểm tra
+                                </button>
+                            </form>
                         @endif
 
                         <button type="button" class="btn btn-info btn-est-history"
@@ -147,13 +192,12 @@
                                 <tr>
                                     <th class="text-center" style="width: 55px">STT</th>
                                     <th style="width: 95px">Mã VPP</th>
-                                    <th style="width: 220px">VPP</th>
-                                    <th style="width: 90px">NSX</th>
-                                    <th>Thông Tin Kỹ Thuật</th>
-                                    <th>Mục Đích Sử Dụng</th>
-                                    <th style="width: 200px">Số Lượng Mua Hàng</th>
-                                    <th style="width: 110px">Người Tạo</th>
-                                    <th class="text-center" style="width: 150px">Thao Tác</th>
+                                    <th>VPP</th>
+                                    <th class="text-right" style="width: 150px">Số Lượng</th>
+                                    <th style="width: 100px">Đơn Vị</th>
+                                    <th class="text-right" style="width: 110px" title="Tồn khả dụng của {{ $storeName ?: 'kho VPP' }}: lô còn hạn, trừ phần đang giữ">Tồn Kho</th>
+                                    <th style="width: 190px">Người Tạo</th>
+                                    <th class="text-center" style="width: 130px">Thao Tác</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -166,8 +210,12 @@
                                             @unless ($item->category_id)
                                                 <span class="est-outside">Ngoài danh mục</span>
                                             @endunless
+                                            {{-- Căn cứ số lượng khi lập từ tổng hợp đề nghị (còn phải cấp từng phòng, tồn, tồn tối thiểu) --}}
+                                            @if ($item->purpose)
+                                                <div class="md-sub est-basis" title="{{ $item->purpose }}">{{ $item->purpose }}</div>
+                                            @endif
 
-                                            {{-- File đính kèm của riêng VPP này - có file thì nổi màu kèm số lượng --}}
+                                            {{-- File đính kèm cũ (nếu có) - đã bỏ nút Đính kèm 15/12, chỉ còn xem / xoá file đã có --}}
                                             <div class="est-item-files">
                                                 @if ($item->files->count())
                                                     <span class="est-file-count" title="VPP này có {{ $item->files->count() }} file đính kèm">
@@ -194,41 +242,40 @@
                                                     </div>
                                                 @endforeach
 
-                                                @if ($canEditItems && user_can('estimate_vpp_update'))
-                                                    <form action="{{ route($estRoute . 'uploadAttachment') }}" method="POST"
-                                                        enctype="multipart/form-data" class="d-inline">
-                                                        @csrf
-                                                        <input type="hidden" name="vpp_estimate_id" value="{{ $list->id }}">
-                                                        <input type="hidden" name="vpp_estimate_item_id" value="{{ $item->id }}">
-                                                        <label class="btn btn-xs btn-outline-secondary mb-0 mt-1 est-item-attach" title="Đính kèm file cho VPP này">
-                                                            <i class="fas fa-paperclip mr-1"></i> Đính kèm
-                                                            <input type="file" name="attachments[]" multiple class="d-none"
-                                                                onchange="if (this.files.length) this.form.submit();">
-                                                        </label>
-                                                    </form>
-                                                @endif
                                             </div>
                                         </td>
-                                        <td class="md-sub">
-                                            {{ $item->category_id ? ($item->category_manufacturer_short_name ?: ($item->category_manufacturer_name ?: '—')) : '—' }}
-                                        </td>
-                                        <td class="md-sub">{{ $item->technical_information ?: '—' }}</td>
-                                        <td class="md-sub">
-                                            <div class="mb-1">{{ $item->purpose ?: '—' }}</div>
-                                        </td>
-                                        <td>
+                                        {{-- Mỗi tháng một dòng; cột Số Lượng và Đơn Vị cùng thứ tự dòng nên thẳng hàng nhau --}}
+                                        <td class="text-right">
                                             @forelse ($item->amounts as $amount)
-                                                <span class="est-chip">
-                                                    <b>{{ $estNum($amount->amount) }} {{ $amount->unit_short_name ?: $amount->unit_name }}</b>
-                                                    <span>&middot; {{ \Carbon\Carbon::parse($amount->for_month_year)->format('m/Y') }}</span>
-                                                </span>
+                                                <div class="est-qty-line">
+                                                    <span class="est-qty-month">{{ \Carbon\Carbon::parse($amount->for_month_year)->format('m/Y') }}</span>
+                                                    {{-- Kho đã sửa số lượng: gạch số Hành Chính đề xuất --}}
+                                                    @if ($amount->proposed_amount !== null && (float) $amount->proposed_amount !== (float) $amount->amount)
+                                                        <s class="est-qty-proposed" title="Hành Chính đề xuất {{ $estNum($amount->proposed_amount) }}, kho sửa theo tồn kho">{{ $estNum($amount->proposed_amount) }}</s>
+                                                    @endif
+                                                    <b class="est-qty-num">{{ $estNum($amount->amount) }}</b>
+                                                </div>
                                             @empty
                                                 <span class="md-empty">—</span>
                                             @endforelse
                                         </td>
-                                        <td class="md-sub">
+                                        <td>
+                                            @forelse ($item->amounts as $amount)
+                                                <div class="est-qty-line">{{ $amount->unit_short_name ?: $amount->unit_name }}</div>
+                                            @empty
+                                                <span class="md-empty">—</span>
+                                            @endforelse
+                                        </td>
+                                        <td class="text-right">
+                                            @if ($item->category_id)
+                                                {{ $estNum($storeStock[$item->category_id] ?? 0) }}
+                                            @else
+                                                <span class="md-empty">—</span>
+                                            @endif
+                                        </td>
+                                        <td class="md-sub est-creator">
                                             {{ $item->updated_by ?: $item->created_by ?: '—' }}
-                                            <br><small>{{ $item->created_at ? \Carbon\Carbon::parse($item->created_at)->format('d/m/Y') : '' }}</small>
+                                            <br><small class="text-muted">{{ $item->created_at ? \Carbon\Carbon::parse($item->created_at)->format('d/m/Y') : '' }}</small>
                                         </td>
                                         <td>
                                             @if ($canEditItems && user_can('estimate_vpp_update'))
@@ -261,8 +308,32 @@
                                                     </form>
                                                 </div>
                                             @endif
-                                            {{-- Hoàn thành / Huỷ mục đã duyệt (phòng đề nghị), xác nhận huỷ (bộ phận mua hàng) --}}
-                                            @include('pages.estimate.shared.itemStatus', ['trackPermission' => 'estimate_vpp_tracking', 'singleSideCancel' => true])
+                                            {{-- HC-Kho VPP đang kiểm tra: sửa số lượng theo tồn kho --}}
+                                            @if ($canStoreCheck ?? false)
+                                                <button type="button" class="btn btn-sm btn-warning btn-store-adjust" title="Sửa số lượng theo tồn kho"
+                                                    data-row="{{ json_encode([
+                                                        'id' => $item->id,
+                                                        'name' => $item->display_name,
+                                                        'stock' => $item->category_id ? $estNum($storeStock[$item->category_id] ?? 0) : null,
+                                                        'amounts' => $item->amounts->map(fn($amount) => [
+                                                            'id' => $amount->id,
+                                                            'month' => \Carbon\Carbon::parse($amount->for_month_year)->format('m/Y'),
+                                                            'amount' => rtrim(rtrim(number_format((float) $amount->amount, 4, '.', ''), '0'), '.'),
+                                                            'proposed' => $amount->proposed_amount !== null ? $estNum($amount->proposed_amount) : null,
+                                                            'unit' => $amount->unit_short_name ?: $amount->unit_name,
+                                                        ])->values(),
+                                                    ]) }}">
+                                                    <i class="fas fa-edit mr-1"></i>Sửa SL
+                                                </button>
+                                            @endif
+
+                                            @if ($storeView ?? false)
+                                                {{-- HC-Kho VPP: nhận hàng, nhập kho rồi Hoàn thành từng VPP --}}
+                                                @include('pages.estimate.VppEstimate.storeItemStatus')
+                                            @else
+                                                {{-- Hành Chính: huỷ VPP không mua (Hoàn thành do HC-Kho VPP xác nhận khi nhận hàng) --}}
+                                                @include('pages.estimate.shared.itemStatus', ['trackPermission' => 'estimate_vpp_tracking', 'singleSideCancel' => true, 'hideComplete' => true])
+                                            @endif
                                         </td>
                                     </tr>
                                 @endforeach
@@ -287,6 +358,70 @@
         */
         .est-detail-table {
             overflow: visible;
+        }
+
+        .est-detail-table #mdTable tbody td {
+            vertical-align: middle;
+        }
+
+        .est-qty-line {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 8px;
+            min-height: 26px;
+            line-height: 26px;
+            white-space: nowrap;
+        }
+
+        td:not(.text-right) > .est-qty-line {
+            justify-content: flex-start;
+        }
+
+        .est-qty-num {
+            font-size: 0.95rem;
+            color: var(--text-main);
+        }
+
+        .est-qty-month {
+            padding: 0 8px;
+            line-height: 20px;
+            border-radius: 999px;
+            font-size: 0.72rem;
+            font-weight: 600;
+            color: var(--primary-dark);
+            background: var(--primary-soft);
+            border: 1px solid var(--primary-lighter);
+        }
+
+        .est-creator {
+            line-height: 1.4;
+        }
+
+        .est-qty-proposed {
+            color: #94A3B8;
+            font-size: 0.82rem;
+        }
+
+        .est-basis {
+            margin-top: 2px;
+            max-width: 520px;
+            white-space: normal;
+        }
+
+        .est-store-check {
+            margin-bottom: 12px;
+            padding: 10px 16px;
+            border-radius: var(--border-radius-md, 8px);
+            background: #FFFBEB;
+            border: 1px solid #FCD34D;
+            color: #92400E;
+        }
+
+        .est-store-check.is-checked {
+            background: #F0FDF4;
+            border-color: #86EFAC;
+            color: #166534;
         }
 
         .est-detail-table #mdTable thead th {
@@ -320,4 +455,12 @@
 
     @include('pages.estimate.shared.historyModal')
     @include('pages.estimate.VppEstimate.reject')
+
+    @if ($canSubmit ?? false)
+        @include('pages.estimate.shared.submitModal')
+    @endif
+
+    @if ($canStoreCheck ?? false)
+        @include('pages.estimate.VppEstimate.storeAdjust')
+    @endif
 @endsection

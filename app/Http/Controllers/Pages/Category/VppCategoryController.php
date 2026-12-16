@@ -115,7 +115,7 @@ class VppCategoryController extends Controller
                 $dmDatas->pluck('classification_id')->all()
             ),
             // Định khu tìm qua AJAX như ô Tên VPP, chỉ dựng sẵn option của giá trị old()
-            'dmLocations' => \App\Support\CategoryLookup::locationsByIds([old('default_location_id')]),
+            'dmLocations' => \App\Support\CategoryLookup::locationsByIds((array) old('default_location_ids', [])),
             // Dữ liệu của 3 tab theo chu kỳ (đề nghị nội bộ / liên phòng ban, dự trù), tiền tố periodic
             'periodicExternalLists' => $periodicLists[VppPeriodicRequest::TYPE_EXTERNAL],
             'periodicEstimateLists' => $periodicLists[VppPeriodicRequest::TYPE_ESTIMATE],

@@ -241,6 +241,23 @@ class LocationShare
             }
         }
 
+        // VPP khai được nhiều định khu (DepartmentVpp::LOCATION_TABLE): đếm thêm các định khu không phải định
+        // khu đầu tiên (định khu đầu tiên = default_location_id, đã đếm ở trên)
+        $extra = DB::table(DepartmentVpp::LOCATION_TABLE.' as dvl')
+            ->join(DepartmentVpp::TABLE.' as dvc', 'dvl.department_category_id', '=', 'dvc.id')
+            ->whereIn('dvl.location_id', $locationIds)
+            ->where('dvc.status_id', 1)
+            ->where(fn ($q) => $q->whereNull('dvc.default_location_id')->orWhereColumn('dvc.default_location_id', '<>', 'dvl.location_id'))
+            ->groupBy('dvl.location_id', 'dvc.department_id')
+            ->select('dvl.location_id', 'dvc.department_id', DB::raw('COUNT(*) as total'))
+            ->get();
+
+        foreach ($extra as $row) {
+            $loc = (int) $row->location_id;
+            $dept = (int) $row->department_id;
+            $out[$loc][$dept] = ($out[$loc][$dept] ?? 0) + (int) $row->total;
+        }
+
         return $out;
     }
 

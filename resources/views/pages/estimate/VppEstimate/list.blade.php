@@ -21,6 +21,9 @@
 
 @section('model')
     @include('pages.estimate.VppEstimate.create')
+    @if ($canCreateHere)
+        @include('pages.estimate.VppEstimate.summaryEstimate')
+    @endif
     @include('pages.estimate.VppEstimate.update')
     @include('pages.estimate.VppEstimate.reject')
 
