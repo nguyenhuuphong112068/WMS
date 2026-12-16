@@ -433,8 +433,18 @@
                 };
             }
 
+            // Ô chọn nhiều: giữ danh sách mở để chọn liên tục nhiều mục
+            if ($select.prop('multiple')) options.closeOnSelect = false;
+
             $select.select2($.extend(options, $extra || {}));
         };
+
+        /* Ô chọn nhiều dựng lúc modal còn ẩn: ô tìm rộng 0 nên mất chữ gợi ý - tính lại khi modal hiện */
+        $(document).on('shown.bs.modal', '.md-modal', function() {
+            $(this).find('select.cat-select[multiple]').each(function() {
+                if ($(this).data('select2')) $(this).trigger('change.select2');
+            });
+        });
 
         $('.md-modal').each(function() {
             var $modal = $(this);

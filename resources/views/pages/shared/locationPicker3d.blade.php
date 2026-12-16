@@ -100,6 +100,20 @@
     .loc3d-shelf:hover { background: #f1f5f9; }
     .loc3d-shelf.is-active { background: var(--primary, #2563eb); color: #fff; }
     .loc3d-shelf b { font-weight: 600; opacity: 0.75; }
+    /* Chọn nhiều: số ô đã chọn trên kệ */
+    .loc3d-shelf .loc3d-pickcount {
+        margin-left: auto; margin-right: 6px; padding: 0 6px; border-radius: 999px;
+        background: var(--primary, #2563eb); color: #fff; font-size: 0.68rem; font-weight: 700; line-height: 1.5;
+    }
+    .loc3d-shelf.is-active .loc3d-pickcount { background: #fff; color: var(--primary, #2563eb); }
+    .loc3d-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; max-height: 64px; overflow-y: auto; }
+    .loc3d-chip {
+        display: inline-flex; align-items: center; gap: 4px; padding: 1px 4px 1px 8px; border-radius: 999px;
+        background: var(--primary-soft, #eff6ff); border: 1px solid var(--primary-lighter, #9CC7EE);
+        color: var(--primary-dark, #1F5E9E); font-size: 0.74rem; cursor: pointer; transition: background 0.2s;
+    }
+    .loc3d-chip:hover { background: #fff; }
+    .loc3d-chip button { border: 0; background: transparent; color: #DC2626; line-height: 1; padding: 0 3px; }
 
     .loc3d-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
     /* Vách / nóc / mặt sau / nhãn của kệ không nhận chuột: xoay sang Trái / Phải / Sau vẫn bấm trúng ô phía sau vách */
@@ -168,7 +182,7 @@
         }
 
         function attach(select) {
-            // Ô chọn nhiều chỉ gắn nút khi khai rõ data-loc3d (vd. Định khu của VPP của phòng): chọn trên 3D = thêm một vị trí
+            // Ô chọn nhiều chỉ gắn nút khi khai rõ data-loc3d (vd. Định khu của VPP của phòng): hộp 3D chọn / bỏ nhiều ô, nhiều kệ
             if (select._loc3d || (select.multiple && !select.hasAttribute('data-loc3d')) || select.hasAttribute('data-no-loc3d')) return;
             select._loc3d = true;
             var label = $(select).closest('.form-group').find('label').first();
@@ -237,7 +251,16 @@
 
             var current = $(select).val();
             if (Array.isArray(current)) current = current.length ? current[current.length - 1] : '';
-            state = { select: select, $ov: $ov, stage: $ov.find('.w3d')[0], picked: Number(current) || null, shelf: null, data: null, tier: 0, boxes: false, only: null };
+            state = { select: select, $ov: $ov, stage: $ov.find('.w3d')[0], picked: Number(current) || null, shelf: null, data: null, tier: 0, boxes: false, only: null,
+                // Ô chọn nhiều: chọn / bỏ nhiều ô, ở nhiều kệ/tủ, một lần [Chọn N vị trí] đưa hết vào ô
+                multi: !!select.multiple, picks: [], texts: {} };
+            if (state.multi) {
+                $(select).find('option:selected').each(function() {
+                    if (!this.value) return;
+                    state.picks.push(Number(this.value));
+                    state.texts[Number(this.value)] = $.trim($(this).text());
+                });
+            }
             if (!isAjax(select)) {
                 state.only = {};
                 $(select).find('option').each(function() { if (this.value) state.only[this.value] = true; });
@@ -262,8 +285,31 @@
             });
             $ov.on('click', '[data-w3d-key]', function() {
                 state.picked = Number(String(this.getAttribute('data-w3d-key')).slice(1));
+                if (state.multi) {
+                    // Bấm ô chưa chọn = thêm, bấm lại = bỏ
+                    var at = state.picks.indexOf(state.picked);
+                    at === -1 ? state.picks.push(state.picked) : state.picks.splice(at, 1);
+                    renderList();
+                }
                 renderShelf();
                 renderPicked();
+            });
+            // Thẻ vị trí đã chọn ở chân hộp: bấm = mở kệ chứa ô đó, bấm x = bỏ chọn
+            $ov.on('click', '[data-loc3d-unpick]', function(e) {
+                e.stopPropagation();
+                var id = Number(this.getAttribute('data-loc3d-unpick'));
+                state.picks = state.picks.filter(function(x) { return x !== id; });
+                renderList();
+                renderShelf();
+                renderPicked();
+            });
+            $ov.on('click', '[data-loc3d-goto]', function() {
+                var l = state.data && state.data.locs[Number(this.getAttribute('data-loc3d-goto'))];
+                if (!l) return;
+                state.shelf = l.shelf_id;
+                state.tier = 0;
+                renderList();
+                renderShelf();
             });
             $ov.on('click', '[data-loc3d-ok]', confirm);
             $ov.trigger('focus');
@@ -301,6 +347,7 @@
             (res.warehouses || []).forEach(function(w) { wh[w.id] = w; });
 
             state.data = { shelves: shelves, locs: locs, wh: wh };
+            if (state.multi && state.picks.length) state.picked = state.picks[state.picks.length - 1];
             var pickedLoc = state.picked && locs[state.picked];
             var list = Object.keys(shelves).map(function(id) { return shelves[id]; }).filter(function(s) { return s.ok; });
             state.shelf = pickedLoc ? pickedLoc.shelf_id : (list[0] ? list[0].id : null);
@@ -332,16 +379,26 @@
                 return '<div class="loc3d-wh">' + esc((d.wh[k] || {}).name || 'Chưa gán kho/phòng') + '</div>' +
                     groups[k].sort(byPos).map(function(s) {
                         return '<button type="button" class="loc3d-shelf' + (Number(s.id) === Number(state.shelf) ? ' is-active' : '') +
-                            '" data-shelf="' + s.id + '"><span>' + esc(s.name || s.code) + '</span><b>' + s.ok + '</b></button>';
+                            '" data-shelf="' + s.id + '"><span>' + esc(s.name || s.code) + '</span>' + pickCount(s.id) + '<b>' + s.ok + '</b></button>';
                     }).join('');
             }).join('');
             state.$ov.find('.loc3d-list').html(html);
         }
 
+        // Số ô đã chọn trên một kệ (chỉ ở chế độ chọn nhiều)
+        function pickCount(shelfId) {
+            if (!state.multi) return '';
+            var n = state.picks.filter(function(id) {
+                var l = state.data.locs[id];
+                return l && Number(l.shelf_id) === Number(shelfId);
+            }).length;
+            return n ? '<span class="loc3d-pickcount" title="Đã chọn ' + n + ' ô trên kệ/tủ này">✓ ' + n + '</span>' : '';
+        }
+
         function cellOf(l) {
             var title = l.code + (l.ok ? (l.lots ? ' · Đang có ' + l.lots + ' lô' : ' · Đang trống') : ' · Không chọn được ở ô này');
             if (l.warning) title += '\n⚠ ' + l.warning;
-            var picked = l.id === state.picked;
+            var picked = state.multi ? state.picks.indexOf(l.id) !== -1 : l.id === state.picked;
             return {
                 key: l.ok ? 'L' + l.id : null,
                 title: title,
@@ -413,6 +470,7 @@
         }
 
         function renderPicked() {
+            if (state.multi) return renderPicks();
             var l = state.picked && state.data && state.data.locs[state.picked];
             var $p = state.$ov.find('.loc3d-picked');
             state.$ov.find('[data-loc3d-ok]').prop('disabled', !l);
@@ -425,24 +483,52 @@
                 (l.warning ? '<span class="warn"><i class="fas fa-exclamation-triangle mr-1"></i>' + esc(l.warning) + '</span>' : ''));
         }
 
+        function locText(id) {
+            var l = state.data && state.data.locs[id];
+            return l ? l.text : (state.texts[id] || String(id));
+        }
+
+        function renderPicks() {
+            var $p = state.$ov.find('.loc3d-picked');
+            var n = state.picks.length;
+            state.$ov.find('[data-loc3d-ok]').prop('disabled', false)
+                .html('<i class="fas fa-check mr-1"></i>' + (n ? 'Chọn ' + n + ' vị trí' : 'Bỏ hết vị trí'));
+            if (!n) {
+                $p.addClass('text-muted').text('Bấm các ô trên kệ để chọn nhiều vị trí (có thể đổi sang kệ/tủ khác ở cột trái), bấm lại ô để bỏ.');
+                return;
+            }
+            var last = state.data && state.data.locs[state.picked];
+            $p.removeClass('text-muted').html('<i class="fas fa-map-marker-alt text-primary mr-1"></i><b>Đã chọn ' + n + ' vị trí</b>' +
+                (last && last.warning && state.picks.indexOf(last.id) !== -1
+                    ? '<span class="warn"><i class="fas fa-exclamation-triangle mr-1"></i>' + esc(last.code) + ': ' + esc(last.warning) + '</span>' : '') +
+                '<div class="loc3d-chips">' + state.picks.map(function(id) {
+                    return '<span class="loc3d-chip" data-loc3d-goto="' + id + '" title="' + esc(locText(id)) + ' - bấm để mở kệ chứa ô này">' +
+                        esc(locText(id)) + '<button type="button" data-loc3d-unpick="' + id + '" title="Bỏ chọn">&times;</button></span>';
+                }).join('') + '</div>');
+        }
+
         function confirm() {
+            if (state.multi) {
+                var $m = $(state.select);
+                state.picks.forEach(function(id) {
+                    var $o = $m.find('option[value="' + id + '"]');
+                    if (!$o.length) {
+                        var l = state.data && state.data.locs[id];
+                        $o = $(new Option(locText(id), id, false, false)).attr('data-zone', (l && l.zone_type) || '');
+                    }
+                    $o.appendTo($m); // thứ tự thẻ = thứ tự chọn
+                });
+                $m.val(state.picks.map(String)).trigger('change');
+                close();
+                return;
+            }
             var l = state.picked && state.data.locs[state.picked];
             if (!l) return;
             var $s = $(state.select);
             if (!$s.find('option[value="' + l.id + '"]').length) {
                 $s.append($('<option>').val(l.id).text(l.text).attr('data-zone', l.zone_type || ''));
             }
-            if (state.select.multiple) {
-                // Ô chọn nhiều: thêm vị trí vào cuối danh sách đang chọn (đã có thì giữ nguyên)
-                var values = ($s.val() || []).map(String);
-                if (values.indexOf(String(l.id)) === -1) {
-                    $s.find('option[value="' + l.id + '"]').appendTo($s);
-                    values.push(String(l.id));
-                }
-                $s.val(values).trigger('change');
-            } else {
-                $s.val(String(l.id)).trigger('change');
-            }
+            $s.val(String(l.id)).trigger('change');
             close();
         }
 

@@ -90,7 +90,7 @@
                             <select name="default_location_ids[]" multiple data-zone-filter data-loc3d
                                 data-lookup-url="{{ route('pages.category.lookup.locations', ['type' => 'vpp']) }}"
                                 class="form-control cat-select {{ $dmLocationErrors->isNotEmpty() ? 'is-invalid' : '' }}">
-                                <option value="">-- Chưa định khu --</option>
+                                <option value="">-- Bấm để chọn một hoặc nhiều định khu --</option>
                                 @foreach ($dmOldLocations as $locationId)
                                     @php $location = $locations->firstWhere('id', (int) $locationId); @endphp
                                     @if ($location)
