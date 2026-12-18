@@ -52,6 +52,10 @@
                         <label class="form-check-label" for="is_vpp_store">Giữ kho VPP (được Nhập VPP, lập mua hàng VPP, nhận đề nghị cấp phát VPP)</label>
                     </div>
                     <div class="form-group form-check">
+                        <input type="checkbox" name="is_label_print" id="is_label_print" class="form-check-input" value="1" {{ old('is_label_print') ? 'checked' : '' }}>
+                        <label class="form-check-label" for="is_label_print">In nhãn (kho có máy in nhãn: in nhãn ở mọi module, cấp phát vật tư phải quét mã xác nhận)</label>
+                    </div>
+                    <div class="form-group form-check">
                         <input type="checkbox" name="is_common" id="is_common" class="form-check-input" value="1" {{ old('is_common') ? 'checked' : '' }}>
                         <label class="form-check-label" for="is_common">Phòng ban chung (chỉ để tạo user, không hiện trong Chuyển Bộ Phận, không tham gia nghiệp vụ)</label>
                     </div>

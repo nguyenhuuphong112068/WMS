@@ -44,7 +44,7 @@
         ]);
 
     $pickManufacturers = $categories
-        ->map(fn($c) => $c->manufacturer_name ?: $c->manufacturer_short_name)
+        ->map(fn($c) => $c->manufacturer_short_name ?: $c->manufacturer_name)
         ->filter()
         ->unique()
         ->sort(fn($a, $b) => strcasecmp($a, $b))
@@ -152,7 +152,7 @@
                                 @php
                                     $pickClass = \App\Support\MaterialClassification::decode($c->classification);
                                     $pickChips = \App\Support\MaterialClassification::chips($c->classification);
-                                    $pickMfr = $c->manufacturer_name ?: $c->manufacturer_short_name;
+                                    $pickMfr = $c->manufacturer_short_name ?: $c->manufacturer_name;
                                     $pickMfrKey = $pickMfr ? 'm' . $pickManufacturers->search($pickMfr) : '';
                                     $pickUnit = $c->unit_short_name ?: $c->unit_name;
 
@@ -203,10 +203,7 @@
                                         <span class="imp-pick-current"><i class="fas fa-check mr-1"></i>Đang chọn</span>
                                     </td>
                                     <td>
-                                        <div class="md-sub">{{ $c->manufacturer_name ?: '—' }}</div>
-                                        @if ($c->manufacturer_short_name)
-                                            <span class="imp-pick-mfr-short">{{ $c->manufacturer_short_name }}</span>
-                                        @endif
+                                        <div class="md-sub" title="{{ $c->manufacturer_name }}">{{ $pickMfr ?: '—' }}</div>
                                     </td>
                                     <td class="md-sub">{{ $c->technical_specification ?: '—' }}</td>
                                     <td>

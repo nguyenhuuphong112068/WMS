@@ -243,6 +243,11 @@ class ChemicalImportController extends Controller
     /** Trang in nhãn lô / nhãn phụ của một phiếu nhập. $label = khổ nhãn khai ở config/chemical.php. */
     private function labelPage(Request $request, string $view, array $label)
     {
+        // Chỉ phòng bật "In nhãn" (Dữ Liệu Gốc > Phòng Ban) mới in nhãn
+        if (! \App\Support\LabelPrint::enabled()) {
+            abort(403, \App\Support\LabelPrint::MESSAGE);
+        }
+
         $row = DB::table(self::TABLE)
             ->leftJoin('chemical_categories', self::TABLE.'.category_id', '=', 'chemical_categories.id')
             ->leftJoin('chem_names', 'chemical_categories.chem_names_id', '=', 'chem_names.id')
@@ -291,6 +296,11 @@ class ChemicalImportController extends Controller
      */
     public function labelPrinted(Request $request)
     {
+        // Chỉ phòng bật "In nhãn" (Dữ Liệu Gốc > Phòng Ban) mới in nhãn
+        if (! \App\Support\LabelPrint::enabled()) {
+            return response()->json(['ok' => false, 'message' => \App\Support\LabelPrint::MESSAGE], 403);
+        }
+
         $departmentId = $this->departmentId();
         $copies = max(1, min(self::LABEL_MAX_COPIES, (int) $request->input('copies', 1)));
 

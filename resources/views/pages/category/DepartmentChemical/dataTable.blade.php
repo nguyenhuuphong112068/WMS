@@ -176,11 +176,8 @@
                             </td>
                             @include('pages.category.shared.casCell', ['casNo' => $row->cas_no])
                             <td class="md-sub">
-                                @if ($row->manufacturer_name)
-                                    {{ $row->manufacturer_name }}
-                                    @if ($row->manufacturer_short_name)
-                                        <br><span class="md-tag">{{ $row->manufacturer_short_name }}</span>
-                                    @endif
+                                @if ($row->manufacturer_short_name || $row->manufacturer_name)
+                                    <span title="{{ $row->manufacturer_name }}">{{ $row->manufacturer_short_name ?: $row->manufacturer_name }}</span>
                                 @else
                                     <span class="md-empty">—</span>
                                 @endif

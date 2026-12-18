@@ -231,6 +231,7 @@
                                                 @endif
                                             </span>
 
+                                            @if (\App\Support\LabelPrint::enabled())
                                             @perm('import_chemical_label')
                                                 {{-- Nhãn lô + nhãn phụ xếp dọc để cột Thao Tác không rộng thêm --}}
                                                 <span class="imp-label-btns">
@@ -246,6 +247,7 @@
                                                     </a>
                                                 </span>
                                             @endperm
+                                            @endif
                                         </div>
                                     </td>
                                 </tr>

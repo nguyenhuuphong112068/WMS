@@ -840,6 +840,11 @@ class MaterialQuarantineController extends Controller
      */
     public function label(Request $request)
     {
+        // Chỉ phòng bật "In nhãn" (Dữ Liệu Gốc > Phòng Ban) mới in nhãn
+        if (! \App\Support\LabelPrint::enabled()) {
+            abort(403, \App\Support\LabelPrint::MESSAGE);
+        }
+
         if (! user_can(self::LABEL_PERMISSION)) {
             abort(403, 'Cần quyền Cách Ly / Huỷ Vật Tư Hỏng để in nhãn Loại bỏ - Chờ huỷ.');
         }
@@ -864,6 +869,11 @@ class MaterialQuarantineController extends Controller
     /** Ghi audit log mỗi lần in nhãn Loại bỏ - Chờ huỷ - trang in gọi trước khi in (kể cả Ctrl+P). */
     public function labelPrinted(Request $request)
     {
+        // Chỉ phòng bật "In nhãn" (Dữ Liệu Gốc > Phòng Ban) mới in nhãn
+        if (! \App\Support\LabelPrint::enabled()) {
+            return response()->json(['ok' => false, 'message' => \App\Support\LabelPrint::MESSAGE], 403);
+        }
+
         if (! user_can(self::LABEL_PERMISSION)) {
             return response()->json(['ok' => false, 'message' => 'Cần quyền Cách Ly / Huỷ Vật Tư Hỏng để in nhãn Loại bỏ - Chờ huỷ.'], 403);
         }

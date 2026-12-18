@@ -31,6 +31,7 @@ class DepartmentController extends Controller
         'is_general' => 'Phòng ban chung',
         'purchasing_key' => 'Bộ phận mua hàng',
         'is_vpp_store' => 'Giữ kho VPP',
+        'is_label_print' => 'In nhãn',
     ];
 
     public function index()
@@ -200,6 +201,7 @@ class DepartmentController extends Controller
             'is_general' => [1 => 'Không', 0 => 'Có'],
             'purchasing_key' => \App\Support\MaterialClassification::PURCHASING_DEPARTMENTS,
             'is_vpp_store' => [0 => 'Không', 1 => 'Có'],
+            'is_label_print' => [0 => 'Không', 1 => 'Có'],
         ];
     }
 
@@ -216,6 +218,8 @@ class DepartmentController extends Controller
             'purchasing_key' => $request->filled('purchasing_key') ? (string) $request->purchasing_key : null,
             // Phòng giữ kho VPP: chỉ phòng này Nhập VPP, lập mua hàng VPP, nhận đề nghị cấp phát VPP - App\Support\VppStore
             'is_vpp_store' => $request->has('is_vpp_store') ? 1 : 0,
+            // Kho có máy in nhãn: in nhãn mọi module + quét mã khi cấp phát vật tư - App\Support\LabelPrint
+            'is_label_print' => $request->has('is_label_print') ? 1 : 0,
         ];
     }
 }

@@ -7,9 +7,9 @@
             $dmClassOptions = collect($datas)->filter(fn($r) => $r->classification_id)
                 ->unique('classification_id')->sortBy('classification_name')
                 ->pluck('classification_name', 'classification_id');
-            $dmMakerOptions = collect($datas)->filter(fn($r) => $r->manufacturer_name)
-                ->unique('manufacturer_name')->sortBy('manufacturer_name')
-                ->pluck('manufacturer_name');
+            $dmMakerOptions = collect($datas)
+                ->map(fn($r) => $r->manufacturer_short_name ?: $r->manufacturer_name)
+                ->filter()->unique()->sort()->values();
         @endphp
 
         <div class="md-toolbar">
@@ -109,7 +109,7 @@
                 <tbody>
                     @foreach ($datas as $row)
                         <tr data-class="dept:{{ $row->classification_id ?: 'none' }} {{ \App\Support\MaterialClassification::filterKeys($row->category_classification, $row->category_purchasing_department) }} {{ \App\Support\MaterialClassification::departmentFilterKeys($row) }}"
-                            data-maker="{{ $row->manufacturer_name }}"
+                            data-maker="{{ $row->manufacturer_short_name ?: $row->manufacturer_name }}"
                             data-zone="{{ $row->location_code ? 'yes' : 'no' }}"
                             data-stock="{{ $row->min_stock !== null && $row->max_stock !== null ? 'yes' : 'no' }}"
                             data-status="{{ $row->status_id == 1 ? '1' : '0' }}">
@@ -117,11 +117,8 @@
                             <td class="font-weight-bold">{{ $row->category_code ?: '—' }}</td>
                             <td class="font-weight-bold">{{ $row->material_name ?: '—' }}</td>
                             <td class="md-sub">
-                                @if ($row->manufacturer_name)
-                                    {{ $row->manufacturer_name }}
-                                    @if ($row->manufacturer_short_name)
-                                        <br><span class="md-tag">{{ $row->manufacturer_short_name }}</span>
-                                    @endif
+                                @if ($row->manufacturer_short_name || $row->manufacturer_name)
+                                    <span title="{{ $row->manufacturer_name }}">{{ $row->manufacturer_short_name ?: $row->manufacturer_name }}</span>
                                 @else
                                     <span class="md-empty">—</span>
                                 @endif

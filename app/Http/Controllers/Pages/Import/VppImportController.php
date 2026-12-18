@@ -298,6 +298,11 @@ class VppImportController extends Controller
      */
     public function label(Request $request)
     {
+        // Chỉ phòng bật "In nhãn" (Dữ Liệu Gốc > Phòng Ban) mới in nhãn
+        if (! \App\Support\LabelPrint::enabled()) {
+            abort(403, \App\Support\LabelPrint::MESSAGE);
+        }
+
         $departmentId = $this->departmentId();
 
         $row = DB::table(self::TABLE)
@@ -341,6 +346,11 @@ class VppImportController extends Controller
      */
     public function labelPrinted(Request $request)
     {
+        // Chỉ phòng bật "In nhãn" (Dữ Liệu Gốc > Phòng Ban) mới in nhãn
+        if (! \App\Support\LabelPrint::enabled()) {
+            return response()->json(['ok' => false, 'message' => \App\Support\LabelPrint::MESSAGE], 403);
+        }
+
         $departmentId = $this->departmentId();
         $copies = max(1, min(self::LABEL_MAX_COPIES, (int) $request->input('copies', 1)));
 

@@ -3,6 +3,7 @@
 | CẤP PHÁT - QUÉT XÁC NHẬN MÃ XUẤT NHẬP
 |--------------------------------------------------------------------------
 | Bật / tắt: config material.issue_scan_required (MATERIAL_ISSUE_SCAN_REQUIRED).
+| Chỉ áp cho phòng đang chọn bật "In nhãn" (Dữ Liệu Gốc > Phòng Ban - App\Support\LabelPrint).
 |
 | Trước khi cấp, người cấp phát phải QUÉT ĐÚNG NHÃN của từng mã xuất nhập phần mềm gợi ý
 | (hoặc đã chọn) - để chắc chắn lấy đúng lô thật trên kệ. Cấp từ nhiều mã thì quét đủ
@@ -18,7 +19,7 @@
 | MaterialExportController::issueScanError() kiểm lại.
 --}}
 
-@if (config('material.issue_scan_required', true))
+@if (config('material.issue_scan_required', true) && \App\Support\LabelPrint::enabled())
     @include('pages.shared.cameraScan')
 
     <style>

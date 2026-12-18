@@ -137,13 +137,16 @@
                 @endif
             </span>
 
-            <a class="btn btn-sm btn-outline-secondary" target="_blank"
-                title="In nhãn dán lô VPP (mã QR) - chọn được số lượng nhãn cần in"
-                @perm('import_vpp_label')
-                    href="{{ route($impRoute . 'label', ['id' => $row->id]) }}">
-                    <i class="fas fa-qrcode"></i>
-                </a>
-                @endperm
+            {{-- Chỉ phòng bật "In nhãn" (Dữ Liệu Gốc > Phòng Ban) mới in nhãn --}}
+            @if (\App\Support\LabelPrint::enabled())
+                <a class="btn btn-sm btn-outline-secondary" target="_blank"
+                    title="In nhãn dán lô VPP (mã QR) - chọn được số lượng nhãn cần in"
+                    @perm('import_vpp_label')
+                        href="{{ route($impRoute . 'label', ['id' => $row->id]) }}">
+                        <i class="fas fa-qrcode"></i>
+                    </a>
+                    @endperm
+            @endif
         </div>
     </td>
 </tr>

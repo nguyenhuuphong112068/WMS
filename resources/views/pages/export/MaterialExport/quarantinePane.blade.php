@@ -507,10 +507,12 @@
                                         data-row="{{ json_encode($qrData) }}">
                                         <i class="fas fa-fire"></i>
                                     </button>
-                                    <a class="btn btn-sm btn-outline-secondary" target="_blank" title="In nhãn Loại bỏ - Chờ huỷ (mã QR)"
-                                        href="{{ route('pages.export.materialQuarantine.label', ['id' => $row->id]) }}">
-                                        <i class="fas fa-qrcode"></i>
-                                    </a>
+                                    @if (\App\Support\LabelPrint::enabled())
+                                        <a class="btn btn-sm btn-outline-secondary" target="_blank" title="In nhãn Loại bỏ - Chờ huỷ (mã QR)"
+                                            href="{{ route('pages.export.materialQuarantine.label', ['id' => $row->id]) }}">
+                                            <i class="fas fa-qrcode"></i>
+                                        </a>
+                                    @endif
                                 @endperm
                             @else
                                 <span class="md-sub text-muted">—</span>

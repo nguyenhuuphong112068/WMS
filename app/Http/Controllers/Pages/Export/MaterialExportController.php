@@ -1253,6 +1253,9 @@ class MaterialExportController extends Controller
     /**
      * QUÉT XÁC NHẬN MÃ XUẤT NHẬP KHI CẤP PHÁT (config material.issue_scan_required)
      *
+     * Chỉ áp cho phòng cấp phát (phòng đang chọn) bật "In nhãn" ở Dữ Liệu Gốc > Phòng Ban
+     * (App\Support\LabelPrint) - phòng không có máy in nhãn thì không có nhãn để quét.
+     *
      * Màn hình (MaterialExport/issueScanVerify) chỉ mở nút Cấp Phát sau khi người cấp quét
      * đúng nhãn của từng mã xuất nhập sắp cấp, rồi gửi kèm scan_codes[] = các mã đã quét.
      * Ở đây kiểm lại: mọi mã xuất nhập được cấp phải có trong danh sách đã quét.
@@ -1262,7 +1265,7 @@ class MaterialExportController extends Controller
      */
     private function issueScanError(Request $request, array $importIds): ?string
     {
-        if (! config('material.issue_scan_required', true) || ! $importIds) {
+        if (! config('material.issue_scan_required', true) || ! $importIds || ! \App\Support\LabelPrint::enabled($this->departmentId())) {
             return null;
         }
 
@@ -1857,6 +1860,11 @@ class MaterialExportController extends Controller
      */
     public function label(Request $request)
     {
+        // Chỉ phòng bật "In nhãn" (Dữ Liệu Gốc > Phòng Ban) mới in nhãn
+        if (! \App\Support\LabelPrint::enabled()) {
+            abort(403, \App\Support\LabelPrint::MESSAGE);
+        }
+
         if (! user_can(self::LABEL_PERMISSION)) {
             abort(403, 'Cần quyền In Nhãn Cấp Phát Vật Tư.');
         }
@@ -1880,6 +1888,11 @@ class MaterialExportController extends Controller
      */
     public function labelPrinted(Request $request)
     {
+        // Chỉ phòng bật "In nhãn" (Dữ Liệu Gốc > Phòng Ban) mới in nhãn
+        if (! \App\Support\LabelPrint::enabled()) {
+            return response()->json(['ok' => false, 'message' => \App\Support\LabelPrint::MESSAGE], 403);
+        }
+
         if (! user_can(self::LABEL_PERMISSION)) {
             return response()->json(['ok' => false, 'message' => 'Cần quyền In Nhãn Cấp Phát Vật Tư.'], 403);
         }

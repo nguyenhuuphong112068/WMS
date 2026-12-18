@@ -49,6 +49,11 @@
                                         <i class="fas fa-warehouse mr-1"></i>Kho VPP
                                     </span>
                                 @endif
+                                @if ($data->is_label_print ?? 0)
+                                    <span class="badge badge-success" title="In nhãn - in nhãn ở mọi module, cấp phát vật tư phải quét mã xác nhận">
+                                        <i class="fas fa-qrcode mr-1"></i>In nhãn
+                                    </span>
+                                @endif
                             </td>
                             <td class="text-center">
                                 @if ($data->isActive)
@@ -65,7 +70,7 @@
                                         <button type="button" class="btn btn-warning btn-edit mb-1"
                                             data-id="{{ $data->id }}" data-shortname="{{ $data->shortName }}"
                                             data-name="{{ $data->name }}" data-company_id="{{ $data->company_id }}"
-                                            data-is_general="{{ $data->is_general }}" data-purchasing_key="{{ $data->purchasing_key }}" data-is_vpp_store="{{ $data->is_vpp_store ?? 0 }}"
+                                            data-is_general="{{ $data->is_general }}" data-purchasing_key="{{ $data->purchasing_key }}" data-is_vpp_store="{{ $data->is_vpp_store ?? 0 }}" data-is_label_print="{{ $data->is_label_print ?? 0 }}"
                                             data-toggle="modal" data-target="#updateModal">
                                             <i class="fas fa-edit"></i>
                                         </button>
@@ -133,6 +138,7 @@
             modal.find('#update_is_common').prop('checked', !button.data('is_general'));
             modal.find('#update_purchasing_key').val(button.data('purchasing_key') || '');
             modal.find('#update_is_vpp_store').prop('checked', Number(button.data('is_vpp_store')) === 1);
+            modal.find('#update_is_label_print').prop('checked', Number(button.data('is_label_print')) === 1);
             modal.find('[name="change_reason"]').val('');
         });
 

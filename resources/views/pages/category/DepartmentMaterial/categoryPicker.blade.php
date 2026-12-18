@@ -114,10 +114,7 @@
                                         <span class="badge badge-secondary dmc-added" style="display: none">Đã có trong bảng</span>
                                     </td>
                                     <td class="md-sub">
-                                        {{ $category->manufacturer_name ?: '—' }}
-                                        @if ($category->manufacturer_short_name)
-                                            <br><span class="md-tag">{{ $category->manufacturer_short_name }}</span>
-                                        @endif
+                                        <span title="{{ $category->manufacturer_name }}">{{ $dmcManufacturer ?: '—' }}</span>
                                     </td>
                                     <td class="md-sub">{{ $category->part_number ?: '—' }}</td>
                                     <td class="md-sub">{{ $category->technical_specification ?: '—' }}</td>
