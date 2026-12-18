@@ -53,6 +53,8 @@ class ChemManufacturerController extends Controller
 
         $id = DB::table(self::TABLE)->insertGetId($this->payload($request) + [
             'app_status' => 'pending',
+            // Bộ phận tạo / sửa: đề nghị duyệt chỉ báo cho QLBP / Tổ trưởng của bộ phận này
+            'request_department_id' => \App\Support\ReviewDepartment::current(),
             'status_id' => 1,
             'created_by' => $this->actor(),
             'created_at' => now(),
@@ -100,6 +102,8 @@ class ChemManufacturerController extends Controller
         DB::table(self::TABLE)->where('id', $current->id)->update($payload + [
             // Sửa nội dung thì phải duyệt lại từ đầu
             'app_status' => 'pending',
+            // Bộ phận tạo / sửa: đề nghị duyệt chỉ báo cho QLBP / Tổ trưởng của bộ phận này
+            'request_department_id' => \App\Support\ReviewDepartment::current(),
             'approved_by' => null,
             'approved_at' => null,
             'updated_by' => $this->actor(),
@@ -188,6 +192,11 @@ class ChemManufacturerController extends Controller
 
         if (! $current) {
             return redirect()->back()->with('error', 'Không tìm thấy ' . self::LABEL . ' cần duyệt!');
+        }
+
+        // Chỉ người có quyền duyệt TẠI bộ phận tạo (QLBP / Tổ trưởng phụ trách) - App\Support\ReviewDepartment
+        if (! \App\Support\ReviewDepartment::canReview(md_perm('chemManufacturer', 'approve'), $current->request_department_id ?? null)) {
+            return redirect()->back()->with('error', \App\Support\ReviewDepartment::deniedMessage($current->request_department_id));
         }
 
         DB::table(self::TABLE)->where('id', $current->id)->update([

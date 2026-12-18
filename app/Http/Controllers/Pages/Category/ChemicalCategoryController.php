@@ -225,6 +225,8 @@ class ChemicalCategoryController extends Controller
                 $ids[] = DB::table(self::TABLE)->insertGetId($this->payload($item) + [
                     'code' => $this->formatCode($number++),
                     'app_status' => 'pending',
+                    // Bộ phận tạo / sửa: đề nghị duyệt chỉ báo cho QLBP / Tổ trưởng của bộ phận này
+                    'request_department_id' => \App\Support\ReviewDepartment::current(),
                     // Modal Thêm không có ô Thời gian đặt hàng: báo người có quyền vào khai (thẻ trang chủ)
                     'lead_time_pending' => 1,
                     'status_id' => 1,
@@ -284,6 +286,8 @@ class ChemicalCategoryController extends Controller
         DB::table(self::TABLE)->where('id', $current->id)->update($payload + [
             // Sửa nội dung thì phải duyệt lại từ đầu
             'app_status' => 'pending',
+            // Bộ phận tạo / sửa: đề nghị duyệt chỉ báo cho QLBP / Tổ trưởng của bộ phận này
+            'request_department_id' => \App\Support\ReviewDepartment::current(),
             'approved_by' => null,
             'approved_at' => null,
             'updated_by' => $this->actor(),
@@ -747,6 +751,11 @@ class ChemicalCategoryController extends Controller
 
         if (! $current) {
             return redirect()->back()->with('error', 'Không tìm thấy ' . self::LABEL . ' cần duyệt!');
+        }
+
+        // Chỉ Quản lý bộ phận của bộ phận tạo / sửa danh mục được duyệt - App\Support\ReviewDepartment
+        if (! \App\Support\ReviewDepartment::canReview('category_chemical_approve', $current->request_department_id ?? null)) {
+            return redirect()->back()->with('error', \App\Support\ReviewDepartment::deniedMessage($current->request_department_id));
         }
 
         if ($stop = $this->guardSignature($request, self::TABLE, $current->id, 'Phê duyệt')) {

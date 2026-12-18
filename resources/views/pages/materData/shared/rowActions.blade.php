@@ -12,8 +12,9 @@
     // Quyền con của màn hình (App\Support\MaterDataPermissions), suy từ tiền tố route
     $mdEntity = last(explode('.', rtrim($prefix, '.')));
     $mdCanEdit = user_can(md_perm($mdEntity, 'update'));
-    $mdCanApprove = user_can(md_perm($mdEntity, 'approve'));
-    $mdCanReject = user_can(md_perm($mdEntity, 'reject'));
+    // Duyệt / Từ chối: chỉ người có quyền duyệt TẠI bộ phận tạo bản ghi (App\Support\ReviewDepartment)
+    $mdCanApprove = \App\Support\ReviewDepartment::canReview(md_perm($mdEntity, 'approve'), $row->request_department_id ?? null);
+    $mdCanReject = \App\Support\ReviewDepartment::canReview(md_perm($mdEntity, 'reject'), $row->request_department_id ?? null);
     $mdCanDeActive = user_can(md_perm($mdEntity, 'deActive'));
 @endphp
 <div class="md-actions">

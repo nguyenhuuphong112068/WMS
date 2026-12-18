@@ -10,6 +10,7 @@ use App\Support\MaterialPurchasing;
 use App\Support\ChemicalTransferSignFlow;
 use App\Support\MaterialTransferSignFlow;
 use App\Support\StandardTransferSignFlow;
+use App\Support\ReviewDepartment;
 use App\Support\ReviewHistory;
 use App\Support\VppCalibration;
 use App\Support\VppStore;
@@ -1253,7 +1254,9 @@ class HomeController extends Controller
 
     /**
      * Danh mục hoá chất / chất chuẩn / vật tư mới khai hoặc vừa sửa, chờ duyệt.
-     * Danh mục dùng chung toàn công ty nên KHÔNG lọc theo phòng ban.
+     * Danh mục dùng chung toàn công ty nhưng đề nghị duyệt chỉ báo cho người có quyền duyệt TẠI
+     * bộ phận tạo / sửa (request_department_id - Quản Lý Bộ Phận), ở bất kỳ phòng nào đang chọn.
+     * Bản ghi chưa có bộ phận (trước 18/12/2026) giữ cách cũ - App\Support\ReviewDepartment.
      */
     private function categoryReviews(): array
     {
@@ -1266,24 +1269,25 @@ class HomeController extends Controller
         $rows = [];
 
         foreach ($tables as [$table, $names, $nameKey, $permission, $object, $route]) {
-            if (! user_can($permission)) {
-                continue;
-            }
-
             $records = DB::table($table.' as c')
                 ->leftJoin($names.' as n', 'c.'.$nameKey, '=', 'n.id')
-                ->select('c.id', 'c.code', 'c.created_at', 'c.updated_at', 'n.name as item_name')
+                ->leftJoin('deparments as d', 'c.request_department_id', '=', 'd.id')
+                ->select('c.id', 'c.code', 'c.created_at', 'c.updated_at', 'c.request_department_id', 'n.name as item_name', 'd.shortName as request_department')
                 ->where('c.status_id', 1)
                 ->where('c.app_status', 'pending')
                 ->get();
 
             foreach ($records as $record) {
+                if (! ReviewDepartment::canReview($permission, $record->request_department_id, $this->userId())) {
+                    continue;
+                }
+
                 $rows[] = $this->reviewRow(
                     'category',
                     $object,
                     $record->code,
                     $record->item_name,
-                    null,
+                    $record->request_department ? 'Bộ phận '.$record->request_department : null,
                     $record->updated_at ?: $record->created_at,
                     route($route, ['app_status' => 'pending'])
                 );
@@ -1338,7 +1342,8 @@ class HomeController extends Controller
 
     /**
      * Dữ liệu gốc chờ duyệt - đọc theo đúng quyền Duyệt của từng màn (materData_<phạm vi>_approve_<màn>) mà nút
-     * Duyệt ở resources/views/pages/materData/shared/rowActions.blade.php đang kiểm tra.
+     * Duyệt ở resources/views/pages/materData/shared/rowActions.blade.php đang kiểm tra, xét TẠI bộ phận tạo /
+     * sửa bản ghi (request_department_id): Quản Lý Bộ Phận hoặc Tổ Trưởng phụ trách module của bộ phận đó.
      */
     private function masterDataReviews(): array
     {
@@ -1360,11 +1365,9 @@ class HomeController extends Controller
 
         foreach ($tables as [$table, $scope, $route, $label, $codeColumn, $nameColumn]) {
             // Quyền con Duyệt của đúng màn hình (App\Support\MaterDataPermissions), như nút Duyệt ở rowActions
-            if (! user_can(md_perm($route, 'approve'))) {
-                continue;
-            }
+            $permission = md_perm($route, 'approve');
 
-            $columns = array_values(array_filter(['id', $codeColumn, $nameColumn, 'created_at', 'updated_at']));
+            $columns = array_values(array_filter(['id', $codeColumn, $nameColumn, 'created_at', 'updated_at', 'request_department_id']));
 
             $records = DB::table($table)
                 ->select($columns)
@@ -1373,6 +1376,10 @@ class HomeController extends Controller
                 ->get();
 
             foreach ($records as $record) {
+                if (! ReviewDepartment::canReview($permission, $record->request_department_id, $this->userId())) {
+                    continue;
+                }
+
                 $name = (string) $record->{$nameColumn};
 
                 $rows[] = $this->reviewRow(
@@ -1380,7 +1387,7 @@ class HomeController extends Controller
                     self::MASTER_DATA_OBJECTS[$scope],
                     $codeColumn ? ($record->{$codeColumn} ?: $name) : $name,
                     $codeColumn ? $name : null,
-                    $label,
+                    $label.(($dept = $this->departmentShortName($record->request_department_id)) ? ' - Bộ phận '.$dept : ''),
                     $record->updated_at ?: $record->created_at,
                     route('pages.materData.'.$route.'.list')
                 );
@@ -2137,5 +2144,15 @@ class HomeController extends Controller
     private function userId(): int
     {
         return (int) (session('user')['userId'] ?? 0);
+    }
+
+    /** Tên viết tắt phòng ban theo id (bộ phận tạo bản ghi chờ duyệt) - nạp một lần cho cả request. */
+    private ?array $departmentShortNames = null;
+
+    private function departmentShortName($departmentId): ?string
+    {
+        $this->departmentShortNames ??= DB::table('deparments')->pluck('shortName', 'id')->all();
+
+        return $departmentId ? ($this->departmentShortNames[(int) $departmentId] ?? null) : null;
     }
 }

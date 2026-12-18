@@ -96,7 +96,7 @@
     <li>Bấm <b>In danh sách</b> trên thanh công cụ để in (thanh công cụ không in ra giấy).</li>
 </ol>
 <p>Cột <b>Cấp độ</b> là các nhóm quyền của người dùng, trong ngoặc là phòng ban được giới hạn (không ghi = mọi phòng). Cột
-    <b>Mã số nhân viên</b> và ô <b>Cập nhật lần thứ</b> để trống, ghi tay. Cột <b>Ghi chú</b> ghi ngày tạo và tình trạng
+    <b>Tên đăng nhập</b> đứng ngay sau STT; ô <b>Cập nhật lần thứ</b> để trống, ghi tay. Cột <b>Ghi chú</b> ghi ngày tạo và tình trạng
     <i>Đã vô hiệu</i> / <i>Đang khoá</i>. Mỗi lần mở trang in được ghi vào Audit Trail.</p>
 
 <h3>4.Cấp quyền riêng cho một người</h3>

@@ -3,7 +3,7 @@
 |
 | Trang in độc lập, KHÔNG dùng layout.master, khổ A4 ngang. Thanh công cụ (ẩn khi in) lọc theo phòng
 | ban chính của user và tuỳ chọn kèm tài khoản đã vô hiệu. Cột Cấp độ = các nhóm quyền của user, trong
-| ngoặc là phòng ban được giới hạn (không ghi = mọi phòng). Cột Mã số nhân viên để trống ghi tay.
+| ngoặc là phòng ban được giới hạn (không ghi = mọi phòng).
 --}}
 <!DOCTYPE html>
 <html lang="vi">
@@ -86,9 +86,8 @@
             <thead>
                 <tr>
                     <th style="width: 10mm">STT<br>Sr. No.</th>
-                    <th style="width: 48mm">Tên người sử dụng<br>Full name</th>
-                    <th style="width: 24mm">Mã số nhân viên<br>Employee ID</th>
                     <th style="width: 30mm">Tên đăng nhập<br>User name</th>
+                    <th style="width: 56mm">Tên người sử dụng<br>Full name</th>
                     <th style="width: 24mm">Phòng ban<br>Department</th>
                     <th>Cấp độ<br>Level</th>
                     <th style="width: 40mm">Ghi chú<br>Remark</th>
@@ -98,9 +97,8 @@
                 @forelse ($users as $u)
                     <tr>
                         <td class="c">{{ $loop->iteration }}</td>
-                        <td>{{ $u->fullName }}</td>
-                        <td></td>
                         <td>{{ $u->userName }}</td>
+                        <td>{{ $u->fullName }}</td>
                         <td class="c">{{ $u->department }}</td>
                         <td class="level">
                             @foreach ($levels[$u->id] ?? [] as $level)
@@ -118,7 +116,7 @@
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="7" class="c">Không có user nào.</td>
+                        <td colspan="6" class="c">Không có user nào.</td>
                     </tr>
                 @endforelse
             </tbody>

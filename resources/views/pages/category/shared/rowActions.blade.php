@@ -29,7 +29,7 @@
         @endif
     </span>
 
-    @if (($row->app_status ?? 'pending') !== 'approved' && user_can($permPrefix . 'approve'))
+    @if (($row->app_status ?? 'pending') !== 'approved' && \App\Support\ReviewDepartment::canReview($permPrefix . 'approve', $row->request_department_id ?? null))
         <form class="form-md-confirm d-inline" data-require-password="1" action="{{ route($prefix . 'approve') }}" method="POST"
             data-title="Duyệt {{ $label }}?"
             data-text="Sau khi duyệt, {{ $label }} &quot;{{ $title }}&quot; sẽ được dùng ở các màn hình nghiệp vụ.">

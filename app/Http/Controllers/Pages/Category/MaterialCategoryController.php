@@ -250,6 +250,8 @@ class MaterialCategoryController extends Controller
                     'image_path' => $images[$index] ?: null,
                     'code' => $this->formatCode($number++),
                     'app_status' => 'pending',
+                    // Bộ phận tạo / sửa: đề nghị duyệt chỉ báo cho QLBP / Tổ trưởng của bộ phận này
+                    'request_department_id' => \App\Support\ReviewDepartment::current(),
                     // Modal Thêm không có ô Thời gian đặt hàng: báo người có quyền vào khai (thẻ trang chủ),
                     // trừ vật tư Hành Chánh - không cần thời gian đặt hàng
                     'lead_time_pending' => $this->leadTimeApplies($payload['purchasing_department']) ? 1 : 0,
@@ -321,6 +323,8 @@ class MaterialCategoryController extends Controller
                 : 0,
             // Sửa nội dung thì phải duyệt lại từ đầu
             'app_status' => 'pending',
+            // Bộ phận tạo / sửa: đề nghị duyệt chỉ báo cho QLBP / Tổ trưởng của bộ phận này
+            'request_department_id' => \App\Support\ReviewDepartment::current(),
             'approved_by' => null,
             'approved_at' => null,
             'updated_by' => $this->actor(),
@@ -455,6 +459,11 @@ class MaterialCategoryController extends Controller
 
         if (! $current) {
             return redirect()->back()->with('error', 'Không tìm thấy ' . self::LABEL . ' cần duyệt!');
+        }
+
+        // Chỉ Quản lý bộ phận của bộ phận tạo / sửa danh mục được duyệt - App\Support\ReviewDepartment
+        if (! \App\Support\ReviewDepartment::canReview('category_material_approve', $current->request_department_id ?? null)) {
+            return redirect()->back()->with('error', \App\Support\ReviewDepartment::deniedMessage($current->request_department_id));
         }
 
         if ($stop = $this->guardSignature($request, self::TABLE, $current->id, 'Phê duyệt')) {
