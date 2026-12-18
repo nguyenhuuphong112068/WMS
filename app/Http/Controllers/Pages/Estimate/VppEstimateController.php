@@ -13,7 +13,6 @@ use App\Support\DepartmentVpp;
 use App\Support\VppPicking;
 use App\Support\VppRequestSummary;
 use App\Support\VppStore;
-use App\Support\VppWatchlist;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -182,15 +181,25 @@ class VppEstimateController extends Controller
             $row->can_sign = $row->pending_sign ? $this->canSignRow($row->pending_sign) : false;
         });
 
-        // VPP tồn dưới ngưỡng tối thiểu + VPP người dùng bấm "Ghi nhớ" bên Sử Dụng VPP - của KHO VPP.
-        // Mua hàng VPP là việc của phòng Hành Chính (bộ phận mua hàng) - phòng khác không lập phiếu, không có tab này
+        /*
+        | Tab "Tổng hợp đề nghị" (khoá tab 'watchlist' - giữ quyền con estimate_vpp_tab_watchlist của tab
+        | "Danh sách VPP cần mua hàng" cũ, thay từ 17/12/2026): đề nghị cấp phát VPP các phòng gửi kho VPP
+        | gộp theo VPP, lọc theo ngày duyệt (App\Support\VppRequestSummary). Mua hàng VPP là việc của phòng
+        | Hành Chính (bộ phận mua hàng) - phòng khác không lập phiếu, không có tab này.
+        */
         $canCreateHere = VppStore::isPurchaserDepartment($departmentId);
         $storeId = $canCreateHere ? VppStore::storeForPurchaser($departmentId) : null;
         $tabAllowed['watchlist'] = $tabAllowed['watchlist'] && $canCreateHere && $storeId;
 
-        $watchlistItems = $tabAllowed['watchlist'] ? VppWatchlist::forEstimate($storeId) : collect();
+        $summary = null;
 
-
+        if ($tabAllowed['watchlist']) {
+            [$summaryFrom, $summaryTo] = VppRequestSummary::rangeOf(
+                $request->query(VppRequestSummary::FROM_PARAM),
+                $request->query(VppRequestSummary::TO_PARAM)
+            );
+            $summary = VppRequestSummary::build($storeId, $summaryFrom, $summaryTo);
+        }
 
         // Tab "Đơn dự trù đã được phê duyệt" - phiếu đã duyệt của mọi phòng ban, chỉ bộ phận mua hàng
         $approvedLists = $tabAllowed['approved'] ? $this->approvedLists($departmentId) : null;
@@ -217,10 +226,20 @@ class VppEstimateController extends Controller
             'canCreateHere' => $canCreateHere,
             'isStoreHere' => $isStoreHere,
             'storeCheckLabels' => self::STORE_CHECK_LABELS,
-            // Lập phiếu từ Tổng hợp đề nghị cấp phát VPP: tháng cấp phát mặc định + phòng kho tổng hợp
-            'summaryMonth' => VppRequestSummary::defaultMonth()->format('Y-m'),
+            // Tab Tổng hợp đề nghị + modal lập nhanh phiếu mua hàng (kỳ mua hàng mặc định = tháng cấp phát kỳ này)
+            'summary' => $summary,
+            'summaryMonth' => VppRequestSummary::defaultMonth(),
+            // Lựa chọn "Thêm vào phiếu nháp có sẵn": phiếu của phòng còn sửa được (Nháp / Bị từ chối, không chờ kho)
+            'summaryDrafts' => $summary
+                ? DB::table(self::TABLE)
+                    ->where('department_id', $departmentId)
+                    ->whereIn('app_status', self::EDITABLE_STATUSES)
+                    ->orderBy('id', 'desc')
+                    ->get()
+                    ->filter(fn ($row) => $this->editable($row))
+                    ->values()
+                : collect(),
             'summaryStoreName' => $storeId ? DB::table('deparments')->where('id', $storeId)->value('name') : null,
-            'watchlistItems' => $watchlistItems,
             'units' => $this->unitOptions(),
             'activeTab' => $activeTab,
             'tabAllowed' => $tabAllowed,
@@ -299,146 +318,6 @@ class VppEstimateController extends Controller
     public function history(Request $request)
     {
         return response()->json(['rows' => self::historiesOf((int) $request->id)]);
-    }
-
-    /**
-     * Bỏ ghi nhớ một VPP khỏi tab "Danh sách VPP cần dự trù". VPP vẫn hiện lại ở
-     * đây nếu tồn hiện tại đang dưới ngưỡng tối thiểu - xem App\Support\VppWatchlist.
-     */
-    public function watchlistDismiss(Request $request)
-    {
-        // Danh sách VPP cần mua hàng là của kho VPP (phòng Hành Chính lập phiếu thay kho)
-        $storeId = VppStore::isPurchaserDepartment($this->departmentId()) ? VppStore::storeForPurchaser($this->departmentId()) : null;
-        $ok = $storeId && VppWatchlist::dismiss((int) $request->id, $storeId, $this->actor());
-
-        if (! $ok) {
-            return redirect()->back()
-                ->with('error', 'Không tìm thấy VPP ghi nhớ cần bỏ, hoặc đã được bỏ trước đó!')
-                ->with('activeTab', 'watchlist');
-        }
-
-        return redirect()->back()
-            ->with('success', 'Đã bỏ ghi nhớ VPP cần mua hàng!')
-            ->with('activeTab', 'watchlist');
-    }
-
-    /**
-     * LẬP PHIẾU DỰ TRÙ TỪ TAB "DANH SÁCH VPP CẦN DỰ TRÙ"
-     *
-     * Người dùng tick chọn các VPP ngay trên tab rồi khai số lượng / tháng cần dùng cho
-     * từng dòng. Phiếu tạo ra giống hệt phiếu lập tay: một vpp_estimates trạng thái
-     * Nháp, mỗi VPP một vpp_estimate_items kèm ĐÚNG MỘT dòng số lượng. Lưu xong mở
-     * thẳng trang chi tiết để người lập bổ sung thêm tháng / mặt hàng rồi trình ký.
-     *
-     * Dòng của tab theo VppWatchlist::forEstimate(); phòng thường đề nghị VPP trong danh mục từ
-     * kho VPP ở Sử Dụng VPP (VppExportController::vppWatchlistStore()).
-     */
-    public function watchlistEstimateStore(Request $request)
-    {
-        $departmentId = $this->departmentId();
-        $storeId = VppStore::isPurchaserDepartment($departmentId) ? VppStore::storeForPurchaser($departmentId) : null;
-
-        if (! $storeId) {
-            return redirect()->back()->with('error', self::ONLY_ADMIN_MESSAGE)->with('activeTab', 'watchlist');
-        }
-
-        $validator = Validator::make(
-            $request->all(),
-            $this->rules() + $this->watchlistItemRules(),
-            $this->messages() + $this->watchlistItemMessages()
-        );
-
-        $validator->after(function ($validator) use ($request, $storeId) {
-            $categoryIds = [];
-
-            foreach ((array) $request->input('items', []) as $index => $item) {
-                if (empty($item['category_id']) && trim((string) ($item['material_name'] ?? '')) === '') {
-                    $validator->errors()->add('items.'.$index.'.material_name', 'VPP dòng '.($index + 1).' thiếu cả mã danh mục lẫn tên, không lập phiếu được.');
-                }
-
-                $categoryIds['items.'.$index.'.category_id'] = $item['category_id'] ?? null;
-            }
-
-            foreach ($this->duplicateCategoryErrors(null, $categoryIds) as $key => $message) {
-                $validator->errors()->add($key, $message);
-            }
-
-            foreach (VppWatchlist::inProgressErrors($storeId, (array) $request->input('items', [])) as $key => $message) {
-                $validator->errors()->add($key, $message);
-            }
-        });
-
-        if ($validator->fails()) {
-            return redirect()->back()
-                ->withErrors($validator, 'watchlistEstimateErrors')
-                ->with('error', $validator->errors()->first())
-                ->withInput()
-                ->with('activeTab', 'watchlist');
-        }
-
-        $items = (array) $request->input('items', []);
-
-        $result = DB::transaction(function () use ($request, $departmentId, $storeId, $items) {
-            $code = $this->nextCode($departmentId);
-
-            $id = DB::table(self::TABLE)->insertGetId($this->payload($request) + [
-                'code' => $code,
-                'department_id' => $departmentId,
-                'store_department_id' => $storeId,
-                'app_status' => 'draft',
-                'status_id' => 1,
-                'created_by' => $this->actor(),
-                'created_at' => now(),
-                'updated_at' => now(),
-            ]);
-
-            foreach ($items as $item) {
-                $categoryId = ! empty($item['category_id']) ? (int) $item['category_id'] : null;
-
-                $itemId = DB::table(self::ITEM_TABLE)->insertGetId([
-                    'vpp_estimate_id' => $id,
-                    'category_id' => $categoryId,
-                    'material_name' => $categoryId ? null : $this->nullIfBlank($item['material_name'] ?? null),
-                    'technical_information' => $this->nullIfBlank($item['technical_information'] ?? null),
-                    'purpose' => $this->nullIfBlank($item['purpose'] ?? null),
-                    'status_id' => 1,
-                    'created_by' => $this->actor(),
-                    'created_at' => now(),
-                    'updated_at' => now(),
-                ]);
-
-                DB::table(self::AMOUNT_TABLE)->insert([
-                    'vpp_estimate_item_id' => $itemId,
-                    'amount' => (float) $item['amount'],
-                    'unit_id' => (int) $item['unit_id'],
-                    'for_month_year' => $item['for_month_year'].'-01',
-                    'status_id' => 1,
-                    'created_by' => $this->actor(),
-                    'created_at' => now(),
-                    'updated_at' => now(),
-                ]);
-            }
-
-            VppWatchlist::closeFor(
-                $storeId,
-                array_column($items, 'category_id'),
-                array_map(fn ($item) => empty($item['category_id']) ? ($item['material_name'] ?? null) : null, $items),
-                $this->actor()
-            );
-
-            return ['id' => $id, 'code' => $code];
-        });
-
-        AuditTrialController::log(
-            'Thêm mới',
-            self::TABLE,
-            $result['id'],
-            'NA',
-            'Lập '.self::LABEL.' '.$result['code'].' từ danh sách VPP cần mua hàng ('.count($items).' mục)'
-        );
-
-        return redirect()->route(self::EST_ROUTE.'detail', ['id' => $result['id']])
-            ->with('success', 'Đã lập '.self::LABEL.' mã '.$result['code'].' với '.count($items).' VPP đã chọn!');
     }
 
     /* ==========================================================
@@ -540,89 +419,122 @@ class VppEstimateController extends Controller
      ========================================================== */
 
     /**
-     * Phòng Hành Chính lập phiếu mua hàng từ Tổng hợp đề nghị cấp phát VPP của tháng (các phòng gửi
-     * đề nghị đến kho VPP ngày 20 - 25 tháng trước - App\Support\VppRequestSummary). Mỗi VPP có Cần mua
-     * > 0 thành một dòng, số lượng = Cần mua (còn phải cấp + tồn tối thiểu của kho - tồn khả dụng), tháng
-     * cần = tháng cấp phát. Mỗi tháng chỉ một phiếu lập từ tổng hợp (source_month), trừ phiếu đã huỷ.
+     * Phòng Hành Chính lập NHANH phiếu mua hàng từ các VPP tick chọn ở tab "Tổng hợp đề nghị"
+     * (App\Support\VppRequestSummary - đề nghị cấp phát VPP các phòng gửi kho VPP, lọc theo ngày duyệt).
+     * Hai lựa chọn (target): 'new' = lập phiếu mới (kỳ mua hàng + ghi chú), 'existing' = thêm vào một
+     * phiếu nháp có sẵn của phòng (estimate_id - Nháp / Bị từ chối, không đang chờ kho kiểm tra; phiếu
+     * kho đã kiểm tra thì phải gửi kho kiểm tra lại). Mỗi VPP chọn thành một dòng, số lượng mặc định =
+     * Cần mua (sửa được ở modal), tháng cần = kỳ mua hàng của phiếu. VPP đang có trong phiếu mua hàng
+     * khác chưa xong thì không lập trùng.
      */
     public function summaryEstimateStore(Request $request)
     {
         $departmentId = $this->departmentId();
         $storeId = VppStore::isPurchaserDepartment($departmentId) ? VppStore::storeForPurchaser($departmentId) : null;
+        $back = fn () => redirect()->back()->with('activeTab', 'watchlist');
 
         if (! $storeId) {
-            return redirect()->back()->with('error', self::ONLY_ADMIN_MESSAGE);
+            return $back()->with('error', self::ONLY_ADMIN_MESSAGE);
         }
 
         if (! user_can('estimate_vpp_create')) {
-            return redirect()->back()->with('error', 'Bạn không có quyền lập phiếu mua hàng VPP!');
+            return $back()->with('error', 'Bạn không có quyền lập phiếu mua hàng VPP!');
         }
 
-        $validator = Validator::make($request->all(), [
-            'summary_month' => ['required', 'date_format:Y-m'],
-            'note' => ['nullable', 'max:500'],
-        ], [
-            'summary_month.required' => 'Vui lòng chọn tháng cấp phát.',
-            'summary_month.date_format' => 'Tháng cấp phát không hợp lệ.',
-            'note.max' => 'Ghi chú tối đa 500 ký tự.',
+        $toExisting = $request->input('target') === 'existing';
+        $list = $toExisting ? $this->findOwn($request->estimate_id) : null;
+
+        if ($toExisting && ! $list) {
+            return $back()->with('error', 'Vui lòng chọn phiếu nháp cần thêm VPP!')->withInput();
+        }
+
+        if ($list && ! $this->editable($list)) {
+            return $back()->with('error', $this->lockedMessage($list, 'thêm VPP'))->withInput();
+        }
+
+        $validator = Validator::make($request->all(), ($list ? [] : $this->rules()) + [
+            'summary_from' => ['required', 'date_format:Y-m-d'],
+            'summary_to' => ['required', 'date_format:Y-m-d'],
+            'items' => ['required', 'array', 'min:1'],
+            'items.*.category_id' => ['required', 'integer', 'distinct'],
+            'items.*.amount' => ['required', 'numeric', 'gt:0', 'max:99999999'],
+        ], $this->messages() + [
+            'summary_from.*' => 'Khoảng ngày duyệt của tổng hợp không hợp lệ.',
+            'summary_to.*' => 'Khoảng ngày duyệt của tổng hợp không hợp lệ.',
+            'items.required' => 'Vui lòng chọn ít nhất một VPP trong tổng hợp đề nghị.',
+            'items.min' => 'Vui lòng chọn ít nhất một VPP trong tổng hợp đề nghị.',
+            'items.*.category_id.*' => 'VPP chọn không hợp lệ hoặc bị trùng.',
+            'items.*.amount.required' => 'Vui lòng nhập số lượng mua cho từng VPP.',
+            'items.*.amount.numeric' => 'Số lượng mua phải là số.',
+            'items.*.amount.gt' => 'Số lượng mua phải lớn hơn 0.',
+            'items.*.amount.max' => 'Số lượng mua quá lớn.',
         ]);
 
+        [$from, $to] = VppRequestSummary::rangeOf($request->summary_from, $request->summary_to);
+        $summary = VppRequestSummary::build($storeId, $from, $to);
+        $summaryRows = $summary['rows']->keyBy('category_id');
+
+        $validator->after(function ($validator) use ($request, $summaryRows) {
+            foreach ((array) $request->input('items', []) as $index => $item) {
+                $row = $summaryRows->get((int) ($item['category_id'] ?? 0));
+
+                if (! $row) {
+                    $validator->errors()->add('items.'.$index.'.category_id', 'VPP dòng '.($index + 1).' không còn trong tổng hợp đề nghị của khoảng ngày đã chọn - tải lại trang rồi chọn lại.');
+                } elseif ($row->purchasing) {
+                    $ref = $row->purchasing[0];
+                    $validator->errors()->add('items.'.$index.'.category_id', $row->code.' — '.$row->name.' đã có trong phiếu mua hàng '.$ref['code'].' ('.$ref['status'].'), không lập trùng.');
+                }
+            }
+        });
+
         if ($validator->fails()) {
-            return redirect()->back()->withErrors($validator, 'summaryErrors')->with('error', $validator->errors()->first())->withInput();
+            return $back()->with('error', $validator->errors()->first())->withInput();
         }
 
-        $month = VppRequestSummary::monthOf($request->summary_month);
-        $monthKey = $month->format('Y-m');
-        $monthLabel = $month->format('m/Y');
-
-        $existing = DB::table(self::TABLE)
-            ->where('department_id', $departmentId)
-            ->where('source_month', $monthKey)
-            ->where('app_status', '!=', 'cancelled')
-            ->value('code');
-
-        if ($existing) {
-            return redirect()->back()->with('error', 'Tháng cấp phát '.$monthLabel.' đã có phiếu mua hàng '.$existing.' lập từ tổng hợp đề nghị. Mở phiếu đó để sửa, hoặc huỷ phiếu đó rồi lập lại.');
-        }
-
-        $summary = VppRequestSummary::build($storeId, $month);
-        $rows = $summary['rows']->filter(fn ($row) => $row->buy > 0)->values();
-
-        if ($rows->isEmpty()) {
-            return redirect()->back()->with('error', 'Tổng hợp đề nghị cấp phát VPP tháng '.$monthLabel.' ('.$summary['departmentCount'].' phòng, '
-                .$summary['requestCount'].' phiếu đề nghị) không có VPP nào cần mua - tồn kho đã đủ.');
-        }
-
-        $units = DB::table('vpp_categories')->whereIn('id', $rows->pluck('category_id')->all())->pluck('unit_id', 'id');
+        $items = array_values((array) $request->input('items', []));
+        $units = DB::table('vpp_categories')->whereIn('id', array_column($items, 'category_id'))->pluck('unit_id', 'id');
         $num = fn ($value) => rtrim(rtrim(number_format((float) $value, 4, '.', ''), '0'), '.');
+        $rangeLabel = $from->format('d/m/Y').' - '.$to->format('d/m/Y');
 
-        $result = DB::transaction(function () use ($request, $departmentId, $storeId, $month, $monthKey, $monthLabel, $summary, $rows, $units, $num) {
-            $code = $this->nextCode($departmentId);
+        $result = DB::transaction(function () use ($request, $list, $departmentId, $storeId, $items, $summaryRows, $units, $num, $rangeLabel) {
             $now = now();
 
-            $id = DB::table(self::TABLE)->insertGetId([
-                'code' => $code,
-                'department_id' => $departmentId,
-                'store_department_id' => $storeId,
-                'month' => (int) $month->format('m'),
-                'year' => (int) $month->format('Y'),
-                'source_month' => $monthKey,
-                'note' => $this->nullIfBlank($request->note)
-                    ?: 'Lập từ tổng hợp đề nghị cấp phát VPP tháng '.$monthLabel.' ('.$summary['departmentCount'].' phòng, '.$summary['requestCount'].' phiếu đề nghị).',
-                'app_status' => 'draft',
-                'status_id' => 1,
-                'created_by' => $this->actor(),
-                'created_at' => $now,
-                'updated_at' => $now,
-            ]);
+            if ($list) {
+                // Thêm vào phiếu nháp có sẵn: tháng cần theo kỳ mua hàng của phiếu đó
+                $id = (int) $list->id;
+                $code = $list->code;
+                $forMonth = sprintf('%04d-%02d-01', (int) $list->year, (int) $list->month);
+                DB::table(self::TABLE)->where('id', $id)->update(['updated_by' => $this->actor(), 'updated_at' => $now]);
+            } else {
+                $code = $this->nextCode($departmentId);
+                $forMonth = sprintf('%04d-%02d-01', (int) $request->year, (int) $request->month);
 
-            foreach ($rows as $row) {
+                $id = DB::table(self::TABLE)->insertGetId($this->payload($request) + [
+                    'code' => $code,
+                    'department_id' => $departmentId,
+                    'store_department_id' => $storeId,
+                    'app_status' => 'draft',
+                    'status_id' => 1,
+                    'created_by' => $this->actor(),
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ]);
+
+                if (! $this->nullIfBlank($request->note)) {
+                    DB::table(self::TABLE)->where('id', $id)->update([
+                        'note' => 'Lập từ tổng hợp đề nghị cấp phát VPP duyệt '.$rangeLabel.' ('.count($items).' VPP).',
+                    ]);
+                }
+            }
+
+            foreach ($items as $item) {
+                $row = $summaryRows->get((int) $item['category_id']);
                 // Căn cứ số lượng: đề nghị từng phòng, tồn khả dụng, tồn tối thiểu của kho
                 $departments = $row->departments->map(fn ($dept) => $dept->short.' '.$num($dept->open))->implode(', ');
 
                 $itemId = DB::table(self::ITEM_TABLE)->insertGetId([
                     'vpp_estimate_id' => $id,
-                    'category_id' => $row->category_id,
+                    'category_id' => (int) $item['category_id'],
                     // Giới hạn 1000 ký tự như ô Mục đích của form sửa VPP
                     'purpose' => mb_strimwidth('Còn phải cấp '.$num($row->open).($departments !== '' ? ' ('.$departments.')' : '')
                         .' · Tồn khả dụng '.$num($row->stock).' · Tồn tối thiểu '.$num($row->min_stock), 0, 1000, '…'),
@@ -634,9 +546,9 @@ class VppEstimateController extends Controller
 
                 DB::table(self::AMOUNT_TABLE)->insert([
                     'vpp_estimate_item_id' => $itemId,
-                    'amount' => $row->buy,
-                    'unit_id' => $units[$row->category_id] ?? null,
-                    'for_month_year' => $month->format('Y-m-01'),
+                    'amount' => (float) $item['amount'],
+                    'unit_id' => $units[$item['category_id']] ?? null,
+                    'for_month_year' => $forMonth,
                     'status_id' => 1,
                     'created_by' => $this->actor(),
                     'created_at' => $now,
@@ -647,11 +559,124 @@ class VppEstimateController extends Controller
             return ['id' => $id, 'code' => $code];
         });
 
+        if ($list) {
+            AuditTrialController::log('Thêm mới', self::ITEM_TABLE, $result['id'], 'NA',
+                'Thêm '.count($items).' '.self::ITEM_LABEL.' từ tổng hợp đề nghị cấp phát VPP duyệt '.$rangeLabel.' vào phiếu '.$result['code']);
+
+            if ($list->app_status !== 'draft') {
+                self::writeHistory($list->id, 'Thêm mặt hàng', null, $list->app_status, $list->app_status,
+                    'Thêm '.count($items).' mặt hàng từ tổng hợp đề nghị vào phiếu.');
+            }
+
+            $recheck = $this->resetStoreCheck($list);
+
+            return redirect()->route(self::EST_ROUTE.'detail', ['id' => $result['id']])
+                ->with('success', 'Đã thêm '.count($items).' VPP chọn từ tổng hợp đề nghị vào phiếu '.$result['code'].'!'.$recheck);
+        }
+
         AuditTrialController::log('Thêm mới', self::TABLE, $result['id'], 'NA',
-            'Lập '.self::LABEL.' '.$result['code'].' từ tổng hợp đề nghị cấp phát VPP tháng '.$monthLabel.' ('.$rows->count().' VPP)');
+            'Lập '.self::LABEL.' '.$result['code'].' từ tổng hợp đề nghị cấp phát VPP duyệt '.$rangeLabel.' ('.count($items).' VPP)');
 
         return redirect()->route(self::EST_ROUTE.'detail', ['id' => $result['id']])
-            ->with('success', 'Đã lập '.self::LABEL.' '.$result['code'].' với '.$rows->count().' VPP cần mua của tháng cấp phát '.$monthLabel.'! Kiểm tra lại rồi bấm "Gửi kho kiểm tra".');
+            ->with('success', 'Đã lập '.self::LABEL.' '.$result['code'].' với '.count($items).' VPP chọn từ tổng hợp đề nghị! Kiểm tra lại rồi bấm "Gửi kho kiểm tra".');
+    }
+
+    /**
+     * XUẤT EXCEL TAB "TỔNG HỢP ĐỀ NGHỊ" - một dòng mỗi VPP, mỗi phòng đề nghị một cột số lượng, kèm
+     * Tổng đề nghị / Đã cấp / Còn phải cấp / Tồn khả dụng / Tồn tối thiểu / Cần mua theo khoảng ngày
+     * duyệt đang lọc. Cách tính: App\Support\VppRequestSummary.
+     */
+    public function summaryExport(Request $request)
+    {
+        $departmentId = $this->departmentId();
+        $storeId = VppStore::isPurchaserDepartment($departmentId) ? VppStore::storeForPurchaser($departmentId) : null;
+
+        if (! $storeId) {
+            return redirect()->back()->with('error', self::ONLY_ADMIN_MESSAGE);
+        }
+
+        [$from, $to] = VppRequestSummary::rangeOf($request->query(VppRequestSummary::FROM_PARAM), $request->query(VppRequestSummary::TO_PARAM));
+        $summary = VppRequestSummary::build($storeId, $from, $to);
+        $rangeLabel = $from->format('d/m/Y').' - '.$to->format('d/m/Y');
+        $departments = $summary['rows']->flatMap(fn ($row) => $row->departments)
+            ->unique('id')
+            ->sortBy('short', SORT_NATURAL | SORT_FLAG_CASE)
+            ->values();
+
+        $spreadsheet = new \PhpOffice\PhpSpreadsheet\Spreadsheet;
+        $spreadsheet->getDefaultStyle()->getFont()->setName('Arimo')->setSize(11);
+        $sheet = $spreadsheet->getActiveSheet();
+        $sheet->setTitle('Tổng hợp đề nghị');
+
+        $headers = array_merge(
+            ['STT', 'Mã VPP', 'Tên VPP', 'ĐVT'],
+            $departments->map(fn ($d) => $d->short)->all(),
+            ['Tổng Đề Nghị', 'Đã Cấp', 'Còn Phải Cấp', 'Tồn Khả Dụng', 'Tồn Tối Thiểu', 'Cần Mua', 'Phiếu Mua Hàng Đang Mở']
+        );
+        $colCount = count($headers);
+        $lastCol = \PhpOffice\PhpSpreadsheet\Cell\Coordinate::stringFromColumnIndex($colCount);
+        $buyCol = \PhpOffice\PhpSpreadsheet\Cell\Coordinate::stringFromColumnIndex($colCount - 1);
+
+        $sheet->setCellValue('A1', 'TỔNG HỢP ĐỀ NGHỊ CẤP PHÁT VPP - DUYỆT '.$rangeLabel);
+        $sheet->mergeCells('A1:'.$lastCol.'1');
+        $sheet->getStyle('A1')->getFont()->setBold(true)->setSize(14);
+        $sheet->setCellValue('A2', 'Kho: '.(DB::table('deparments')->where('id', $storeId)->value('name') ?: 'NA')
+            .' - '.$summary['requestCount'].' phiếu, '.$summary['departmentCount'].' phòng - Xuất lúc '.now()->format('d/m/Y H:i').' bởi '.$this->actor());
+        $sheet->mergeCells('A2:'.$lastCol.'2');
+        $sheet->getStyle('A2')->getFont()->setItalic(true)->setSize(10);
+
+        $sheet->fromArray($headers, null, 'A4');
+        $r = 5;
+
+        foreach ($summary['rows'] as $i => $row) {
+            $byDept = $row->departments->keyBy('id');
+            $values = [$i + 1, $row->code, $row->name, $row->unit];
+
+            foreach ($departments as $d) {
+                $values[] = isset($byDept[$d->id]) ? $byDept[$d->id]->requested : null;
+            }
+
+            array_push($values, $row->requested, $row->issued, $row->open, $row->stock, $row->min_stock, $row->buy,
+                collect($row->purchasing)->map(fn ($ref) => $ref['code'].' ('.$ref['status'].')')->implode(', '));
+            $sheet->fromArray($values, null, 'A'.$r, true);
+            $r++;
+        }
+
+        $lastRow = max($r - 1, 4);
+        $headStyle = $sheet->getStyle('A4:'.$lastCol.'4');
+        $headStyle->getFont()->setBold(true)->getColor()->setRGB('FFFFFF');
+        $headStyle->getFill()->setFillType(\PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID)->getStartColor()->setRGB('2E7BC4');
+        $headStyle->getAlignment()->setHorizontal('center')->setVertical('center')->setWrapText(true);
+        $sheet->getRowDimension(4)->setRowHeight(32);
+        $sheet->getStyle('A4:'.$lastCol.$lastRow)->getBorders()->getAllBorders()
+            ->setBorderStyle(\PhpOffice\PhpSpreadsheet\Style\Border::BORDER_THIN)->getColor()->setRGB('B7C9DB');
+
+        if ($r > 5) {
+            $sheet->getStyle($buyCol.'5:'.$buyCol.$lastRow)->getFont()->setBold(true)->getColor()->setRGB('C2410C');
+            $sheet->getStyle('A5:A'.$lastRow)->getAlignment()->setHorizontal('center');
+            $sheet->getStyle('D5:D'.$lastRow)->getAlignment()->setHorizontal('center');
+        }
+
+        $sheet->getColumnDimension('A')->setWidth(6);
+        $sheet->getColumnDimension('B')->setWidth(12);
+        $sheet->getColumnDimension('C')->setWidth(42);
+        $sheet->getColumnDimension('D')->setWidth(8);
+
+        for ($c = 5; $c < $colCount; $c++) {
+            $sheet->getColumnDimension(\PhpOffice\PhpSpreadsheet\Cell\Coordinate::stringFromColumnIndex($c))->setWidth(12);
+        }
+
+        $sheet->getColumnDimension($lastCol)->setWidth(30);
+        $sheet->freezePane('E5');
+
+        AuditTrialController::log('Xuất Excel', self::TABLE, 0, null,
+            'Xuất Excel tổng hợp đề nghị cấp phát VPP duyệt '.$rangeLabel.' ('.$summary['rows']->count().' VPP)');
+
+        $fileName = 'TongHopDeNghiVPP_'.$from->format('Ymd').'_'.$to->format('Ymd').'_'.now()->format('His').'.xlsx';
+
+        return response()->streamDownload(function () use ($spreadsheet) {
+            (new \PhpOffice\PhpSpreadsheet\Writer\Xlsx($spreadsheet))->save('php://output');
+        }, $fileName, ['Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet']);
     }
 
     /** Hành Chính gửi phiếu nháp / bị từ chối cho HC-Kho VPP kiểm tra số lượng theo tồn kho. */
@@ -709,8 +734,10 @@ class VppEstimateController extends Controller
     }
 
     /**
-     * HC-Kho VPP sửa số lượng của MỘT VPP (mỗi tháng một ô) theo tình hình tồn kho. Lần sửa đầu giữ
-     * số Hành Chính đề xuất ở proposed_amount để thấy kho đã đổi gì. Số 0 = kho đủ hàng, không cần mua.
+     * HC-Kho VPP sửa số lượng của MỘT VPP theo tồn kho, ngay trên ô số lượng của dòng chi tiết (bỏ
+     * nút "Sửa SL" + modal 17/12/2026). Lần sửa đầu giữ số Hành Chính lập ở proposed_amount (hiện gạch
+     * ngang bên cạnh); sửa tiếp vẫn giữ số đó. Số 0 = kho đủ hàng, không cần mua. Phiếu mua 1 tháng:
+     * phiếu cũ nhiều dòng tháng thì gộp về dòng đầu, số đề xuất = tổng các dòng.
      */
     public function storeAdjust(Request $request)
     {
@@ -729,63 +756,68 @@ class VppEstimateController extends Controller
         }
 
         $validator = Validator::make($request->all(), [
-            'amounts' => ['required', 'array'],
-            'amounts.*' => ['required', 'numeric', 'min:0', 'max:999999999'],
-            'note' => ['nullable', 'max:255'],
+            'amount' => ['required', 'numeric', 'min:0', 'max:999999999'],
         ], [
-            'amounts.required' => 'Không có số lượng nào để sửa.',
-            'amounts.*.required' => 'Vui lòng nhập số lượng (nhập 0 nếu không cần mua).',
-            'amounts.*.numeric' => 'Số lượng phải là số.',
-            'amounts.*.min' => 'Số lượng không được âm.',
-            'amounts.*.max' => 'Số lượng quá lớn.',
-            'note.max' => 'Lý do tối đa 255 ký tự.',
+            'amount.required' => 'Vui lòng nhập số lượng (nhập 0 nếu kho đủ hàng, không cần mua).',
+            'amount.numeric' => 'Số lượng phải là số.',
+            'amount.min' => 'Số lượng không được âm.',
+            'amount.max' => 'Số lượng quá lớn.',
         ]);
 
         if ($validator->fails()) {
-            return redirect()->back()->withErrors($validator, 'storeAdjustErrors')->with('error', $validator->errors()->first())->withInput();
+            return redirect()->back()->with('error', $validator->errors()->first());
         }
 
         $rows = DB::table(self::AMOUNT_TABLE)
             ->where('vpp_estimate_item_id', $item->id)
             ->where('active', 1)
-            ->get()
-            ->keyBy('id');
+            ->orderBy('for_month_year')
+            ->orderBy('id')
+            ->get();
 
-        $num = fn ($value) => rtrim(rtrim(number_format((float) $value, 4, '.', ','), '0'), '.');
-        $changes = [];
+        if ($rows->isEmpty()) {
+            return redirect()->back()->with('error', 'VPP này chưa có số lượng để kho sửa!');
+        }
 
-        DB::transaction(function () use ($request, $rows, $num, &$changes) {
-            foreach ((array) $request->input('amounts', []) as $amountId => $value) {
-                $row = $rows->get((int) $amountId);
+        $amount = (float) $request->input('amount');
+        $before = (float) $rows->sum('amount');
 
-                if (! $row || abs((float) $value - (float) $row->amount) < 0.00005) {
-                    continue;
-                }
-
-                DB::table(self::AMOUNT_TABLE)->where('id', $row->id)->update([
-                    'amount' => (float) $value,
-                    'proposed_amount' => $row->proposed_amount ?? $row->amount,
-                    'updated_by' => $this->actor(),
-                    'updated_at' => now(),
-                ]);
-
-                $changes[] = \Carbon\Carbon::parse($row->for_month_year)->format('m/Y').': '.$num($row->amount).' → '.$num($value);
-            }
-        });
-
-        if (! $changes) {
+        if ($rows->count() === 1 && abs($before - $amount) < 0.00005) {
             return redirect()->back()->with('success', 'Số lượng không thay đổi.');
         }
 
+        // Số Hành Chính lập: giữ nguyên từ lần kho sửa đầu tiên
+        $proposed = $rows->whereNotNull('proposed_amount')->count()
+            ? (float) $rows->sum(fn ($row) => $row->proposed_amount ?? $row->amount)
+            : $before;
+
+        DB::transaction(function () use ($rows, $item, $amount, $proposed) {
+            $keep = $rows->first();
+
+            DB::table(self::AMOUNT_TABLE)->where('id', $keep->id)->update([
+                'amount' => $amount,
+                'proposed_amount' => $proposed,
+                'updated_by' => $this->actor(),
+                'updated_at' => now(),
+            ]);
+
+            DB::table(self::AMOUNT_TABLE)
+                ->where('vpp_estimate_item_id', $item->id)
+                ->where('active', 1)
+                ->where('id', '<>', $keep->id)
+                ->update(['active' => 0, 'updated_by' => $this->actor(), 'updated_at' => now()]);
+        });
+
+        $num = fn ($value) => rtrim(rtrim(number_format((float) $value, 4, '.', ','), '0'), '.');
         $name = $item->category_id
             ? DB::table('vpp_categories')->leftJoin('vpp_names', 'vpp_categories.vpp_names_id', '=', 'vpp_names.id')->where('vpp_categories.id', $item->category_id)->value('vpp_names.name')
             : $item->material_name;
-        $note = $name.' - '.implode('; ', $changes).($this->nullIfBlank($request->note) ? '. Lý do: '.$request->note : '');
+        $note = $name.': '.$num($before).' → '.$num($amount).' (Hành Chính lập '.$num($proposed).')';
 
         self::writeHistory($list->id, 'Kho sửa số lượng', null, $list->app_status, $list->app_status, $note);
-        AuditTrialController::log('Cập nhật', self::AMOUNT_TABLE, $item->id, 'Phiếu '.$list->code, 'Kho sửa số lượng: '.$note);
+        AuditTrialController::log('Cập nhật', self::AMOUNT_TABLE, $item->id, 'Phiếu '.$list->code.' - '.$name.': '.$num($before), 'Kho sửa số lượng: '.$num($amount).' (Hành Chính lập '.$num($proposed).')');
 
-        return redirect()->back()->with('success', 'Đã sửa số lượng '.$name.' theo tồn kho!');
+        return redirect()->back()->with('success', 'Đã sửa số lượng '.$name.': '.$num($before).' → '.$num($amount).'.');
     }
 
     /** HC-Kho VPP xác nhận đã kiểm tra xong: Hành Chính được trình ký. */
@@ -1107,56 +1139,103 @@ class VppEstimateController extends Controller
         return redirect()->back()->with('success', 'Đã thêm '.count($itemIds).' '.self::ITEM_LABEL.' vào phiếu '.$list->code.'!'.$recheck);
     }
 
-    public function updateItem(Request $request)
+    /**
+     * Sửa số lượng mua của MỘT VPP ngay trên dòng chi tiết phiếu (đã bỏ modal "Cập Nhật VPP Mua
+     * Hàng" 17/12/2026). Phiếu VPP chỉ mua cho 1 tháng = tháng của phiếu nên mỗi VPP giữ 1 dòng số
+     * lượng; phiếu cũ còn nhiều dòng tháng thì gộp về dòng đầu. JS gửi ngầm (header X-WMS-Soft):
+     * thành công 'success', còn phải gửi kho kiểm tra lại thì báo thêm ở 'warning' để trang tải lại.
+     */
+    public function updateItemAmount(Request $request)
     {
         [$item, $list] = $this->findItem($request->id);
 
         if (! $item) {
-            return redirect()->back()->with('error', 'Không tìm thấy '.self::ITEM_LABEL.' cần cập nhật!');
+            return redirect()->back()->with('error', 'Không tìm thấy '.self::ITEM_LABEL.' cần sửa số lượng!');
+        }
+
+        if (! user_can('estimate_vpp_update')) {
+            return redirect()->back()->with('error', 'Bạn không có quyền sửa phiếu mua hàng VPP!');
         }
 
         if (! $this->editable($list)) {
-            return redirect()->back()->with('error', $this->lockedMessage($list, 'sửa VPP'));
+            return redirect()->back()->with('error', $this->lockedMessage($list, 'sửa số lượng'));
         }
 
-        $this->pruneEmptyAmounts($request);
+        $validator = Validator::make($request->all(), [
+            'amount' => ['required', 'numeric', 'min:0.0001', 'max:999999999'],
+        ], [
+            'amount.required' => 'Vui lòng nhập số lượng mua hàng.',
+            'amount.numeric' => 'Số lượng mua hàng phải là số.',
+            'amount.min' => 'Số lượng mua hàng phải lớn hơn 0 (không mua thì xoá VPP khỏi phiếu).',
+            'amount.max' => 'Số lượng mua hàng quá lớn.',
+        ]);
 
-        $validator = Validator::make($request->all(), $this->itemRules(), $this->itemMessages());
+        if ($validator->fails()) {
+            return redirect()->back()->with('error', $validator->errors()->first());
+        }
 
-        $validator->after(function ($validator) use ($request, $list, $item) {
-            if ($request->input('source') !== 'category') {
+        $rows = DB::table(self::AMOUNT_TABLE)
+            ->where('vpp_estimate_item_id', $item->id)
+            ->where('active', 1)
+            ->orderBy('for_month_year')
+            ->orderBy('id')
+            ->get();
+
+        $amount = (float) $request->input('amount');
+        $before = (float) $rows->sum('amount');
+
+        if ($rows->count() === 1 && abs($before - $amount) < 0.00005) {
+            return redirect()->back()->with('success', 'Số lượng không thay đổi.');
+        }
+
+        DB::transaction(function () use ($rows, $item, $list, $amount) {
+            $keep = $rows->first();
+
+            if ($keep) {
+                // HC sửa lại: bỏ dấu "kho đã sửa" cũ, kho kiểm tra lại sẽ ghi số đề xuất mới
+                DB::table(self::AMOUNT_TABLE)->where('id', $keep->id)->update([
+                    'amount' => $amount,
+                    'proposed_amount' => null,
+                    'updated_by' => $this->actor(),
+                    'updated_at' => now(),
+                ]);
+
+                DB::table(self::AMOUNT_TABLE)
+                    ->where('vpp_estimate_item_id', $item->id)
+                    ->where('active', 1)
+                    ->where('id', '<>', $keep->id)
+                    ->update(['active' => 0, 'updated_by' => $this->actor(), 'updated_at' => now()]);
+
                 return;
             }
 
-            $errors = $this->duplicateCategoryErrors((int) $list->id, ['category_id' => $request->input('category_id')], (int) $item->id);
-
-            foreach ($errors as $key => $message) {
-                $validator->errors()->add($key, $message);
-            }
+            $this->saveAmountRows($item->id, [[
+                'amount' => $amount,
+                'unit_id' => $item->category_id ? DB::table('vpp_categories')->where('id', $item->category_id)->value('unit_id') : null,
+                'for_month_year' => sprintf('%04d-%02d', $list->year, $list->month),
+            ]]);
         });
 
-        if ($validator->fails()) {
-            return redirect()->back()->withErrors($validator, 'itemUpdateErrors')->withInput();
-        }
+        DB::table(self::ITEM_TABLE)->where('id', $item->id)->update([
+            'updated_by' => $this->actor(),
+            'updated_at' => now(),
+        ]);
 
-        DB::transaction(function () use ($request, $item) {
-            DB::table(self::ITEM_TABLE)->where('id', $item->id)->update($this->itemPayload($request) + [
-                'updated_by' => $this->actor(),
-                'updated_at' => now(),
-            ]);
-
-            DB::table(self::AMOUNT_TABLE)->where('vpp_estimate_item_id', $item->id)->update(['active' => 0]);
-            $this->saveAmounts($item->id, $request);
-        });
+        $num = fn ($value) => rtrim(rtrim(number_format((float) $value, 4, '.', ','), '0'), '.');
+        $name = $item->category_id
+            ? DB::table('vpp_categories')->leftJoin('vpp_names', 'vpp_categories.vpp_names_id', '=', 'vpp_names.id')->where('vpp_categories.id', $item->category_id)->value('vpp_names.name')
+            : $item->material_name;
+        $note = $name.': '.$num($before).' → '.$num($amount);
 
         if ($list->app_status !== 'draft') {
-            AuditTrialController::log('Cập nhật', self::ITEM_TABLE, $item->id, 'Phiếu '.$list->code, 'Sửa '.self::ITEM_LABEL);
-            self::writeHistory($list->id, 'Sửa mặt hàng', null, $list->app_status, $list->app_status, 'Chỉnh sửa mặt hàng trong phiếu.');
+            AuditTrialController::log('Cập nhật', self::AMOUNT_TABLE, $item->id, 'Phiếu '.$list->code.' - '.$name.': '.$num($before), 'Sửa số lượng: '.$num($amount));
+            self::writeHistory($list->id, 'Sửa số lượng', null, $list->app_status, $list->app_status, $note);
         }
 
-        $recheck = $this->resetStoreCheck($list);
+        $response = redirect()->back()->with('success', 'Đã sửa số lượng '.$note.'.');
+        $recheck = trim($this->resetStoreCheck($list));
 
-        return redirect()->back()->with('success', 'Cập nhật '.self::ITEM_LABEL.' thành công!'.$recheck);
+        return $recheck !== '' ? $response->with('warning', $recheck) : $response;
     }
 
     public function deleteItem(Request $request)
@@ -1607,16 +1686,6 @@ class VppEstimateController extends Controller
             ->all();
     }
 
-    private function pruneEmptyAmounts(Request $request): void
-    {
-        $rows = array_values(array_filter(
-            (array) $request->input('amounts', []),
-            fn ($line) => trim((string) ($line['amount'] ?? '')) !== ''
-        ));
-
-        $request->merge(['amounts' => $rows]);
-    }
-
     /**
      * Modal thêm nhiều VPP: bỏ các dòng trống hoàn toàn (chưa chọn/gõ VPP, không số
      * lượng, không thông tin) rồi đánh số lại, để lỗi validate trỏ đúng dòng đang hiện.
@@ -1687,11 +1756,6 @@ class VppEstimateController extends Controller
         }
 
         return $names;
-    }
-
-    private function saveAmounts(int $itemId, Request $request): void
-    {
-        $this->saveAmountRows($itemId, (array) $request->input('amounts', []));
     }
 
     /** Ghi các dòng số lượng [amount, unit_id, for_month_year 'Y-m']; dòng thiếu số hoặc tháng thì bỏ qua. */
@@ -1940,38 +2004,7 @@ class VppEstimateController extends Controller
      |  KIỂM TRA DỮ LIỆU NHẬP
      ========================================================== */
 
-    /** Quy tắc cho các dòng VPP chọn từ tab "Danh sách VPP cần dự trù". */
-    private function watchlistItemRules(): array
-    {
-        return [
-            'items' => ['required', 'array', 'min:1'],
-            'items.*.category_id' => ['nullable', 'exists:vpp_categories,id'],
-            'items.*.material_name' => ['nullable', 'max:255'],
-            'items.*.technical_information' => ['nullable', 'max:1000'],
-            'items.*.purpose' => ['nullable', 'max:1000'],
-            'items.*.amount' => ['required', 'numeric', 'min:0.0001'],
-            'items.*.unit_id' => ['required', 'exists:units,id'],
-            'items.*.for_month_year' => ['required', 'date_format:Y-m'],
-        ];
-    }
 
-    private function watchlistItemMessages(): array
-    {
-        return [
-            'items.required' => 'Vui lòng chọn ít nhất một VPP để lập phiếu mua hàng.',
-            'items.min' => 'Vui lòng chọn ít nhất một VPP để lập phiếu mua hàng.',
-            'items.*.category_id.exists' => 'VPP được chọn không tồn tại trong danh mục.',
-            'items.*.material_name.max' => 'Tên VPP tối đa 255 ký tự.',
-            'items.*.purpose.max' => 'Mục đích sử dụng tối đa 1000 ký tự.',
-            'items.*.amount.required' => 'Vui lòng nhập số lượng mua hàng cho mọi VPP đã chọn.',
-            'items.*.amount.numeric' => 'Số lượng mua hàng phải là số.',
-            'items.*.amount.min' => 'Số lượng mua hàng phải lớn hơn 0.',
-            'items.*.unit_id.required' => 'Vui lòng chọn đơn vị tính cho mọi VPP đã chọn.',
-            'items.*.unit_id.exists' => 'Đơn vị tính không hợp lệ.',
-            'items.*.for_month_year.required' => 'Vui lòng chọn tháng cần dùng cho mọi VPP đã chọn.',
-            'items.*.for_month_year.date_format' => 'Tháng cần dùng không hợp lệ.',
-        ];
-    }
 
     private function rules(): array
     {
@@ -2002,27 +2035,7 @@ class VppEstimateController extends Controller
         ];
     }
 
-    private function itemRules(): array
-    {
-        return [
-            'source' => ['required', 'in:category,manual'],
-            'category_id' => ['required_if:source,category', 'nullable', 'exists:vpp_categories,id'],
-            'material_name' => ['required_if:source,manual', 'nullable', 'max:255'],
-            'technical_information' => ['nullable', 'max:1000'],
-            'purpose' => ['nullable', 'max:1000'],
-            'amounts' => ['required', 'array', 'min:1'],
-            'amounts.*.amount' => ['required', 'numeric', 'min:0.0001'],
-            'amounts.*.unit_id' => ['required', 'exists:units,id'],
-            'amounts.*.for_month_year' => ['required', 'date_format:Y-m'],
-        ];
-    }
-
-    private function itemPayload(Request $request): array
-    {
-        return $this->itemPayloadFrom($request->all());
-    }
-
-    /** Payload một mặt hàng từ mảng dữ liệu (form sửa 1 dòng hoặc 1 dòng items[i] của modal thêm nhiều). */
+    /** Payload một mặt hàng từ 1 dòng items[i] của modal thêm nhiều VPP. */
     private function itemPayloadFrom(array $line): array
     {
         $fromCategory = ($line['source'] ?? '') === 'category';
@@ -2080,29 +2093,6 @@ class VppEstimateController extends Controller
             'periods.required' => 'Vui lòng khai ít nhất một tháng cần dùng.',
             'periods.*.date_format' => 'Tháng cần dùng không hợp lệ.',
             'periods.*.distinct' => 'Các cột tháng cần dùng bị trùng nhau.',
-        ];
-    }
-
-    private function itemMessages(): array
-    {
-        return [
-            'source.required' => 'Vui lòng chọn nguồn VPP.',
-            'source.in' => 'Nguồn VPP không hợp lệ.',
-            'category_id.required_if' => 'Vui lòng chọn VPP trong danh mục.',
-            'category_id.exists' => 'VPP được chọn không tồn tại trong danh mục.',
-            'material_name.required_if' => 'Vui lòng nhập tên VPP ngoài danh mục.',
-            'material_name.max' => 'Tên VPP tối đa 255 ký tự.',
-            'technical_information.max' => 'Thông tin kỹ thuật tối đa 1000 ký tự.',
-            'purpose.max' => 'Mục đích sử dụng tối đa 1000 ký tự.',
-            'amounts.required' => 'Vui lòng khai ít nhất một dòng số lượng theo tháng.',
-            'amounts.min' => 'Vui lòng khai ít nhất một dòng số lượng theo tháng.',
-            'amounts.*.amount.required' => 'Vui lòng nhập số lượng mua hàng.',
-            'amounts.*.amount.numeric' => 'Số lượng mua hàng phải là số.',
-            'amounts.*.amount.min' => 'Số lượng mua hàng phải lớn hơn 0.',
-            'amounts.*.unit_id.required' => 'Vui lòng chọn đơn vị tính.',
-            'amounts.*.unit_id.exists' => 'Đơn vị tính không hợp lệ.',
-            'amounts.*.for_month_year.required' => 'Vui lòng chọn tháng cần dùng.',
-            'amounts.*.for_month_year.date_format' => 'Tháng cần dùng không hợp lệ.',
         ];
     }
 

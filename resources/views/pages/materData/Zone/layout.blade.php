@@ -3,8 +3,9 @@
 | Vẽ hình dạng phòng (đa giác: kéo chấm tròn ở góc, bấm dấu + giữa cạnh để thêm góc, nhấp đúp vào góc để xoá),
 | đặt cửa ra vào (kéo dọc tường, kéo hai đầu để đổi bề rộng), rồi đặt các kệ/tủ đã xây vào phòng: kéo thả trên sơ đồ
 | nhìn từ trên xuống, xoay hướng mặt trước, chỉnh kích thước; bên phải là cả phòng ở 3D (pages/shared/shelf3d).
-| Tủ xếp chồng: s.below = id tủ nằm ngay bên dưới (null = trên sàn). Cả chồng dùng chung chỗ đặt, bề ngang / sâu, hướng;
-| kéo tủ thả lên tủ cùng kích thước hoặc chọn ô "Đặt trên tủ". Sơ đồ 2D vẽ mỗi chồng một khối (đại diện = tủ dưới cùng).
+| Tủ xếp chồng: s.below = id tủ nằm ngay bên dưới (null = trên sàn). Cả chồng cùng tâm, cùng hướng; tủ trên có bề ngang /
+| bề sâu nhỏ hơn hoặc bằng tủ ngay dưới (tủ nhỏ đặt giữa nóc tủ lớn). Kéo tủ thả lên tủ khác hoặc chọn ô "Đặt trên tủ".
+| Sơ đồ 2D vẽ mỗi chồng một khối (đại diện = tủ dưới cùng, lớn nhất), tủ nhỏ hơn bên trên vẽ khung nét đứt bên trong.
 | Phòng lưu dạng đa giác toạ độ mét (App\Support\RoomLayout), cửa = { cạnh, cách góc đầu cạnh, rộng }.
 | Dữ liệu tải/lưu qua ZoneStructureController::layout() / saveLayout(). Mở từ màn Cấu trúc kho:
 |   window.ZoneLayout.open(warehouse, { onDirty(bool), onOpenShelf(id) })
@@ -536,6 +537,15 @@
         border-right: none;
     }
 
+    /* tủ nhỏ hơn xếp chồng bên trên: khung nét đứt giữa nóc tủ dưới */
+    .zl-shelf-up {
+        position: absolute;
+        border: 1.5px dashed var(--primary-dark);
+        border-radius: 2px;
+        background: rgba(255, 255, 255, 0.35);
+        pointer-events: none;
+    }
+
     /* mép trước của kệ: vạch đậm + mũi tên chỉ hướng lấy hàng */
     .zl-shelf-front {
         position: absolute;
@@ -944,9 +954,11 @@
             clampDoor();
         }
 
-        // Giữ tâm kệ để khung chiếm chỗ nằm trọn trong phòng (kệ lớn hơn phòng thì đặt giữa).
+        // Giữ tâm kệ để khung chiếm chỗ nằm trọn trong phòng (kệ lớn hơn phòng thì đặt giữa). Tủ trong chồng xét theo
+        // tủ dưới cùng (lớn nhất) vì cả chồng cùng tâm.
         function clampCenter(s, x, y, rot) {
-            var b = box(s, 0, 0, rot), bb = bounds();
+            var base = s.placed ? rootOf(s) : s;
+            var b = box(base, 0, 0, rot != null ? rot : s.rotation), bb = bounds();
             var hw = -b[0], hd = -b[1];
             return {
                 x: hw * 2 > bb.maxX - bb.minX ? (bb.minX + bb.maxX) / 2 : clamp(x, bb.minX + hw, bb.maxX - hw),
@@ -1000,20 +1012,23 @@
             return S.limits.maxHeight || 15;
         }
 
-        // Cùng bề ngang + bề sâu; kệ chưa từng khai kích thước (đang dùng số gợi ý) thì lấy theo tủ bên dưới.
-        function sameSize(s, target) {
-            return !s.sized || (Math.abs(s.width - target.width) < EPS && Math.abs(s.depth - target.depth) < EPS);
+        // Tủ s đặt được lên tủ target: bề ngang + bề sâu không lớn hơn (tủ nhỏ lên tủ lớn); kệ chưa từng khai kích thước
+        // (đang dùng số gợi ý) thì lấy theo tủ bên dưới.
+        function fitsOn(s, target) {
+            return !s.sized || (s.width <= target.width + EPS && s.depth <= target.depth + EPS);
         }
 
-        // Cả chồng đi theo một tủ: cùng chỗ, cùng bề ngang / sâu, cùng hướng
+        // Cả chồng đi theo một tủ: cùng tâm, cùng hướng; tủ chưa khai kích thước lấy kích thước tủ ngay dưới
         function syncStack(s) {
-            stackOf(s).forEach(function(o) {
+            stackOf(s).forEach(function(o, i, list) {
                 o.x = s.x;
                 o.y = s.y;
-                o.width = s.width;
-                o.depth = s.depth;
                 o.rotation = s.rotation;
-                o.sized = s.sized || o.sized;
+                if (i && !o.sized) {
+                    o.width = list[i - 1].width;
+                    o.depth = list[i - 1].depth;
+                    o.sized = list[i - 1].sized;
+                }
             });
         }
 
@@ -1033,9 +1048,10 @@
         // Vì sao không xếp được cả nhóm `list` lên chồng có `target` (trống = xếp được)
         function stackError(list, target) {
             var dest = stackOf(target);
-            if (!list.every(function(o) { return sameSize(o, dest[0]); })) {
-                return 'Chỉ xếp chồng được các tủ cùng bề ngang và bề sâu: ' + list[0].code + ' là ' + fmt(list[0].width) + ' × ' + fmt(list[0].depth) +
-                    ' m, ' + dest[0].code + ' là ' + fmt(dest[0].width) + ' × ' + fmt(dest[0].depth) + ' m.';
+            var top = dest[dest.length - 1];
+            if (!fitsOn(list[0], top)) {
+                return 'Chỉ đặt được tủ nhỏ hơn hoặc bằng lên tủ lớn hơn: ' + list[0].code + ' là ' + fmt(list[0].width) + ' × ' + fmt(list[0].depth) +
+                    ' m, lớn hơn tủ ' + top.code + ' bên dưới (' + fmt(top.width) + ' × ' + fmt(top.depth) + ' m).';
             }
             var total = stackHeight(dest.concat(list));
             return total > maxHeight() + EPS ? 'Chồng tủ sẽ cao ' + fmt(total) + ' m, vượt quá ' + fmt(maxHeight()) + ' m.' : '';
@@ -1069,9 +1085,17 @@
         function swapInStack(s, dir) {
             var list = stackOf(s), i = list.indexOf(s), j = i + dir;
             if (j < 0 || j >= list.length) return;
+            var lo = list[Math.min(i, j)], hi = list[Math.max(i, j)];
+            // Sau khi đổi, tủ hi nằm dưới tủ lo: tủ lớn hơn không được lên trên tủ nhỏ
+            if (!fitsOn(lo, hi)) {
+                toast('warning', 'Không đổi chỗ được: tủ ' + lo.code + ' (' + fmt(lo.width) + ' × ' + fmt(lo.depth) + ' m) lớn hơn tủ ' +
+                    hi.code + ' (' + fmt(hi.width) + ' × ' + fmt(hi.depth) + ' m), tủ lớn không đặt lên tủ nhỏ được.');
+                return;
+            }
             list[i] = list[j];
             list[j] = s;
             list.forEach(function(o, k) { o.below = k ? list[k - 1].id : null; });
+            syncStack(list[0]);
         }
 
         // Kệ nào đang trùng chỗ kệ khác ('clash'), nằm ra ngoài phòng ('out') hoặc chồng quá cao ('tall'). Xét theo chồng.
@@ -1244,6 +1268,11 @@
                         stack.map(function(o) { return o.code; }).join(', ') : s.code + ' - ' + s.name) + ' · mặt trước hướng ' + ROTATION_LABELS[s.rotation]) + '"' +
                     ' style="left:' + ((s.x - s.width / 2) * sc) + 'px;top:' + ((s.y - s.depth / 2) * sc) + 'px;width:' + (s.width * sc) +
                     'px;height:' + (s.depth * sc) + 'px;transform:rotate(' + s.rotation + 'deg)">' + cols +
+                    // Tủ nhỏ hơn xếp bên trên: khung nét đứt ở giữa nóc tủ dưới
+                    stack.slice(1).filter(function(o) { return o.width < s.width - EPS || o.depth < s.depth - EPS; }).map(function(o) {
+                        return '<span class="zl-shelf-up" title="' + esc(o.code) + ' (' + fmt(o.width) + ' × ' + fmt(o.depth) + ' m) đặt bên trên" style="left:' +
+                            ((s.width - o.width) / 2 * sc) + 'px;top:' + ((s.depth - o.depth) / 2 * sc) + 'px;width:' + (o.width * sc) + 'px;height:' + (o.depth * sc) + 'px"></span>';
+                    }).join('') +
                     '<span class="zl-shelf-front"></span>' +
                     '<span class="zl-shelf-label" style="transform:translate(-50%,-50%) rotate(' + (-s.rotation) + 'deg)">' + codes.join('<br>') +
                     (many ? '<small>Chồng ' + stack.length + '</small>' : '') +
@@ -1300,12 +1329,12 @@
             var html = '<option value="">' + (s.placed ? 'Trên sàn' : 'Chưa đặt') + '</option>';
             if (below) html += '<option value="keep" selected>Trên ' + esc(below.code) + '</option>';
             roots().forEach(function(r) {
-                if (r === own || r === s || !sameSize(s, r)) return;
                 var list = stackOf(r);
+                if (r === own || r === s || !fitsOn(s, list[list.length - 1])) return;
                 html += '<option value="' + r.id + '">Trên ' + esc(list[list.length - 1].code) + (list.length > 1 ? ' (chồng ' + list.length + ' tủ)' : '') + '</option>';
             });
             return '<div class="zl-field"><label>Đặt trên tủ</label><select class="zl-on"' + (editable() ? '' : ' disabled') +
-                ' title="Xếp chồng lên tủ cùng bề ngang và bề sâu">' + html + '</select></div>';
+                ' title="Xếp chồng lên tủ có bề ngang và bề sâu lớn hơn hoặc bằng (tủ nhỏ đặt giữa nóc tủ lớn)">' + html + '</select></div>';
         }
 
         function stackList(s) {
@@ -1330,7 +1359,7 @@
             if (!s) {
                 el.selected.innerHTML = '<div class="zl-sel-empty"><i class="fas fa-hand-pointer mr-1"></i>' +
                     'Bấm vào một kệ/tủ trên sơ đồ hoặc mô hình 3D để chỉnh vị trí, kích thước và hướng mặt trước.' +
-                    (editable() ? ' Phím mũi tên dời kệ 0,1 m (giữ Shift: 0,5 m), phím R xoay, Delete gỡ khỏi mặt bằng. Kéo tủ thả lên tủ cùng kích thước để xếp chồng.' : '') + '</div>';
+                    (editable() ? ' Phím mũi tên dời kệ 0,1 m (giữ Shift: 0,5 m), phím R xoay, Delete gỡ khỏi mặt bằng. Kéo tủ thả lên tủ lớn hơn hoặc bằng để xếp chồng.' : '') + '</div>';
                 return;
             }
 
@@ -1390,8 +1419,13 @@
                 c.tiers.forEach(function(t) { levels = Math.max(levels, t.position); });
             });
             var topDown = s.tier_order === 'top_down';
+            // Ô chồng nhiều lớp (Vị trí cao): tầng cao thêm cho đủ chỗ xếp từng lớp
+            var stack = 1;
+            (s.columns || []).forEach(function(c) {
+                c.tiers.forEach(function(t) { stack = Math.max(stack, t.layers || 1); });
+            });
             return {
-                unit: 16, gap: 3, pad: 7, tierHeight: 46, boxHeight: 12, levels: levels,
+                unit: 16, gap: 3, pad: 7, tierHeight: 46 + (stack - 1) * 16, boxHeight: 12, levels: levels,
                 columns: (s.columns || []).map(function(c) {
                     return {
                         label: c.name,
@@ -1402,15 +1436,19 @@
                                 (t.busy || []).forEach(function(k) { busy[k] = true; });
                                 // Ô đã chia sẻ cho bộ phận khác: tam giác màu nhấn ở góc (WmsShelf3d share)
                                 (t.shared || []).forEach(function(k) { shared[k] = true; });
-                                for (var d = 1; d <= t.depth; d++) {
-                                    for (var p = 1; p <= t.max; p++) {
-                                        var on = busy[p + ':' + d];
-                                        list.push({ p: p, d: d, box: !!on, color: on ? '#2E7BC4' : null, share: !!shared[p + ':' + d] });
+                                // Khoá ô "<ngang>:<sâu>", lớp chồng từ 2 trở lên thêm ":<lớp>" (ZoneStructureController::cellKey)
+                                for (var l = 1; l <= (t.layers || 1); l++) {
+                                    for (var d = 1; d <= t.depth; d++) {
+                                        for (var p = 1; p <= t.max; p++) {
+                                            var key = p + ':' + d + (l > 1 ? ':' + l : '');
+                                            var on = busy[key];
+                                            list.push({ p: p, d: d, l: l, box: !!on, color: on ? '#2E7BC4' : null, share: !!shared[key] });
+                                        }
                                     }
                                 }
                             }
                             return {
-                                label: t.name, first: t.position === 1, max: t.max, depth: t.depth, texture: !cells,
+                                label: t.name, first: t.position === 1, max: t.max, depth: t.depth, layers: t.layers || 1, texture: !cells,
                                 level: topDown ? levels - t.position : t.position - 1, cells: list
                             };
                         })
@@ -1424,7 +1462,7 @@
             var placed = S.shelves.filter(function(s) { return s.placed; });
             var total = placed.reduce(function(sum, s) {
                 return sum + (s.columns || []).reduce(function(a, c) {
-                    return a + c.tiers.reduce(function(b, t) { return b + t.max * t.depth; }, 0);
+                    return a + c.tiers.reduce(function(b, t) { return b + t.max * t.depth * (t.layers || 1); }, 0);
                 }, 0);
             }, 0);
             var cells = total <= MAX_3D_CELLS;
@@ -1601,7 +1639,16 @@
                 S.room.door.offset = mid - S.room.door.width / 2;
                 clampDoor();
             } else if (s && (field === 'shelf.width' || field === 'shelf.depth')) {
-                s[field.slice(6)] = clamp(round(value), S.limits.minShelf, S.limits.maxShelf);
+                // Tủ trong chồng: không lớn hơn tủ ngay dưới, không nhỏ hơn tủ ngay trên (tủ nhỏ luôn nằm trên tủ lớn)
+                var key = field.slice(6), down = s.placed ? under(s) : null, up = s.placed ? above(s) : null;
+                var hi = down ? Math.min(S.limits.maxShelf, down[key]) : S.limits.maxShelf;
+                var lo = up && up.sized ? Math.max(S.limits.minShelf, up[key]) : S.limits.minShelf;
+                var next = clamp(round(value), lo, Math.max(lo, hi));
+                if (Math.abs(next - round(value)) > EPS && (down || up)) {
+                    toast('warning', 'Tủ ' + s.code + ' trong chồng chỉ có ' + (key === 'width' ? 'bề ngang' : 'bề sâu') + ' từ ' + fmt(lo) + ' đến ' +
+                        fmt(hi) + ' m: không lớn hơn tủ bên dưới, không nhỏ hơn tủ bên trên.');
+                }
+                s[key] = next;
                 s.sized = true;
                 moveTo(s, clampCenter(s, s.x, s.y));
             } else if (s && field === 'shelf.height') {

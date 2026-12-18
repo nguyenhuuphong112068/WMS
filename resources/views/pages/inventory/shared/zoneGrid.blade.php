@@ -672,6 +672,8 @@
                     // Toạ độ ô trên lưới tầng: ngang (A, B...) × dãy sâu (1 = sát cửa) như Cấu trúc kho
                     node.p = Number(loc.position) > 0 ? Number(loc.position) : 0;
                     node.d = Math.max(1, Number(loc.depth) || 1);
+                    // Lớp chồng trong ô (Định Khu - Vị trí cao), 1 = sát mặt tầng
+                    node.l = Math.max(1, Number(loc.layer) || 1);
                     node.path = [wn.name, sn.name, cn.name, tn.name].join(' / ');
                     // Vùng "gần nhau" để xét tương kỵ (vị trí chưa gán cấp đang xét thì chỉ xét chính nó)
                     var scopeId = compat ? (compat.scope === 'location' ? loc.id : loc[compat.scope + '_id']) : null;
@@ -709,6 +711,7 @@
                                 t.locations.filter(function(n) { return !n.p; }).forEach(function(n) { n.p = ++next; });
                                 t.width = t.locations.reduce(function(m, n) { return Math.max(m, n.p); }, 1);
                                 t.depth = t.locations.reduce(function(m, n) { return Math.max(m, n.d); }, 1);
+                                t.layers = t.locations.reduce(function(m, n) { return Math.max(m, n.l); }, 1);
                                 add(cAcc, t);
 
                                 return t;
@@ -773,15 +776,25 @@
                         ' title="' + esc(slotTitle(n)) + '">' + (n.lots || '') + '</span>';
                 }
 
-                /** Khối một tầng: thước số dãy bên trái, lưới ô, thước chữ ô ngang dọc mép trước */
+                /**
+                 * Khối một tầng: thước số dãy bên trái, lưới ô, thước chữ ô ngang dọc mép trước. Ô chồng nhiều lớp:
+                 * lớp trên cùng vẽ trên, lớp 1 (sát mặt tầng) dưới; thước ghi "L<lớp>" ở hàng đầu mỗi lớp.
+                 */
                 function tierBlock(t) {
                     var depthRule = '';
                     var frontRule = '';
-                    for (var d = t.depth; d >= 1; d--) depthRule += '<span>' + d + '</span>';
+                    var layers = t.layers || 1;
+                    for (var l = layers; l >= 1; l--) {
+                        for (var d = t.depth; d >= 1; d--) {
+                            depthRule += layers > 1 && d === t.depth
+                                ? '<span class="is-layer" title="Lớp ' + l + ' · dãy ' + d + '">L' + l + '</span>'
+                                : '<span>' + d + '</span>';
+                        }
+                    }
                     for (var p = 1; p <= t.width; p++) frontRule += '<span>' + letters(p) + '</span>';
-                    t.locations.forEach(function(n) { n.row = t.depth - n.d + 1; });
+                    t.locations.forEach(function(n) { n.row = (layers - n.l) * t.depth + t.depth - n.d + 1; });
 
-                    return '<div class="mz-tblock" style="--cols:' + t.width + ';--rows:' + t.depth + '">' +
+                    return '<div class="mz-tblock" style="--cols:' + t.width + ';--rows:' + (t.depth * layers) + '">' +
                         '<div class="mz-depth-rule" title="Dãy tính từ cửa vào trong (1 = sát cửa)">' + depthRule + '</div>' +
                         '<div class="mz-slots">' + t.locations.map(slot).join('') + '</div>' +
                         '<div class="mz-front-rule" title="Ô ngang dọc mép trước tầng">' + frontRule + '</div></div>';
@@ -793,7 +806,7 @@
 
                 var shelfNo = 0;
                 var gridAt = {};
-                function gridKey(s, ci, ti, p, d) { return [s, ci, ti, p, d].join('|'); }
+                function gridKey(s, ci, ti, p, d, l) { return [s, ci, ti, p, d, l || 1].join('|'); }
 
                 var html = '';
                 var codeLabel =String($root.data('code-label') || '').toLowerCase();
@@ -855,13 +868,13 @@
                         '</div></div><div class="mz-wh-body is-grid">';
 
                     w.list.forEach(function(s) {
-                        // Toạ độ lưới của từng ô (kệ, cột, tầng, ngang, sâu) - dùng để Dời nguyên khối
+                        // Toạ độ lưới của từng ô (kệ, cột, tầng, ngang, sâu, lớp) - dùng để Dời nguyên khối
                         var sk = ++shelfNo;
                         s.list.forEach(function(c, ci) {
                             c.list.forEach(function(t, ti) {
                                 t.locations.forEach(function(n) {
-                                    n.grid = { s: sk, ci: ci, ti: ti, p: n.p, d: n.d };
-                                    gridAt[gridKey(sk, ci, ti, n.p, n.d)] = n;
+                                    n.grid = { s: sk, ci: ci, ti: ti, p: n.p, d: n.d, l: n.l };
+                                    gridAt[gridKey(sk, ci, ti, n.p, n.d, n.l)] = n;
                                 });
                             });
                         });
@@ -1204,7 +1217,7 @@
                 }
 
                 /**
-                 * Kế hoạch "Dời nguyên khối": mỗi ô nguồn dời theo cùng độ lệch (cột, tầng, ô ngang, dãy sâu) như từ ô
+                 * Kế hoạch "Dời nguyên khối": mỗi ô nguồn dời theo cùng độ lệch (cột, tầng, ô ngang, dãy sâu, lớp) như từ ô
                  * neo (ô đang kéo) tới ô đích, trên kệ của ô đích. Trả {dest: {key: ô đích}} hoặc {error: lý do}.
                  */
                 function blockPlan(sources, anchor, target) {
@@ -1213,7 +1226,7 @@
 
                     sources.forEach(function(n) {
                         var g = n.grid;
-                        var to = g && gridAt[gridKey(t.s, t.ci + g.ci - a.ci, t.ti + g.ti - a.ti, t.p + g.p - a.p, t.d + g.d - a.d)];
+                        var to = g && gridAt[gridKey(t.s, t.ci + g.ci - a.ci, t.ti + g.ti - a.ti, t.p + g.p - a.p, t.d + g.d - a.d, t.l + g.l - a.l)];
                         if (!to) bad.push(n.code + ' → (ngoài kệ)');
                         else if (!canEdit(to)) bad.push(n.code + ' → ' + to.code + ' (khu không nhận hàng)');
                         else dest[n.key] = to;

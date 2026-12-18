@@ -16,7 +16,7 @@
 | zoneLabels {type: nhãn}, modeKey (khoá localStorage nhớ kiểu xem), defaultMode. Thuộc tính data-z3d-keyword
 | trên rootEl = từ khoá đã lọc ở máy chủ: vị trí có node.match = true sáng lên / nhấp nháy như khi tìm kiếm.
 |
-| zones: warehouses/shelves/columns/tiers/locations (mảng hoặc map theo id) - cột position/depth/
+| zones: warehouses/shelves/columns/tiers/locations (mảng hoặc map theo id) - cột position/depth/layer/
 |        tier_order lấy từ zoneOptions() của controller.
 | nodes: { 'L<id vị trí>': { code, state, zoneType, badge {bg}, lots, alerts, search, preview|items, conflicts } }
 | compat (chỉ Tồn Kho Hoá Chất): có thì node.conflicts (zoneGrid đối chiếu tương kỵ GHS cùng tầng) được vẽ: thùng hàng
@@ -682,10 +682,15 @@
                             l._p = ++next;
                         });
                         t.cells = t.locations.map(function(l) {
-                            return { loc: l, p: Number(l.position) > 0 ? Number(l.position) : l._p, d: Math.max(1, Number(l.depth) || 1) };
+                            return {
+                                loc: l, p: Number(l.position) > 0 ? Number(l.position) : l._p,
+                                d: Math.max(1, Number(l.depth) || 1), l: Math.max(1, Number(l.layer) || 1)
+                            };
                         });
                         t.max = t.cells.reduce(function(m, c) { return Math.max(m, c.p); }, 1);
                         t.depth = t.cells.reduce(function(m, c) { return Math.max(m, c.d); }, 1);
+                        // Lớp chồng trong ô (Định Khu - Vị trí cao), 1 = sát mặt tầng
+                        t.layers = t.cells.reduce(function(m, c) { return Math.max(m, c.l); }, 1);
                         return t;
                     });
                     levels = Math.max(levels, rank);
@@ -722,6 +727,7 @@
                         t.cells = [];
                         t.max = 1;
                         t.depth = 1;
+                        t.layers = 1;
                         return t;
                     });
                     levels = Math.max(levels, rank);
@@ -841,7 +847,7 @@
             if (share) title += '\n' + share;
 
             return {
-                p: cell.p, d: cell.d, key: stocked ? 'L' + cell.loc.id : null, title: title, flag: clash, share: !!share,
+                p: cell.p, d: cell.d, l: cell.l, key: stocked ? 'L' + cell.loc.id : null, title: title, flag: clash, share: !!share,
                 label: cell.loc.code ? String(cell.loc.code).split('/').pop() : '',
                 color: color, box: stocked, dim: f.active && !hit, hit: hit
             };
@@ -854,8 +860,12 @@
         function shelfModel(ctx, shelf, f, room) {
             var topDown = shelf.tier_order === 'top_down';
             var allCells = !room || ctx.codes;
+            // Ô chồng nhiều lớp thì tầng cao thêm cho đủ chỗ xếp thùng từng lớp
+            var stack = shelf.columnList.reduce(function(m, c) {
+                return c.tierList.reduce(function(n, t) { return Math.max(n, t.layers || 1); }, m);
+            }, 1);
             return {
-                unit: 22, gap: 4, pad: 8, tierHeight: 54, boxHeight: room ? 34 : 17,
+                unit: 22, gap: 4, pad: 8, tierHeight: 54 + (stack - 1) * 20, boxHeight: room ? 34 : 17,
                 // Mặt bằng + Nhãn vị trí: in mã ô (A1, B2...) như 3D Định Khu
                 codes: room && ctx.codes,
                 levels: shelf.levels,
@@ -870,6 +880,7 @@
                                 level: topDown ? shelf.levels - t.rank : t.rank - 1,
                                 max: t.max,
                                 depth: t.depth,
+                                layers: t.layers || 1,
                                 title: (c.name || '') + ' · ' + (t.name || ''),
                                 cells: t.cells.map(function(cell) { return cellOf(ctx, cell, f); })
                                     .filter(function(cell) { return allCells || cell.box; })

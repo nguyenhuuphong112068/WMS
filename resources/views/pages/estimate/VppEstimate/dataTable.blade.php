@@ -9,9 +9,7 @@
                 <div class="md-toolbar">
                     @if ($tabAllowed['list'] && user_can('estimate_vpp_create'))
                         @if ($canCreateHere)
-                            <button type="button" class="btn btn-primary btn-est-summary-create">
-                                <i class="fas fa-layer-group mr-1"></i> Lập từ tổng hợp đề nghị
-                            </button>
+                            {{-- Lập từ tổng hợp đề nghị: tick chọn VPP ở tab "Tổng hợp đề nghị" (summaryTable) --}}
                             <button type="button" class="btn btn-outline-primary btn-md-create">
                                 <i class="fas fa-plus mr-1"></i> Lập phiếu mua hàng
                             </button>
@@ -39,7 +37,9 @@
                     @if ($tabAllowed['watchlist'])
                         <li class="nav-item">
                             <a class="nav-link {{ $activeTab === 'watchlist' ? 'active' : '' }}" id="watchlist-tab" data-toggle="tab" href="#watchlist" role="tab">
-                                Danh sách VPP cần mua hàng <span class="badge badge-warning">{{ $watchlistItems->filter(fn ($item) => ! $item->in_progress)->count() }}</span>
+                                {{-- Khoá tab 'watchlist' giữ quyền con của tab "Danh sách VPP cần mua hàng" cũ (thay 17/12/2026) --}}
+                                <i class="fas fa-layer-group mr-1"></i> Tổng hợp đề nghị
+                                <span class="badge badge-warning" title="VPP cần mua trong khoảng ngày duyệt đang lọc">{{ $summary['buyCount'] }}</span>
                             </a>
                         </li>
                     @endif
@@ -218,7 +218,7 @@
                     @endif
                     @if ($tabAllowed['watchlist'])
                         <div class="tab-pane fade {{ $activeTab === 'watchlist' ? 'show active' : '' }}" id="watchlist" role="tabpanel">
-                            @include('pages.estimate.VppEstimate.watchlistTable', ['items' => $watchlistItems])
+                            @include('pages.estimate.VppEstimate.summaryTable', ['vsSummary' => $summary])
                         </div>
                     @endif
                     @if (($approvedLists ?? null) !== null)

@@ -47,7 +47,7 @@
 <h3>Nhóm mua hàng ảnh hưởng tới đâu?</h3>
 <ul>
     <li><b>Trình ký Đề nghị VPP</b>: Nhóm Mua Hàng (cùng Phân Loại Của Phòng) là tiêu chí điều kiện để xác định vai trò nào phải ký.</li>
-    <li><b>Bộ phận mua hàng</b>: không chọn trên form - mọi VPP do <b>kho VPP</b> mua và cấp phát, nên mọi mã đều đưa được vào <a href="#de-nghi-vpp">Đề nghị VPP đến HC</a>.</li>
+    <li><b>Bộ phận mua hàng</b>: không chọn trên form - mọi VPP do <b>phòng Hành Chính</b> mua và kho VPP cấp phát, nên mọi mã đều đưa được vào <a href="#de-nghi-vpp">Đề nghị VPP đến HC</a>.</li>
     <li>VPP không có tiêu chí "Cần hiệu chuẩn" nên không qua bước QA hiệu chuẩn như Vật Tư.</li>
 </ul>
 

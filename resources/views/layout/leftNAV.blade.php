@@ -606,12 +606,13 @@
 
     $kindIcons = ['material' => 'fas fa-cubes', 'vpp' => 'fas fa-paperclip', 'chemical' => 'fas fa-flask', 'standard' => 'fas fa-vials'];
     $kindLabels = ['material' => 'Vật Tư', 'vpp' => 'VPP', 'chemical' => 'Hoá Chất', 'standard' => 'Chất Chuẩn'];
-    // Mục con theo loại hàng: [loại, quyền, url, đang mở]
+    // Mục con theo loại hàng: [loại, quyền, url, đang mở, mô tả riêng (tuỳ chọn, mặc định lấy 'desc' của nhóm)]
     $kindItems = function (array $rows) use ($kindIcons, $kindLabels) {
         $out = [];
-        foreach ($rows as [$kind, $perm, $url, $active]) {
+        foreach ($rows as $row) {
+            [$kind, $perm, $url, $active] = $row;
             if (user_can($perm)) {
-                $out[] = ['label' => $kindLabels[$kind], 'url' => $url, 'icon' => $kindIcons[$kind], 'kind' => $kind, 'active' => $active];
+                $out[] = ['label' => $kindLabels[$kind], 'url' => $url, 'icon' => $kindIcons[$kind], 'kind' => $kind, 'active' => $active, 'desc' => $row[4] ?? null];
             }
         }
         return $out;
@@ -682,6 +683,7 @@
             'desc' => 'Cấp phát theo đối tượng',
             'items' => $kindItems([
                 ['material', 'export_material_view', route('pages.statistic.materialIssue.list'), request()->is('statistic/materialIssue')],
+                ['vpp', 'export_vpp_view', route('pages.statistic.vpp.list'), request()->is('statistic/vpp'), 'Đề nghị & sử dụng theo bộ phận'],
             ]),
         ],
         [
@@ -796,7 +798,7 @@
                         @foreach ($m['items'] as $item)
                             <a href="{{ $item['url'] }}" class="wms-tile k-{{ $item['kind'] }} {{ $item['active'] ? 'active' : '' }}">
                                 <span class="wms-tile-ic"><i class="{{ $item['icon'] }}"></i></span>
-                                <span><b>{{ $item['label'] }}</b><small>{{ $m['desc'] ?? '' }}</small></span>
+                                <span><b>{{ $item['label'] }}</b><small>{{ $item['desc'] ?? ($m['desc'] ?? '') }}</small></span>
                             </a>
                         @endforeach
                     </div>

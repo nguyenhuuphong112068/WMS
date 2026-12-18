@@ -9,7 +9,6 @@ use App\Support\DepartmentVpp;
 use App\Support\ListRange;
 use App\Support\VppClassification;
 use App\Support\VppPicking;
-use App\Support\VppRequestSummary;
 use App\Support\VppTransferRequest;
 use App\Support\VppTransferSignFlow;
 use App\Support\VppStore;
@@ -64,6 +63,20 @@ class VppExportController extends Controller
 
     /** Trạng thái phiếu liên phòng ban CHƯA tới phòng nhận - ẩn khỏi danh sách "gửi đến". */
     private const TRANSFER_UNSENT_STATUSES = ['draft', 'pending_sign', 'canceled'];
+
+    /** Nhãn trạng thái phiếu / dòng đề nghị liên phòng ban - file Excel phiếu (giống modal chi tiết). */
+    private const TRANSFER_STATUS_LABELS = [
+        'draft' => 'Lưu tạm',
+        'pending_sign' => 'Chờ ký',
+        'pending' => 'Chờ cấp phát',
+        'partial' => 'Cấp một phần',
+        'completed' => 'Đã cấp đủ',
+        'rejected' => 'Từ chối',
+        'canceled' => 'Đã huỷ',
+        'issued' => 'Chờ nhận',
+        'received' => 'Đã nhận',
+        'returned' => 'Đã từ chối nhận',
+    ];
 
     /** Phiếu liên phòng ban phòng nhận còn phải cấp phát: chưa cấp / cấp một phần. */
     private const TRANSFER_ISSUE_STATUSES = ['pending', 'partial'];
@@ -256,10 +269,6 @@ class VppExportController extends Controller
             'vppDonePerPage' => $vpp['donePerPage'],
             'vppTarget' => VppStore::targetDepartment($departmentId),
             'vppIsAdminDepartment' => VppStore::isVppDepartment($departmentId),
-            // Tab con "Tổng hợp đề nghị" của card các phòng gửi đến - chỉ kho VPP
-            'vppSummary' => VppStore::isVppDepartment($departmentId)
-                ? VppRequestSummary::build($departmentId, VppRequestSummary::monthOf($request->query(VppRequestSummary::MONTH_PARAM)))
-                : null,
             'vppDepartmentIds' => VppStore::departmentIds(),
             'vppWatchlistItems' => VppWatchlist::forVpp($departmentId),
             // Đề nghị nháp của phòng gửi HC - tuỳ chọn "Thêm vào đề nghị nháp" ở tab DS cần đề nghị
@@ -610,95 +619,196 @@ class VppExportController extends Controller
      ========================================================== */
 
     /**
-     * XUẤT EXCEL TAB "TỔNG HỢP ĐỀ NGHỊ" (kho VPP) - một dòng mỗi VPP, mỗi phòng đề nghị một cột số
-     * lượng, kèm Tổng đề nghị / Đã cấp / Còn phải cấp / Tồn khả dụng / Tồn tối thiểu / Cần mua
-     * để làm bảng mua hàng cho tháng cấp phát. Cách tính: App\Support\VppRequestSummary.
+     * XUẤT EXCEL MỘT PHIẾU ĐỀ NGHỊ ĐÃ PHÊ DUYỆT (đề nghị VPP đến HC + đề nghị liên phòng ban)
+     *
+     * Nút "Xuất Excel" ở chân modal chi tiết phiếu. Chỉ phiếu đã ký duyệt xong (không còn Lưu tạm /
+     * Chờ ký / Đã huỷ) và chỉ phòng đề nghị hoặc phòng cấp phát của phiếu xuất được. File gồm
+     * thông tin phiếu, danh sách VPP (đề nghị + cấp phát + nhận) và các bước ký.
      */
-    public function vppSummaryExport(Request $request)
+    public function transferRequestExport(Request $request)
     {
         $departmentId = $this->departmentId();
+        $table = self::TRANSFER_REQUEST_TABLE;
+        $itemTable = self::TRANSFER_ITEM_TABLE;
 
-        if (! VppStore::isVppDepartment($departmentId)) {
-            return redirect()->back()->with('error', 'Chỉ phòng giữ kho VPP xuất được bảng tổng hợp đề nghị cấp phát VPP!');
+        $req = DB::table($table)
+            ->leftJoin('deparments as rq', 'rq.id', '=', $table.'.department_id')
+            ->leftJoin('deparments as rc', 'rc.id', '=', $table.'.to_department_id')
+            ->where($table.'.id', (int) $request->query('id'))
+            ->select($table.'.*', 'rq.name as requester_name', 'rc.name as receiver_name')
+            ->first();
+
+        if (! $req || ! in_array($departmentId, [(int) $req->department_id, (int) $req->to_department_id], true)) {
+            return redirect()->back()->with('error', 'Không tìm thấy phiếu đề nghị hoặc phòng đang chọn không liên quan tới phiếu này!');
         }
 
-        $summary = VppRequestSummary::build($departmentId, VppRequestSummary::monthOf($request->query(VppRequestSummary::MONTH_PARAM)));
-        $monthLabel = $summary['month']->format('m/Y');
-        $departments = $summary['rows']->flatMap(fn ($row) => $row->departments)
-            ->unique('id')
-            ->sortBy('short', SORT_NATURAL | SORT_FLAG_CASE)
-            ->values();
+        if (in_array($req->status, self::TRANSFER_UNSENT_STATUSES, true)) {
+            return redirect()->back()->with('error', 'Chỉ xuất Excel được phiếu đề nghị đã được phê duyệt!');
+        }
+
+        $items = DB::table($itemTable)
+            ->leftJoin('vpp_categories', $itemTable.'.category_id', '=', 'vpp_categories.id')
+            ->leftJoin('vpp_names', 'vpp_categories.vpp_names_id', '=', 'vpp_names.id')
+            ->where($itemTable.'.active', 1)
+            ->where($itemTable.'.transfer_request_id', $req->id)
+            ->orderBy($itemTable.'.id')
+            ->select($itemTable.'.*', 'vpp_categories.code as category_code', 'vpp_names.name as material_name')
+            ->get();
+
+        $signs = VppTransferSignFlow::signsOf([(int) $req->id])->get((int) $req->id, collect());
+        $isVpp = VppStore::isVppDepartment((int) $req->to_department_id);
+        $date = fn ($value, $format = 'd/m/Y') => $value ? \Carbon\Carbon::parse($value)->format($format) : '';
 
         $spreadsheet = new \PhpOffice\PhpSpreadsheet\Spreadsheet;
         $spreadsheet->getDefaultStyle()->getFont()->setName('Arimo')->setSize(11);
         $sheet = $spreadsheet->getActiveSheet();
-        $sheet->setTitle('Tổng hợp '.$summary['month']->format('m-Y'));
+        $sheet->setTitle('Phiếu đề nghị');
 
-        $headers = array_merge(
-            ['STT', 'Mã VPP', 'Tên VPP', 'ĐVT'],
-            $departments->map(fn ($d) => $d->short)->all(),
-            ['Tổng Đề Nghị', 'Đã Cấp', 'Còn Phải Cấp', 'Tồn Khả Dụng', 'Tồn Tối Thiểu', 'Cần Mua']
-        );
+        $headers = ['STT', 'Mã VPP', 'Tên VPP', 'SL Đề Nghị', 'ĐVT', 'Mã Xuất Nhập', 'SL Cấp Phát', 'ĐVT Cấp',
+            'Trạng Thái', 'Người Cấp', 'Ngày Cấp', 'Người Nhận', 'Ngày Nhận', 'Ghi Chú'];
         $lastCol = \PhpOffice\PhpSpreadsheet\Cell\Coordinate::stringFromColumnIndex(count($headers));
-        $deptStart = 5;
 
-        $sheet->setCellValue('A1', 'TỔNG HỢP ĐỀ NGHỊ CẤP PHÁT VPP - THÁNG '.$monthLabel);
+        $sheet->setCellValue('A1', $isVpp ? 'PHIẾU ĐỀ NGHỊ CẤP PHÁT VPP' : 'PHIẾU ĐỀ NGHỊ LIÊN PHÒNG BAN VPP');
         $sheet->mergeCells('A1:'.$lastCol.'1');
         $sheet->getStyle('A1')->getFont()->setBold(true)->setSize(14);
-        $sheet->setCellValue('A2', 'Kho: '.$this->departmentName($departmentId)
-            .' - Đề nghị gửi từ '.$summary['from']->format('d/m/Y').' đến '.$summary['to']->copy()->subDay()->format('d/m/Y')
-            .' - '.$summary['requestCount'].' phiếu, '.$summary['departmentCount'].' phòng - Xuất lúc '.now()->format('d/m/Y H:i').' bởi '.$this->actor());
-        $sheet->mergeCells('A2:'.$lastCol.'2');
-        $sheet->getStyle('A2')->getFont()->setItalic(true)->setSize(10);
+        $sheet->getStyle('A1')->getAlignment()->setHorizontal('center');
 
-        $sheet->fromArray($headers, null, 'A4');
+        $info = [
+            ['Mã phiếu:', $req->code, 'Trạng thái:', self::TRANSFER_STATUS_LABELS[$req->status] ?? $req->status],
+            ['Tiêu đề:', $req->title, 'Người lập:', $req->updated_by ?: $req->created_by],
+            ['Phòng đề nghị:', $req->requester_name, 'Ngày lập:', $date($req->created_at)],
+            ['Phòng cấp phát:', $req->receiver_name, 'Ngày gửi:', $date($req->sent_at ?? null)],
+        ];
 
-        $r = 5;
+        if ($req->needed_date) {
+            $info[] = ['Ngày mong muốn:', $date($req->needed_date), '', ''];
+        }
 
-        foreach ($summary['rows'] as $i => $row) {
-            $byDept = $row->departments->keyBy('id');
-            $values = [$i + 1, $row->code, $row->name, $row->unit];
+        if ($req->note) {
+            $info[] = ['Ghi chú:', $req->note, '', ''];
+        }
 
-            foreach ($departments as $d) {
-                $values[] = isset($byDept[$d->id]) ? $byDept[$d->id]->requested : null;
-            }
+        $r = 3;
 
-            array_push($values, $row->requested, $row->issued, $row->open, $row->stock, $row->min_stock, $row->buy);
-            $sheet->fromArray($values, null, 'A'.$r, true);
+        foreach ($info as [$label1, $value1, $label2, $value2]) {
+            $sheet->setCellValue('A'.$r, $label1);
+            $sheet->mergeCells('A'.$r.':B'.$r);
+            $sheet->setCellValueExplicit('C'.$r, (string) $value1, \PhpOffice\PhpSpreadsheet\Cell\DataType::TYPE_STRING);
+            $sheet->mergeCells('C'.$r.':F'.$r);
+            $sheet->setCellValue('G'.$r, $label2);
+            $sheet->mergeCells('G'.$r.':H'.$r);
+            $sheet->setCellValueExplicit('I'.$r, (string) $value2, \PhpOffice\PhpSpreadsheet\Cell\DataType::TYPE_STRING);
+            $sheet->mergeCells('I'.$r.':K'.$r);
+            $sheet->getStyle('A'.$r)->getFont()->setBold(true);
+            $sheet->getStyle('G'.$r)->getFont()->setBold(true);
             $r++;
         }
 
-        $lastRow = max($r - 1, 4);
-        $headStyle = $sheet->getStyle('A4:'.$lastCol.'4');
+        $headRow = $r + 1;
+        $sheet->fromArray($headers, null, 'A'.$headRow);
+        $r = $headRow + 1;
+
+        foreach ($items as $i => $item) {
+            $note = (string) $item->note;
+
+            if ($item->status === 'rejected' && $item->reject_note) {
+                $note = trim($note.' - Từ chối: '.$item->reject_note, ' -');
+            } elseif ($item->status === 'returned' && $item->return_note) {
+                $note = trim($note.' - Từ chối nhận: '.$item->return_note, ' -');
+            }
+
+            $sheet->fromArray([
+                $i + 1,
+                $item->category_code,
+                $item->material_name,
+                $item->requested_amount !== null ? (float) $item->requested_amount : null,
+                $item->requested_unit,
+                $item->import_code,
+                $item->issued_amount !== null ? (float) $item->issued_amount : null,
+                $item->issued_unit,
+                self::TRANSFER_STATUS_LABELS[$item->status] ?? $item->status,
+                $item->issued_by,
+                $date($item->issued_at, 'd/m/Y H:i'),
+                $item->received_by,
+                $date($item->received_at, 'd/m/Y H:i'),
+                $note,
+            ], null, 'A'.$r, true);
+            $r++;
+        }
+
+        $lastRow = max($r - 1, $headRow);
+        $headStyle = $sheet->getStyle('A'.$headRow.':'.$lastCol.$headRow);
         $headStyle->getFont()->setBold(true)->getColor()->setRGB('FFFFFF');
         $headStyle->getFill()->setFillType(\PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID)->getStartColor()->setRGB('2E7BC4');
         $headStyle->getAlignment()->setHorizontal('center')->setVertical('center')->setWrapText(true);
-        $sheet->getRowDimension(4)->setRowHeight(32);
-        $sheet->getStyle('A4:'.$lastCol.$lastRow)->getBorders()->getAllBorders()
+        $sheet->getRowDimension($headRow)->setRowHeight(32);
+        $sheet->getStyle('A'.$headRow.':'.$lastCol.$lastRow)->getBorders()->getAllBorders()
             ->setBorderStyle(\PhpOffice\PhpSpreadsheet\Style\Border::BORDER_THIN)->getColor()->setRGB('B7C9DB');
 
-        if ($r > 5) {
-            $sheet->getStyle('E5:'.$lastCol.$lastRow)->getNumberFormat()->setFormatCode('#,##0.##');
-            $sheet->getStyle($lastCol.'5:'.$lastCol.$lastRow)->getFont()->setBold(true)->getColor()->setRGB('C2410C');
-            $sheet->getStyle('A5:A'.$lastRow)->getAlignment()->setHorizontal('center');
-            $sheet->getStyle('D5:D'.$lastRow)->getAlignment()->setHorizontal('center');
+        if ($lastRow > $headRow) {
+            $first = $headRow + 1;
+            $sheet->getStyle('C'.$first.':C'.$lastRow)->getAlignment()->setWrapText(true);
+            $sheet->getStyle('N'.$first.':N'.$lastRow)->getAlignment()->setWrapText(true);
+            $sheet->getStyle('A'.$first.':'.$lastCol.$lastRow)->getAlignment()->setVertical('center');
+
+            foreach (['A', 'E', 'H', 'I', 'K', 'M'] as $col) {
+                $sheet->getStyle($col.$first.':'.$col.$lastRow)->getAlignment()->setHorizontal('center');
+            }
         }
 
-        $sheet->getColumnDimension('A')->setWidth(6);
-        $sheet->getColumnDimension('B')->setWidth(12);
-        $sheet->getColumnDimension('C')->setWidth(42);
-        $sheet->getColumnDimension('D')->setWidth(8);
+        // Các bước ký duyệt
+        if ($signs->isNotEmpty()) {
+            $r = $lastRow + 2;
+            $sheet->setCellValue('A'.$r, 'KÝ DUYỆT');
+            $sheet->getStyle('A'.$r)->getFont()->setBold(true);
+            $r++;
+            $signHead = $r;
+            $sheet->fromArray(['Bước', '', 'Nội dung', '', 'Phòng', '', 'Người Ký', '', 'Thời Điểm Ký', ''], null, 'A'.$r);
 
-        for ($c = $deptStart; $c <= count($headers); $c++) {
-            $sheet->getColumnDimension(\PhpOffice\PhpSpreadsheet\Cell\Coordinate::stringFromColumnIndex($c))->setWidth(12);
+            foreach ($signs as $sign) {
+                $r++;
+                $sheet->fromArray([
+                    $sign->step_no, '',
+                    VppTransferSignFlow::STEP_LABELS[$sign->step_no] ?? '', '',
+                    $sign->department_short ?: $sign->department_name, '',
+                    $sign->status === 'signed' ? $sign->signed_by : '', '',
+                    $sign->status === 'signed' ? $date($sign->signed_at, 'd/m/Y H:i') : '', '',
+                ], null, 'A'.$r, true);
+            }
+
+            for ($row = $signHead; $row <= $r; $row++) {
+                foreach (['A:B', 'C:D', 'E:F', 'G:H', 'I:J'] as $pair) {
+                    [$c1, $c2] = explode(':', $pair);
+                    $sheet->mergeCells($c1.$row.':'.$c2.$row);
+                }
+            }
+
+            $signStyle = $sheet->getStyle('A'.$signHead.':J'.$signHead);
+            $signStyle->getFont()->setBold(true)->getColor()->setRGB('FFFFFF');
+            $signStyle->getFill()->setFillType(\PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID)->getStartColor()->setRGB('2E7BC4');
+            $sheet->getStyle('A'.$signHead.':J'.$r)->getAlignment()->setHorizontal('center')->setVertical('center')->setWrapText(true);
+            $sheet->getStyle('A'.$signHead.':J'.$r)->getBorders()->getAllBorders()
+                ->setBorderStyle(\PhpOffice\PhpSpreadsheet\Style\Border::BORDER_THIN)->getColor()->setRGB('B7C9DB');
         }
 
-        $sheet->freezePane('E5');
+        $r += 2;
+        $sheet->setCellValue('A'.$r, 'Xuất lúc '.now()->format('d/m/Y H:i').' bởi '.$this->actor());
+        $sheet->mergeCells('A'.$r.':'.$lastCol.$r);
+        $sheet->getStyle('A'.$r)->getFont()->setItalic(true)->setSize(10);
 
-        AuditTrialController::log('Xuất Excel', self::TRANSFER_REQUEST_TABLE, 0, null,
-            'Xuất Excel tổng hợp đề nghị cấp phát VPP tháng '.$monthLabel.' ('.$summary['rows']->count().' VPP)');
+        foreach (['A' => 6, 'B' => 12, 'C' => 42, 'D' => 12, 'E' => 8, 'F' => 22, 'G' => 12, 'H' => 9,
+            'I' => 16, 'J' => 22, 'K' => 17, 'L' => 22, 'M' => 17, 'N' => 32] as $col => $width) {
+            $sheet->getColumnDimension($col)->setWidth($width);
+        }
 
-        $fileName = 'TongHopDeNghiVPP_'.$summary['month']->format('Y_m').'_'.now()->format('Ymd_His').'.xlsx';
+        $sheet->freezePane('A'.($headRow + 1));
+        $sheet->getPageSetup()->setOrientation(\PhpOffice\PhpSpreadsheet\Worksheet\PageSetup::ORIENTATION_LANDSCAPE)
+            ->setFitToWidth(1)->setFitToHeight(0);
+
+        AuditTrialController::log('Xuất Excel', $table, $req->id, null,
+            'Xuất Excel phiếu đề nghị '.$req->code.' ('.$items->count().' VPP)');
+
+        $fileName = 'DeNghiVPP_'.preg_replace('/[^A-Za-z0-9_-]+/', '_', (string) $req->code).'_'.now()->format('Ymd_His').'.xlsx';
 
         return response()->streamDownload(function () use ($spreadsheet) {
             (new \PhpOffice\PhpSpreadsheet\Writer\Xlsx($spreadsheet))->save('php://output');

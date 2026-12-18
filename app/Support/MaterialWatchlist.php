@@ -247,7 +247,11 @@ class MaterialWatchlist
             $row->in_progress = array_values($refs);
         }
 
-        return collect(array_values($rows))->sortBy('material_name')->values();
+        // Vật tư "Không mua hàng (tự làm)" không lập phiếu mua hàng - không đưa vào danh sách cần mua
+        return collect(array_values($rows))
+            ->filter(fn ($row) => MaterialClassification::isPurchasable($row->purchasing_department))
+            ->sortBy('material_name')
+            ->values();
     }
 
     /** Danh sách vật tư cần dự trù (Dự Trù Vật Tư) - xem phần đầu lớp. */

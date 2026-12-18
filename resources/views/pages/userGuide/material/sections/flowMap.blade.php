@@ -62,7 +62,7 @@
                         <a class="m-src m-node" data-to="0" href="#de-nghi-noi-bo"><b>Nút Đề nghị mua hàng trên dòng đề nghị</b><span>người dùng</span></a>
                     </div></td>
                     <td class="m-cell DT"><div class="m-flow">
-                        <div class="m-act"><span>gom · Cung Ứng mua</span></div>
+                        <div class="m-act"><span>gom · bộ phận mua hàng mua</span></div>
                         <a class="m-doc m-node" data-n="0" href="#can-du-tru"><span class="k">tab DS vật tư cần mua hàng</span><span class="s">Chưa lập phiếu</span></a>
                         <div class="m-act"><span>lập phiếu</span></div>
                         <a class="m-doc m-node" data-n="1" href="#du-tru"><span class="k">Chi tiết phiếu</span><span class="s">Nháp</span></a>

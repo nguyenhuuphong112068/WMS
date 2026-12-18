@@ -171,26 +171,25 @@ Route::prefix('/estimate')
             // Tab "Đơn dự trù đã được phê duyệt": xuất Excel 1 phiếu hoặc nhiều phiếu (ids[]) vào cùng 1 file
             Route::get('exportApproved', 'exportApproved')->name('exportApproved');
 
-            // Tab "Danh sách VPP cần dự trù" (VPP Cung Ứng mua): chọn nhiều VPP rồi lập
-            // phiếu dự trù. VPP Hành Chính mua đề nghị kho VPP ở Sử Dụng VPP (tab Đề nghị VPP).
-            Route::post('watchlistDismiss', 'watchlistDismiss')->name('watchlistDismiss');
-            Route::post('watchlistEstimateStore', 'watchlistEstimateStore')->name('watchlistEstimateStore');
+            // Tab "Tổng hợp đề nghị" (thay "Danh sách VPP cần mua hàng" từ 17/12/2026): xuất Excel theo
+            // khoảng ngày duyệt; tick chọn VPP rồi lập nhanh phiếu ở summaryEstimateStore
+            Route::get('summaryExport', 'summaryExport')->name('summaryExport');
 
             // Đầu phiếu
             Route::post('store', 'store')->name('store');
             Route::post('update', 'update')->name('update');
             Route::post('destroy', 'destroy')->name('destroy');
 
-            // Phòng Hành Chính lập phiếu từ Tổng hợp đề nghị cấp phát VPP của tháng, gửi HC-Kho VPP kiểm tra;
+            // Phòng Hành Chính lập phiếu từ các VPP chọn ở Tổng hợp đề nghị cấp phát VPP, gửi HC-Kho VPP kiểm tra;
             // kho sửa số lượng theo tồn rồi xác nhận Đã kiểm tra - Hành Chính mới trình ký được
             Route::post('summaryEstimateStore', 'summaryEstimateStore')->name('summaryEstimateStore');
             Route::post('sendStoreCheck', 'sendStoreCheck')->name('sendStoreCheck');
             Route::post('storeAdjust', 'storeAdjust')->name('storeAdjust');
             Route::post('storeCheckConfirm', 'storeCheckConfirm')->name('storeCheckConfirm');
 
-            // VPP dự trù + số lượng theo tháng
+            // VPP mua hàng: phiếu mua cho 1 tháng, số lượng sửa trực tiếp trên dòng chi tiết (bỏ modal sửa 17/12/2026)
             Route::post('storeItem', 'storeItem')->name('storeItem');
-            Route::post('updateItem', 'updateItem')->name('updateItem');
+            Route::post('updateItemAmount', 'updateItemAmount')->name('updateItemAmount');
             Route::post('deleteItem', 'deleteItem')->name('deleteItem');
 
             // File đính kèm của phiếu (xoá mềm)

@@ -678,7 +678,7 @@
         border-color: #FECACA;
     }
 
-    /* Trái: 4 thẻ thông số (2 × 2) · Phải: mô hình 3D */
+    /* Trái: 5 thẻ thông số (2 × 2 + thẻ Cao trải ngang) · Phải: mô hình 3D */
     .zs-spec-body {
         display: grid;
         grid-template-columns: minmax(380px, 460px) minmax(0, 1fr);
@@ -714,7 +714,33 @@
         transform: translateY(-1px);
     }
 
-    /* dấu × nối các thẻ: kệ = cột × tầng × ngang × sâu */
+    /* Thẻ thứ 5 (Cao = lớp chồng trong ô) trải hết hàng cuối, hình bên trái, số bên phải */
+    .zs-spec-card[data-dim="layers"] {
+        grid-column: 1 / -1;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-areas: "label stepper" "fig cap";
+        align-items: center;
+        column-gap: 14px;
+    }
+
+    .zs-spec-card[data-dim="layers"] .zs-spec-label { grid-area: label; }
+    .zs-spec-card[data-dim="layers"] .zs-spec-fig { grid-area: fig; }
+    .zs-spec-card[data-dim="layers"] .zs-stepper { grid-area: stepper; justify-self: center; }
+    .zs-spec-card[data-dim="layers"] .zs-spec-cap { grid-area: cap; max-width: 190px; text-align: center; }
+
+    .zs-spec-card[data-dim="layers"]::before {
+        content: '×';
+        position: absolute;
+        left: 50%;
+        top: -14px;
+        transform: translate(-50%, -50%);
+        font-size: 1rem;
+        font-weight: 700;
+        color: var(--primary-lighter);
+    }
+
+    /* dấu × nối các thẻ: kệ = cột × tầng × ngang × sâu × cao */
     .zs-spec-card:nth-child(even)::before {
         content: '×';
         position: absolute;
@@ -1297,7 +1323,7 @@
 
     .zs-depth-rule {
         display: grid;
-        grid-auto-rows: var(--zs-cell);
+        grid-auto-rows: auto;
         gap: 2px;
         font-size: 9px;
         line-height: var(--zs-cell);
@@ -1321,6 +1347,50 @@
     .zs-front-rule span {
         overflow: hidden;
         border-top: 2px solid #CBD5E1;
+    }
+
+    .zs-depth-rule span {
+        height: var(--zs-cell);
+    }
+
+    /* Ô chồng nhiều lớp: mỗi lớp mở đầu bằng một vạch "Lớp N" trải hết bề ngang lưới */
+    .zs-depth-rule .zs-layer-gap,
+    .zs-layer-sep {
+        height: 12px;
+    }
+
+    .zs-layer-sep {
+        grid-column: 1 / -1;
+        display: flex;
+        align-items: flex-end;
+        font-size: 8px;
+        font-weight: 700;
+        line-height: 1;
+        color: var(--primary);
+        white-space: nowrap;
+        border-bottom: 1px dashed var(--primary-lighter);
+        user-select: none;
+    }
+
+    .zs-layer-sep.is-cut {
+        color: #B91C1C;
+        border-bottom-color: #FCA5A5;
+    }
+
+    .zs-under {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+    }
+
+    .zs-layers-box {
+        display: inline-flex;
+        align-items: center;
+        gap: 2px;
+        margin: 0;
+        font-size: 0.64rem;
+        color: #64748b;
+        cursor: text;
     }
 
     .zs-cell.is-void {
@@ -1545,7 +1615,8 @@
 
     /* Ô Ngang (dưới thước chữ) và ô Sâu (cạnh dãy trong cùng) nằm sát chiều mà nó điều khiển */
     .zs-num,
-    .zs-depth {
+    .zs-depth,
+    .zs-layers {
         display: block;
         width: 36px;
         height: 22px;
@@ -1560,7 +1631,8 @@
     }
 
     .zs-num:focus,
-    .zs-depth:focus {
+    .zs-depth:focus,
+    .zs-layers:focus {
         outline: none;
         border-color: var(--primary-light);
     }
@@ -1568,9 +1640,15 @@
     .zs-num::-webkit-outer-spin-button,
     .zs-num::-webkit-inner-spin-button,
     .zs-depth::-webkit-outer-spin-button,
-    .zs-depth::-webkit-inner-spin-button {
+    .zs-depth::-webkit-inner-spin-button,
+    .zs-layers::-webkit-outer-spin-button,
+    .zs-layers::-webkit-inner-spin-button {
         -webkit-appearance: none;
         margin: 0;
+    }
+
+    .zs-layers {
+        width: 30px;
     }
 
     .zs-drop {
@@ -1595,7 +1673,8 @@
 
     .zs-row.is-removed .zs-row-label,
     .zs-row.is-removed .zs-num,
-    .zs-row.is-removed .zs-depth {
+    .zs-row.is-removed .zs-depth,
+    .zs-row.is-removed .zs-layers {
         text-decoration: line-through;
         opacity: 0.6;
     }
@@ -1645,6 +1724,7 @@
     "maxTiers": {{ (int) $structureLimits['maxTiers'] }},
     "maxLocations": {{ (int) $structureLimits['maxLocations'] }},
     "maxDepth": {{ (int) $structureLimits['maxDepth'] }},
+    "maxLayers": {{ (int) $structureLimits['maxLayers'] }},
     "maxBatch": {{ (int) $structureLimits['maxBatch'] }},
     "maxCells": {{ (int) $structureLimits['maxCells'] }},
     "canCreate": @json(user_can(md_perm('zone', 'create'))),
@@ -1710,8 +1790,9 @@
      | view: 'warehouses' | 'shelves' | 'editor'
      | shelf: kệ đang sửa (null = đang tạo kệ mới)
      | columns: [{ position, existing, removed, wasRemoved, code, label, tiers: [...] }]
-     | tier:    { position, max (ô ngang), depth (dãy sâu), origMax, origDepth, lastBusy, lastBusyDepth,
-     |            busy:Set, off:Set, codes:{}, attrs:{} (khoá ô "<ngang>:<sâu>"), existing, removed, wasRemoved, label }
+     | tier:    { position, max (ô ngang), depth (dãy sâu), layers (lớp chồng / cao), origMax, origDepth, origLayers,
+     |            lastBusy, lastBusyDepth, lastBusyLayer, busy:Set, off:Set, codes:{}, attrs:{}
+     |            (khoá ô "<ngang>:<sâu>", lớp 2 trở lên "<ngang>:<sâu>:<lớp>"), existing, removed, wasRemoved, label }
     */
     var state = {
         view: 'warehouses',
@@ -1753,18 +1834,21 @@
         return String(n);
     }
 
-    // Đoạn cuối mã vị trí: <số ô ngang 2 chữ số>-<số dãy sâu>, ví dụ 05.2 (khớp máy chủ).
-    function cellSeg(position, depth) {
-        return seg(position) + '.' + depth;
+    // Đoạn cuối mã vị trí: <số ô ngang 2 chữ số>.<số dãy sâu>, ví dụ 05.2; tầng nhiều lớp chồng thì
+    // mọi ô thêm .<lớp>: 05.2.1, 05.2.2... (khớp máy chủ).
+    function cellSeg(position, depth, layer, layers) {
+        layer = layer || 1;
+        return seg(position) + '.' + depth + ((layers || 1) > 1 || layer > 1 ? '.' + layer : '');
     }
 
-    function cellKey(position, depth) {
-        return position + ':' + depth;
+    // Khoá ô trên lưới: "<ngang>:<sâu>" (lớp 1), lớp 2 trở lên thêm ":<lớp>" (khớp máy chủ).
+    function cellKey(position, depth, layer) {
+        return position + ':' + depth + ((layer || 1) > 1 ? ':' + layer : '');
     }
 
     function splitKey(key) {
         var parts = String(key).split(':');
-        return { p: Number(parts[0]) || 0, d: Number(parts[1]) || 1 };
+        return { p: Number(parts[0]) || 0, d: Number(parts[1]) || 1, l: Number(parts[2]) || 1 };
     }
 
     function toast(icon, text) {
@@ -2152,9 +2236,10 @@
     /* ---------- cấp 3: một kệ/tủ ---------- */
 
     // segment = mã tầng tự đặt (đoạn cuối của mã tầng); null = tầng mới lấy số thứ tự, tầng có sẵn giữ mã cũ.
-    function newTier(position, max, depth, segment) {
+    function newTier(position, max, depth, segment, layers) {
         return {
-            position: position, max: max, depth: depth || 1, origMax: 0, origDepth: 0, lastBusy: 0, lastBusyDepth: 0,
+            position: position, max: max, depth: depth || 1, layers: layers || 1,
+            origMax: 0, origDepth: 0, origLayers: 0, lastBusy: 0, lastBusyDepth: 0, lastBusyLayer: 0,
             busy: new Set(), off: new Set(), codes: {}, attrs: {},
             existing: false, removed: false, wasRemoved: false,
             segment: segment || null,
@@ -2163,7 +2248,7 @@
     }
 
     function newColumn(position, template) {
-        var tiers = (template || []).map(function (tier) { return newTier(tier.position, tier.max, tier.depth, tier.segment); });
+        var tiers = (template || []).map(function (tier) { return newTier(tier.position, tier.max, tier.depth, tier.segment, tier.layers); });
         return {
             position: position, existing: false, removed: false, wasRemoved: false,
             code: null, label: 'Cột ' + seg(position), tiers: tiers
@@ -2208,13 +2293,32 @@
         return old && old !== now && code && code.indexOf(old + '/') === 0 ? now + code.slice(old.length) : code;
     }
 
+    // Mã gốc (chưa có đoạn lớp) của ô ngang p, dãy d theo vị trí lớp 1 đang có (khớp cellBases máy chủ).
+    function cellBase(column, tier, p, d) {
+        var one = cellCode(column, tier, tier.codes[cellKey(p, d, 1)]);
+        if (!one) return null;
+        var two = cellCode(column, tier, tier.codes[cellKey(p, d, 2)]);
+        return two && /\.1$/.test(one) && two === one.slice(0, -2) + '.2' ? one.slice(0, -2) : one;
+    }
+
+    // Mã một vị trí sau khi lưu: ô có sẵn giữ mã (lớp 1 thêm / bỏ ".1" khi tầng chuyển giữa 1 lớp và
+    // nhiều lớp), ô mới nối tiếp mã gốc của ô hoặc theo số thứ tự.
+    function cellLabel(column, tier, p, d, l) {
+        var code = cellCode(column, tier, tier.codes[cellKey(p, d, l)]);
+        var base = cellBase(column, tier, p, d);
+        var many = tier.layers > 1;
+        if (code && !(l === 1 && base && p <= tier.max && d <= tier.depth)) return code;
+        if (base) return base + (many || l > 1 ? '.' + l : '');
+        return tierCode(column, tier) + '/' + cellSeg(p, d, l, tier.layers);
+    }
+
     function activeTiers(column) {
         return column.tiers.filter(function (tier) { return !tier.removed; });
     }
 
     function columnCells(column) {
         if (column.removed) return 0;
-        return activeTiers(column).reduce(function (sum, tier) { return sum + tier.max * tier.depth; }, 0);
+        return activeTiers(column).reduce(function (sum, tier) { return sum + tier.max * tier.depth * tier.layers; }, 0);
     }
 
     function maxPosition(list) {
@@ -2226,7 +2330,7 @@
         // Mã tầng tự đặt (khác số thứ tự) đi theo sang cột mới; cột khác mã nên không trùng.
         return column ? activeTiers(column).map(function (tier) {
             var own = tierSegment(tier);
-            return { position: tier.position, max: tier.max, depth: tier.depth, segment: own !== seg(tier.position) ? own : null };
+            return { position: tier.position, max: tier.max, depth: tier.depth, layers: tier.layers, segment: own !== seg(tier.position) ? own : null };
         }) : [];
     }
 
@@ -2289,14 +2393,18 @@
                             var had = Object.keys(codes).map(splitKey);
                             var hadMax = had.reduce(function (m, k) { return Math.max(m, k.p); }, 0);
                             var hadDepth = had.reduce(function (m, k) { return Math.max(m, k.d); }, 0);
+                            var hadLayers = had.reduce(function (m, k) { return Math.max(m, k.l); }, 0);
                             return {
                                 position: Number(tier.position),
                                 max: Number(tier.max) || hadMax || 1,
                                 depth: Number(tier.depth) || hadDepth || 1,
+                                layers: Number(tier.layers) || hadLayers || 1,
                                 origMax: Number(tier.max) || 0,
                                 origDepth: Number(tier.depth) || 0,
+                                origLayers: Number(tier.layers) || 0,
                                 lastBusy: Number(tier.last_busy) || 0,
                                 lastBusyDepth: Number(tier.last_busy_depth) || 0,
+                                lastBusyLayer: Number(tier.last_busy_layer) || 0,
                                 busy: new Set(tier.busy || []),
                                 off: new Set(tier.off || []),
                                 codes: codes,
@@ -2646,7 +2754,7 @@
         }, 250);
     }
 
-    /* ---------- Thông số kệ: Cột/kệ × Tầng/cột × Ngang/tầng × Sâu/tầng ---------- */
+    /* ---------- Thông số kệ: Cột/kệ × Tầng/cột × Ngang/tầng × Sâu/tầng × Cao/ô ---------- */
 
     // Bốn thông số khai cùng một kiểu thẻ; đổi một số chỉ áp đúng chiều đó cho cả kệ đang thao tác,
     // các chiều khác (và chỗ đã chỉnh riêng ở từng cột/tầng) giữ nguyên.
@@ -2654,9 +2762,10 @@
         { key: 'columns', label: 'Số cột', sub: 'của một kệ/tủ', min: 1, limit: 'maxColumns' },
         { key: 'tiers', label: 'Số tầng', sub: 'của mỗi cột', min: 1, limit: 'maxTiers' },
         { key: 'max', label: 'Vị trí ngang', sub: 'mỗi tầng · 1, 2, 3...', min: 1, limit: 'maxLocations' },
-        { key: 'depth', label: 'Vị trí sâu', sub: 'mỗi tầng · dãy 1 sát cửa', min: 1, limit: 'maxDepth' }
+        { key: 'depth', label: 'Vị trí sâu', sub: 'mỗi tầng · dãy 1 sát cửa', min: 1, limit: 'maxDepth' },
+        { key: 'layers', label: 'Vị trí cao', sub: 'mỗi ô · lớp chồng, lớp 1 sát mặt tầng', min: 1, limit: 'maxLayers' }
     ];
-    var SPEC_DEFAULT = { columns: 1, tiers: 4, max: 5, depth: 1 };
+    var SPEC_DEFAULT = { columns: 1, tiers: 4, max: 5, depth: 1, layers: 1 };
     var SPEC_KEY = 'wms.zone.spec';
 
     // Thông số lần tạo kệ trước của người dùng này (chỉ để gợi ý, đọc hỏng thì dùng mặc định).
@@ -2679,10 +2788,10 @@
         try { localStorage.setItem(SPEC_KEY, JSON.stringify(spec)); } catch (err) { /* bỏ qua */ }
     }
 
-    // Mẫu tầng cho `spec.columns` cột: [[{position, max, depth}...], ...]
+    // Mẫu tầng cho `spec.columns` cột: [[{position, max, depth, layers}...], ...]
     function specTemplate(spec) {
         var tiers = [];
-        for (var p = 1; p <= spec.tiers; p++) tiers.push({ position: p, max: spec.max, depth: spec.depth });
+        for (var p = 1; p <= spec.tiers; p++) tiers.push({ position: p, max: spec.max, depth: spec.depth, layers: spec.layers || 1 });
         var list = [];
         for (var c = 0; c < spec.columns; c++) list.push(tiers);
         return list;
@@ -2701,8 +2810,8 @@
     // `sample` = giá trị của cột/tầng đầu tiên, dùng để vẽ hình minh hoạ khi chiều đó không đều.
     function specValues() {
         var cols = liveColumns();
-        var sets = { tiers: {}, max: {}, depth: {} };
-        var sample = { columns: cols.length, tiers: 0, max: 0, depth: 0 };
+        var sets = { tiers: {}, max: {}, depth: {}, layers: {} };
+        var sample = { columns: cols.length, tiers: 0, max: 0, depth: 0, layers: 0 };
 
         cols.forEach(function (column) {
             var tiers = activeTiers(column);
@@ -2711,7 +2820,8 @@
             tiers.forEach(function (tier) {
                 sets.max[tier.max] = true;
                 sets.depth[tier.depth] = true;
-                if (!sample.max) { sample.max = tier.max; sample.depth = tier.depth; }
+                sets.layers[tier.layers] = true;
+                if (!sample.max) { sample.max = tier.max; sample.depth = tier.depth; sample.layers = tier.layers; }
             });
         });
 
@@ -2725,11 +2835,13 @@
             tiers: one(sets.tiers),
             max: one(sets.max),
             depth: one(sets.depth),
+            layers: one(sets.layers),
             sample: {
                 columns: sample.columns || 1,
                 tiers: sample.tiers || 1,
                 max: sample.max || 1,
-                depth: sample.depth || 1
+                depth: sample.depth || 1,
+                layers: sample.layers || 1
             }
         };
     }
@@ -2839,13 +2951,37 @@
         return svg(out);
     }
 
-    var FIGS = { columns: figColumns, tiers: figTiers, max: figMax, depth: figDepth };
+    // Nhìn chính diện một tầng: mỗi ô là một chồng thùng, lớp 1 sát mặt tầng, các lớp trên chồng lên.
+    function figLayers(v) {
+        var stacks = Math.min(v.max, 4);
+        var rows = Math.min(v.layers, 5);
+        var floor = 66, top = 8, lh = (floor - top) / rows, w = 26, gap = 10;
+        var x0 = (FIG.w - (stacks * w + (stacks - 1) * gap)) / 2, out = '';
+
+        out += line(x0 - 8, floor + 2, x0 + stacks * w + (stacks - 1) * gap + 8, floor + 2, 'f-post');
+        for (var c = 0; c < stacks; c++) {
+            var x = x0 + c * (w + gap);
+            for (var r = 0; r < rows; r++) {
+                out += rect(x, floor - (r + 1) * lh + 1, w, lh - 2, 'f-box' + (r === 0 ? ' is-first' : ''));
+            }
+        }
+        for (var i = 0; i < rows; i++) {
+            out += text(x0 - 12, floor - (i + 0.5) * lh + 3, capLabel(i, rows, v.layers, String), i === 0 ? 'is-first' : '', 'end');
+        }
+        out += text(FIG.w / 2, floor + 14, 'Mặt tầng', 'is-first');
+        return svg(out);
+    }
+
+    var FIGS = { columns: figColumns, tiers: figTiers, max: figMax, depth: figDepth, layers: figLayers };
 
     function specCaption(key, value) {
         if (value === null) return 'Đang khác nhau giữa các ' + (key === 'tiers' ? 'cột' : 'tầng');
         if (key === 'columns') return 'Cột <b>01</b> → <b>' + seg(value) + '</b>';
         if (key === 'max') return 'Ô <b>1</b> → <b>' + letters(value) + '</b> dọc mép trước';
         if (key === 'depth') return 'Dãy <b>1</b> (sát cửa) → <b>' + value + '</b>';
+        if (key === 'layers') return value > 1
+            ? 'Lớp <b>1</b> (sát mặt tầng) → <b>' + value + '</b> · mã ô thêm .lớp (05.2.<b>1</b>)'
+            : 'Không chồng · mã ô giữ dạng 05.2';
         return '';
     }
 
@@ -2895,7 +3031,8 @@
             columns: v.columns || 1,
             tiers: v.tiers || v.sample.tiers,
             max: v.max || v.sample.max,
-            depth: v.depth || v.sample.depth
+            depth: v.depth || v.sample.depth,
+            layers: v.layers || v.sample.layers
         };
 
         SPEC_DIMS.forEach(function (dim) {
@@ -2927,7 +3064,7 @@
         });
 
         var cells = state.columns.reduce(function (sum, column) { return sum + columnCells(column); }, 0);
-        var parts = [[v.columns, 'cột'], [v.tiers, 'tầng'], [v.max, 'ngang'], [v.depth, 'sâu']].map(function (part) {
+        var parts = [[v.columns, 'cột'], [v.tiers, 'tầng'], [v.max, 'ngang'], [v.depth, 'sâu'], [v.layers, 'cao']].map(function (part) {
             return part[0] === null ? '<span class="is-mixed">≠ ' + part[1] + '</span>' : '<b>' + part[0] + '</b> ' + part[1];
         });
         var formula = node.querySelector('.zs-spec-formula');
@@ -2987,7 +3124,7 @@
                     var highest = maxPosition(column.tiers);
                     if (highest >= 99) break;
                     var top = live[live.length - 1];
-                    column.tiers.push(newTier(highest + 1, top ? top.max : SPEC_DEFAULT.max, top ? top.depth : 1));
+                    column.tiers.push(newTier(highest + 1, top ? top.max : SPEC_DEFAULT.max, top ? top.depth : 1, null, top ? top.layers : 1));
                 }
                 live = liveTiers(column);
             }
@@ -3005,13 +3142,15 @@
         });
     }
 
-    // Đặt số vị trí ngang / sâu cho mọi tầng; không thu nhỏ qua ô đang có lô hàng.
+    // Đặt số vị trí ngang / sâu / cao cho mọi tầng; không thu nhỏ qua ô đang có lô hàng.
     function setCellCount(key, count, warnings) {
+        var clamp = { max: clampMax, depth: clampDepth, layers: clampLayers }[key];
+        var unit = { max: ' ô ngang', depth: ' dãy sâu', layers: ' lớp chồng' }[key];
         liveColumns().forEach(function (column) {
             activeTiers(column).forEach(function (tier) {
-                var next = key === 'max' ? clampMax(tier, count) : clampDepth(tier, count);
+                var next = clamp(tier, count);
                 if (next > count && tier.lastBusy) {
-                    warnings.push(column.label + ' - ' + tier.label + ' giữ ' + next + (key === 'max' ? ' ô ngang' : ' dãy sâu'));
+                    warnings.push(column.label + ' - ' + tier.label + ' giữ ' + next + unit);
                 }
                 tier[key] = next;
             });
@@ -3111,7 +3250,7 @@
     function cell3dClass(tier, key) {
         if (!state.shelf) return 'is-plan';
         var k = splitKey(key);
-        if (!inOld(tier, k.p, k.d)) return 'is-new';
+        if (!inOld(tier, k.p, k.d, k.l)) return 'is-new';
         if (tier.busy.has(key)) return 'is-busy';
         if (tier.off.has(key)) return 'is-off';
         return 'is-free';
@@ -3126,9 +3265,13 @@
         var drawCells = total <= MAX_3D_CELLS;
         var topDown = state.tierOrder === 'top_down';
         var levels = cols.reduce(function (max, column) { return Math.max(max, activeTiers(column).length); }, 1);
+        // Ô chồng nhiều lớp thì tầng cao thêm cho đủ chỗ vẽ từng lớp
+        var stack = cols.reduce(function (max, column) {
+            return activeTiers(column).reduce(function (m, tier) { return Math.max(m, tier.layers); }, max);
+        }, 1);
 
         WmsShelf3d.render(stage, {
-            unit: 16, gap: 3, pad: 7, tierHeight: 46,
+            unit: 16, gap: 3, pad: 7, tierHeight: 46 + (stack - 1) * 16,
             levels: levels,
             columns: cols.map(function (column) {
                 return {
@@ -3137,18 +3280,20 @@
                     tiers: liveTiers(column).map(function (tier, ti) {
                         var cells = [];
                         if (drawCells) {
-                            for (var d = 1; d <= tier.depth; d++) {
-                                for (var p = 1; p <= tier.max; p++) {
-                                    var key = cellKey(p, d);
-                                    var cls = cell3dClass(tier, key);
-                                    var code = cellCode(column, tier, tier.codes[key]) || tierCode(column, tier) + '/' + cellSeg(p, d);
-                                    // Ô đã chia sẻ cho bộ phận khác: tam giác màu nhấn ở góc như lưới 2D
-                                    var shareTo = (cls === 'is-free' || cls === 'is-busy' || cls === 'is-off') && tier.attrs[key] ? tier.attrs[key].share : null;
-                                    cells.push({
-                                        p: p, d: d, cls: cls, style: cell3dStyle(tier, key, cls),
-                                        title: code + (shareTo ? ' · Chia sẻ cho ' + (CFG.shareDepartments[shareTo] || 'bộ phận khác') : ''),
-                                        label: code.split('/').pop(), share: !!shareTo
-                                    });
+                            for (var l = 1; l <= tier.layers; l++) {
+                                for (var d = 1; d <= tier.depth; d++) {
+                                    for (var p = 1; p <= tier.max; p++) {
+                                        var key = cellKey(p, d, l);
+                                        var cls = cell3dClass(tier, key);
+                                        var code = cellLabel(column, tier, p, d, l);
+                                        // Ô đã chia sẻ cho bộ phận khác: tam giác màu nhấn ở góc như lưới 2D
+                                        var shareTo = (cls === 'is-free' || cls === 'is-busy' || cls === 'is-off') && tier.attrs[key] ? tier.attrs[key].share : null;
+                                        cells.push({
+                                            p: p, d: d, l: l, cls: cls, style: cell3dStyle(tier, key, cls),
+                                            title: code + (shareTo ? ' · Chia sẻ cho ' + (CFG.shareDepartments[shareTo] || 'bộ phận khác') : ''),
+                                            label: code.split('/').pop(), share: !!shareTo
+                                        });
+                                    }
                                 }
                             }
                         }
@@ -3159,8 +3304,10 @@
                             level: topDown ? levels - 1 - ti : ti,
                             max: tier.max,
                             depth: tier.depth,
+                            layers: tier.layers,
                             texture: !drawCells,
-                            title: column.label + ' · ' + tier.label + ' · ' + tier.max + ' ngang × ' + tier.depth + ' sâu',
+                            title: column.label + ' · ' + tier.label + ' · ' + tier.max + ' ngang × ' + tier.depth + ' sâu'
+                                + (tier.layers > 1 ? ' × ' + tier.layers + ' lớp' : ''),
                             cells: cells
                         };
                     })
@@ -3221,63 +3368,79 @@
     // Chữ cái hiện trong ô theo loại lưu trữ (để trống = dùng chung).
     var TYPE_LETTERS = { material: 'V', vpp: 'P', chemical: 'H', standard: 'C' };
 
-    // Ô (p ngang, d sâu) có trên lưới mới / có trong sức chứa cũ không.
-    function inNew(tier, p, d) { return p <= tier.max && d <= tier.depth; }
-    function inOld(tier, p, d) { return p <= tier.origMax && d <= tier.origDepth; }
+    // Ô (p ngang, d sâu, l lớp) có trên lưới mới / có trong sức chứa cũ không.
+    function inNew(tier, p, d, l) { return p <= tier.max && d <= tier.depth && (l || 1) <= tier.layers; }
+    function inOld(tier, p, d, l) { return p <= tier.origMax && d <= tier.origDepth && (l || 1) <= tier.origLayers; }
+
+    // Số lớp vẽ trên lưới 2D: lớp của lưới mới hoặc lớp cũ còn đang mở (sẽ khoá).
+    function shownLayers(tier) {
+        return Math.max(tier.layers, tier.origLayers, 1);
+    }
+
+    // Một ô (p ngang, d sâu, l lớp) trên lưới 2D của tầng.
+    function cellMarkup(column, tier, p, d, l) {
+        var key = cellKey(p, d, l);
+        var isNew = inNew(tier, p, d, l);
+        var isOld = inOld(tier, p, d, l);
+        var cls, status;
+
+        if (!isNew && !isOld) {
+            // Nằm ngoài cả lưới cũ lẫn mới (ví dụ thu hẹp ngang nhưng tăng sâu): chừa trống
+            return '<span class="zs-cell is-void"></span>';
+        }
+        if (tier.removed || column.removed || !isNew) {
+            // Ô đang mở nằm ngoài lưới mới (hoặc cả tầng/cột bị gỡ)
+            cls = 'is-cut'; status = tier.wasRemoved || column.wasRemoved ? 'đang khoá' : 'sẽ khoá';
+        } else if (!isOld) {
+            // Ngoài sức chứa cũ: ô chưa có thì sinh mới, ô từng bị khoá do thu nhỏ thì mở lại
+            cls = 'is-new'; status = tier.codes[key] ? 'sẽ mở lại' : 'sẽ tạo';
+        } else if (tier.busy.has(key)) {
+            cls = 'is-busy'; status = 'có lô hàng';
+        } else if (tier.off.has(key)) {
+            cls = 'is-off'; status = 'đang khoá';
+        } else {
+            cls = 'is-free'; status = 'trống';
+        }
+        var code = cellLabel(column, tier, p, d, l);
+        var attr = cls === 'is-new' || cls === 'is-cut' ? null : tier.attrs[key];
+        var extra = '';
+        var letter = '';
+
+        if (attr) {
+            var styles = [];
+            var zt = attr.zone_type && CFG.zoneColors[attr.zone_type];
+            if (attr.shown) styles.push('--loc:' + esc(attr.shown));
+            if (zt) styles.push('--zt:' + zt, '--zt-soft:' + soften(zt));
+            extra = ' data-id="' + attr.id + '" data-zone="' + esc(zt ? attr.zone_type : '') + '"'
+                + (styles.length ? ' style="' + styles.join(';') + '"' : '');
+            cls += (attr.shown ? ' has-color' : '') + (zt ? ' has-zone' : '')
+                + (attr.share ? ' is-shared' : '')
+                + (state.picked.has(attr.id) ? ' is-picked' : '');
+            status += ' · ' + (CFG.zoneTypes[attr.zone_type] || 'Chưa phân loại')
+                + ' · ' + (CFG.locationTypes[attr.item_type] || 'Dùng chung')
+                + (attr.share ? ' · Chia sẻ cho ' + (CFG.shareDepartments[attr.share] || 'bộ phận khác') : '');
+            letter = TYPE_LETTERS[attr.item_type] || '';
+        }
+
+        return '<span class="zs-cell ' + cls + '"' + extra + ' title="' + esc(code) + ' - ' + esc(status) + '">' + letter + '</span>';
+    }
 
     function cellsMarkup(column, tier) {
         var width = Math.max(tier.max, tier.origMax);
         var height = Math.max(tier.depth, tier.origDepth);
+        var stack = shownLayers(tier);
         var markup = '';
 
-        // Dãy trong cùng vẽ trên, dãy 1 (sát cửa) vẽ dưới cùng, sát thước chữ mép trước.
-        for (var d = height; d >= 1; d--) {
-            for (var p = 1; p <= width; p++) {
-                var key = cellKey(p, d);
-                var isNew = inNew(tier, p, d);
-                var isOld = inOld(tier, p, d);
-                var cls, status;
-
-                if (!isNew && !isOld) {
-                    // Nằm ngoài cả lưới cũ lẫn mới (ví dụ thu hẹp ngang nhưng tăng sâu): chừa trống
-                    markup += '<span class="zs-cell is-void"></span>';
-                    continue;
-                }
-                if (tier.removed || column.removed || !isNew) {
-                    // Ô đang mở nằm ngoài lưới mới (hoặc cả tầng/cột bị gỡ)
-                    cls = 'is-cut'; status = tier.wasRemoved || column.wasRemoved ? 'đang khoá' : 'sẽ khoá';
-                } else if (!isOld) {
-                    // Ngoài sức chứa cũ: ô chưa có thì sinh mới, ô từng bị khoá do thu nhỏ thì mở lại
-                    cls = 'is-new'; status = tier.codes[key] ? 'sẽ mở lại' : 'sẽ tạo';
-                } else if (tier.busy.has(key)) {
-                    cls = 'is-busy'; status = 'có lô hàng';
-                } else if (tier.off.has(key)) {
-                    cls = 'is-off'; status = 'đang khoá';
-                } else {
-                    cls = 'is-free'; status = 'trống';
-                }
-                var code = cellCode(column, tier, tier.codes[key]) || tierCode(column, tier) + '/' + cellSeg(p, d);
-                var attr = cls === 'is-new' || cls === 'is-cut' ? null : tier.attrs[key];
-                var extra = '';
-                var letter = '';
-
-                if (attr) {
-                    var styles = [];
-                    var zt = attr.zone_type && CFG.zoneColors[attr.zone_type];
-                    if (attr.shown) styles.push('--loc:' + esc(attr.shown));
-                    if (zt) styles.push('--zt:' + zt, '--zt-soft:' + soften(zt));
-                    extra = ' data-id="' + attr.id + '" data-zone="' + esc(zt ? attr.zone_type : '') + '"'
-                        + (styles.length ? ' style="' + styles.join(';') + '"' : '');
-                    cls += (attr.shown ? ' has-color' : '') + (zt ? ' has-zone' : '')
-                        + (attr.share ? ' is-shared' : '')
-                        + (state.picked.has(attr.id) ? ' is-picked' : '');
-                    status += ' · ' + (CFG.zoneTypes[attr.zone_type] || 'Chưa phân loại')
-                        + ' · ' + (CFG.locationTypes[attr.item_type] || 'Dùng chung')
-                        + (attr.share ? ' · Chia sẻ cho ' + (CFG.shareDepartments[attr.share] || 'bộ phận khác') : '');
-                    letter = TYPE_LETTERS[attr.item_type] || '';
-                }
-
-                markup += '<span class="zs-cell ' + cls + '"' + extra + ' title="' + esc(code) + ' - ' + esc(status) + '">' + letter + '</span>';
+        // Ô chồng nhiều lớp: mỗi lớp một khối có nhãn "Lớp N", lớp trên cùng vẽ trên, lớp 1 (sát mặt tầng)
+        // dưới cùng. Trong mỗi lớp dãy trong cùng vẽ trên, dãy 1 (sát cửa) dưới cùng, sát thước mép trước.
+        for (var l = stack; l >= 1; l--) {
+            if (stack > 1) {
+                var cut = l > tier.layers;
+                markup += '<span class="zs-layer-sep' + (cut ? ' is-cut' : '') + '">Lớp ' + l
+                    + (cut ? ' · sẽ khoá' : (l > tier.origLayers && state.shelf ? ' · mới' : '')) + '</span>';
+            }
+            for (var d = height; d >= 1; d--) {
+                for (var p = 1; p <= width; p++) markup += cellMarkup(column, tier, p, d, l);
             }
         }
 
@@ -3288,14 +3451,19 @@
     function blockMarkup(column, tier) {
         var width = Math.max(tier.max, tier.origMax);
         var height = Math.max(tier.depth, tier.origDepth);
+        var stack = shownLayers(tier);
         var depthRule = '';
         var frontRule = '';
-        for (var d = height; d >= 1; d--) depthRule += '<span>' + d + '</span>';
+        for (var l = stack; l >= 1; l--) {
+            if (stack > 1) depthRule += '<span class="zs-layer-gap"></span>';
+            for (var d = height; d >= 1; d--) depthRule += '<span>' + d + '</span>';
+        }
         for (var p = 1; p <= width; p++) frontRule += '<span>' + letters(p) + '</span>';
 
         var locked = column.removed;
         var off = tier.removed ? ' disabled' : '';
-        var note = tier.lastBusy ? ' (ô ' + letters(tier.lastBusy) + ', dãy ' + tier.lastBusyDepth + ' đang có lô hàng)' : '';
+        var note = tier.lastBusy ? ' (ô ' + letters(tier.lastBusy) + ', dãy ' + tier.lastBusyDepth
+            + (tier.lastBusyLayer > 1 ? ', lớp ' + tier.lastBusyLayer : '') + ' đang có lô hàng)' : '';
 
         return '<div class="zs-block" style="--cols:' + width + '">'
             + '<div class="zs-depth-rule" title="Dãy tính từ cửa vào trong (1 = sát cửa)">' + depthRule + '</div>'
@@ -3308,7 +3476,11 @@
                 '<button type="button" class="zs-handle" data-pos="' + tier.position + '" title="Kéo ngang để đổi số ô ngang, kéo lên/xuống để đổi số dãy sâu' + esc(note) + '"></button>') + '</div>'
             + '<div class="zs-under">' + (locked ? '' :
                 '<input type="number" class="zs-num" data-pos="' + tier.position + '" min="1" max="' + CFG.maxLocations
-                + '" value="' + tier.max + '" title="Số ô ngang (A, B, C...)"' + off + '>') + '</div>'
+                + '" value="' + tier.max + '" title="Số ô ngang (1, 2, 3...)"' + off + '>'
+                + '<label class="zs-layers-box" title="Số lớp chồng trong mỗi ô (cao), lớp 1 sát mặt tầng">'
+                +   '<i class="fas fa-layer-group"></i>'
+                +   '<input type="number" class="zs-layers" data-pos="' + tier.position + '" min="1" max="' + CFG.maxLayers
+                +   '" value="' + tier.layers + '"' + off + '></label>') + '</div>'
             + '</div>';
     }
 
@@ -3349,11 +3521,13 @@
             +   '</div>'
             + '</div>'
             + (column.removed ? '' :
-                '<div class="zs-bulk"><label class="mb-0" title="Đặt số ô ngang × số dãy sâu cho mọi tầng của cột (để trống ô nào thì giữ nguyên chiều đó)">Mọi tầng</label>'
+                '<div class="zs-bulk"><label class="mb-0" title="Đặt số ô ngang × số dãy sâu × số lớp chồng cho mọi tầng của cột (để trống ô nào thì giữ nguyên chiều đó)">Mọi tầng</label>'
                 + '<div class="zs-bulk-group">'
                 +   '<input type="number" class="zs-bulk-value" min="1" max="' + CFG.maxLocations + '" placeholder="Ngang" title="Số ô ngang">'
                 +   '<span class="zs-x">×</span>'
                 +   '<input type="number" class="zs-bulk-depth" min="1" max="' + CFG.maxDepth + '" placeholder="Sâu" title="Số dãy sâu">'
+                +   '<span class="zs-x">×</span>'
+                +   '<input type="number" class="zs-bulk-layers" min="1" max="' + CFG.maxLayers + '" placeholder="Cao" title="Số lớp chồng trong mỗi ô">'
                 +   '<button type="button" class="zs-bulk-apply" title="Áp dụng cho mọi tầng của cột"><i class="fas fa-check"></i></button>'
                 + '</div></div>')
             + '</div>';
@@ -3405,7 +3579,7 @@
             column.tiers.forEach(function (tier) {
                 Object.keys(tier.attrs || {}).forEach(function (key) {
                     var k = splitKey(key);
-                    if (column.removed || tier.removed || !inNew(tier, k.p, k.d) || !inOld(tier, k.p, k.d) || tier.off.has(key)) return;
+                    if (column.removed || tier.removed || !inNew(tier, k.p, k.d, k.l) || !inOld(tier, k.p, k.d, k.l) || tier.off.has(key)) return;
                     var type = tier.attrs[key].zone_type;
                     type = type && CFG.zoneTypes[type] ? type : '';
                     counts[type] = (counts[type] || 0) + 1;
@@ -3483,6 +3657,7 @@
         });
         row.querySelector('.zs-num').value = tier.max;
         row.querySelector('.zs-depth').value = tier.depth;
+        row.querySelector('.zs-layers').value = tier.layers;
         updateSummary();
     }
 
@@ -3517,6 +3692,10 @@
 
     function clampDepth(tier, value) {
         return Math.min(Math.max(value, Math.max(1, tier.lastBusyDepth)), CFG.maxDepth);
+    }
+
+    function clampLayers(tier, value) {
+        return Math.min(Math.max(value, Math.max(1, tier.lastBusyLayer)), CFG.maxLayers);
     }
 
     function columnBusy(column) {
@@ -3578,21 +3757,23 @@
     });
 
     el.editor.addEventListener('change', function (event) {
-        var input = event.target.closest('.zs-num, .zs-depth');
+        var input = event.target.closest('.zs-num, .zs-depth, .zs-layers');
         if (!input) return;
 
         var found = columnAt(input);
         var tier = found && findTier(found.column, input.dataset.pos);
         if (!tier) return;
 
-        var isDepth = input.classList.contains('zs-depth');
-        var next = isDepth ? clampDepth(tier, Number(input.value) || 1) : clampMax(tier, Number(input.value) || 1);
-        if (next > Number(input.value) && tier.lastBusy) {
-            toast('warning', tier.label + ' không thể nhỏ hơn ' + next + (isDepth ? ' dãy' : ' ô ngang') + ' vì ô '
-                + (isDepth ? 'ở dãy ' + tier.lastBusyDepth : letters(tier.lastBusy)) + ' đang có lô hàng.');
+        var kind = input.classList.contains('zs-depth') ? 'depth' : (input.classList.contains('zs-layers') ? 'layers' : 'max');
+        var value = Number(input.value) || 1;
+        var next = kind === 'depth' ? clampDepth(tier, value) : (kind === 'layers' ? clampLayers(tier, value) : clampMax(tier, value));
+        if (next > value && tier.lastBusy) {
+            toast('warning', tier.label + ' không thể nhỏ hơn ' + next
+                + { depth: ' dãy', layers: ' lớp', max: ' ô ngang' }[kind] + ' vì ô '
+                + { depth: 'ở dãy ' + tier.lastBusyDepth, layers: 'ở lớp ' + tier.lastBusyLayer, max: letters(tier.lastBusy) }[kind]
+                + ' đang có lô hàng.');
         }
-        if (isDepth) tier.depth = next;
-        else tier.max = next;
+        tier[kind] = next;
         setDirty(true);
         renderColumns();
     });
@@ -3651,7 +3832,7 @@
                 return;
             }
             var last = activeTiers(column).sort(function (a, b) { return a.position - b.position; }).pop();
-            column.tiers.push(newTier(highest + 1, last ? last.max : 10, last ? last.depth : 1));
+            column.tiers.push(newTier(highest + 1, last ? last.max : 10, last ? last.depth : 1, null, last ? last.layers : 1));
             setDirty(true);
             renderColumns();
             return;
@@ -3660,7 +3841,8 @@
         if (event.target.closest('.zs-bulk-apply')) {
             var value = Number(found.section.querySelector('.zs-bulk-value').value);
             var depthValue = Number(found.section.querySelector('.zs-bulk-depth').value);
-            if (!value && !depthValue) return;
+            var layerValue = Number(found.section.querySelector('.zs-bulk-layers').value);
+            if (!value && !depthValue && !layerValue) return;
 
             var blocked = [];
             activeTiers(column).forEach(function (item) {
@@ -3674,6 +3856,11 @@
                     var nextDepth = clampDepth(item, depthValue);
                     if (nextDepth !== depthValue && item.lastBusy) parts.push('sâu tối thiểu ' + nextDepth);
                     item.depth = nextDepth;
+                }
+                if (layerValue) {
+                    var nextLayers = clampLayers(item, layerValue);
+                    if (nextLayers !== layerValue && item.lastBusy) parts.push('cao tối thiểu ' + nextLayers);
+                    item.layers = nextLayers;
                 }
                 if (parts.length) blocked.push(item.label + ' (' + parts.join(', ') + ')');
             });
@@ -3972,7 +4159,7 @@
             return;
         }
 
-        var tiers = template && template.length ? template : [{ position: 1, max: 10, depth: 1 }];
+        var tiers = template && template.length ? template : [{ position: 1, max: 10, depth: 1, layers: 1 }];
         state.columns.push(newColumn(highest + 1, tiers));
         setDirty(true);
         renderColumns();
@@ -4007,7 +4194,7 @@
                     position: column.position,
                     name: column.label,
                     tiers: activeTiers(column).map(function (tier) {
-                        return { position: tier.position, max: tier.max, depth: tier.depth, name: tier.label, code: tier.segment || null };
+                        return { position: tier.position, max: tier.max, depth: tier.depth, layers: tier.layers, name: tier.label, code: tier.segment || null };
                     })
                 };
             });
@@ -4098,11 +4285,14 @@
         var droppedCols = state.columns.filter(function (c) { return c.removed && !c.wasRemoved; }).length;
         var droppedTiers = 0;
         var shrunk = 0;
+        // Tầng có sẵn chuyển giữa 1 lớp và nhiều lớp: mã ô lớp 1 thêm / bỏ đoạn ".1"
+        var relayered = 0;
         state.columns.forEach(function (column) {
             if (column.removed) return;
             column.tiers.forEach(function (tier) {
                 if (tier.removed && !tier.wasRemoved) droppedTiers++;
-                else if (!tier.removed && (tier.max < tier.origMax || tier.depth < tier.origDepth)) shrunk++;
+                else if (!tier.removed && (tier.max < tier.origMax || tier.depth < tier.origDepth || tier.layers < tier.origLayers)) shrunk++;
+                if (!tier.removed && tier.existing && tier.origLayers && (tier.origLayers > 1) !== (tier.layers > 1)) relayered++;
             });
         });
 
@@ -4114,6 +4304,10 @@
         var text = columns.length + ' cột · ' + num(cells) + ' vị trí.';
         if (renamed()) {
             text += ' Đổi mã kệ ' + state.shelf.code + ' thành ' + code + ': mã mọi cột, tầng, vị trí con đổi theo, nhãn đã in theo mã cũ cần in lại.';
+        }
+        if (relayered) {
+            text += ' ' + relayered + ' tầng đổi giữa 1 lớp và nhiều lớp chồng: mã các ô lớp 1 '
+                + 'thêm / bỏ đoạn ".1" (vd 05.2 ⇄ 05.2.1), nhãn đã in theo mã cũ cần in lại.';
         }
         if (warning.length) {
             text += ' Lượt này sẽ ' + warning.join(', ') + ': các vị trí bị loại sẽ bị KHOÁ (không xoá) và không chọn được khi nhập kho nữa.';

@@ -7,8 +7,9 @@ use Illuminate\Support\Facades\DB;
 /**
  * TỦ XẾP CHỒNG TRÊN MẶT BẰNG KHO/PHÒNG
  *
- * shelves.layout_below_id = kệ/tủ nằm ngay bên dưới (null = đặt trên sàn). Các tủ trong một chồng cùng chỗ đặt, cùng
- * bề ngang / bề sâu và cùng hướng; chiều cao từng tủ khai riêng (layout_height, trống = số tầng × TIER_METRE).
+ * shelves.layout_below_id = kệ/tủ nằm ngay bên dưới (null = đặt trên sàn). Các tủ trong một chồng cùng tâm và cùng
+ * hướng; tủ trên có bề ngang / bề sâu NHỎ HƠN HOẶC BẰNG tủ ngay dưới (tủ nhỏ đặt giữa nóc tủ lớn, 17/12/2026 - trước đó
+ * phải cùng kích thước). Chiều cao từng tủ khai riêng (layout_height, trống = số tầng × TIER_METRE).
  * Tủ bên dưới bị khoá, gỡ khỏi mặt bằng hoặc chuyển kho thì tủ trên tự hạ xuống - tính lúc đọc, không sửa dữ liệu.
  */
 class ShelfStack
@@ -65,7 +66,7 @@ class ShelfStack
             }
 
             $fits = $below && ! isset($seen[(int) $below->id])
-                && (int) $below->warehouse_id === (int) $row->warehouse_id && self::sameSpot($row, $below);
+                && (int) $below->warehouse_id === (int) $row->warehouse_id && self::fitsOn($row, $below);
             $out[$id] = $fits ? (int) $below->id : null;
         }
 
@@ -143,18 +144,25 @@ class ShelfStack
             ->all();
     }
 
-    /** Hai kệ cùng chỗ đặt, cùng bề ngang / bề sâu, cùng hướng. */
-    public static function sameSpot($a, $b): bool
+    /** Kệ $top đặt được trên kệ $below: cùng tâm, cùng hướng, bề ngang và bề sâu không lớn hơn kệ dưới. */
+    public static function fitsOn($top, $below): bool
     {
-        $a = (array) $a;
-        $b = (array) $b;
+        $top = (array) $top;
+        $below = (array) $below;
 
         foreach (['layout_x', 'layout_y', 'layout_width', 'layout_depth', 'layout_rotation'] as $column) {
-            if ($a[$column] === null || $b[$column] === null || abs((float) $a[$column] - (float) $b[$column]) > 0.001) {
+            if ($top[$column] === null || $below[$column] === null) {
                 return false;
             }
         }
 
-        return true;
+        foreach (['layout_x', 'layout_y', 'layout_rotation'] as $column) {
+            if (abs((float) $top[$column] - (float) $below[$column]) > 0.001) {
+                return false;
+            }
+        }
+
+        return (float) $top['layout_width'] <= (float) $below['layout_width'] + 0.001
+            && (float) $top['layout_depth'] <= (float) $below['layout_depth'] + 0.001;
     }
 }

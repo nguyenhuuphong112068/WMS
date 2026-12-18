@@ -135,20 +135,42 @@ class MaterialClassification
     /** Bộ phận mua hàng Hành Chánh - vật tư này do Hành Chánh mua VÀ cấp phát (kho VPP). */
     public const PURCHASING_ADMIN = 'admin';
 
-    /** Bộ phận chịu trách nhiệm mua vật tư này. */
+    /** Bộ phận mua hàng IT (mực in, thiết bị IT...) - khôi phục 17/12/2026. */
+    public const PURCHASING_IT = 'it';
+
+    /**
+     * Vật tư KHÔNG MUA (công ty tự làm, VD nhãn STELLA tự in): không có bộ phận mua hàng, không
+     * được lập phiếu mua hàng (dự trù) và không hiện ở danh sách vật tư cần mua - xem isPurchasable().
+     */
+    public const PURCHASING_NONE = 'none';
+
+    /**
+     * Bộ phận chịu trách nhiệm mua hàng - khoá gán cho phòng ban (Dữ Liệu Gốc > Phòng Ban,
+     * deparments.purchasing_key), phòng mang khoá nào thì tiếp nhận dự trù của vật tư mang khoá đó.
+     */
     public const PURCHASING_DEPARTMENTS = [
         'supply' => 'Cung Ứng',
         'admin' => 'Hành Chánh',
+        'it' => 'IT',
     ];
 
     /**
-     * Khoá bộ phận mua hàng ĐÃ BỎ - không chọn được nữa, chỉ giữ nhãn để lịch sử / Audit Trail
-     * cũ vẫn đọc ra chữ. IT bỏ ngày 16/10/2026, dữ liệu đang dùng đã chuyển về Cung Ứng
-     * (migration 2026_10_16_090000_remove_it_purchasing_department).
+     * Lựa chọn "Bộ Phận Mua Hàng" trên danh mục Vật Tư công ty (Hành Chánh: đồng phục, bảo hộ...;
+     * VPP cố định Hành Chánh ở module VPP). "Không mua hàng" = vật tư tự làm, không lập phiếu mua hàng.
      */
-    public const RETIRED_PURCHASING_DEPARTMENTS = [
-        'it' => 'IT (đã bỏ)',
+    public const MATERIAL_PURCHASING_OPTIONS = [
+        'supply' => 'Cung Ứng',
+        'admin' => 'Hành Chánh',
+        'it' => 'IT',
+        'none' => 'Không mua hàng (tự làm)',
     ];
+
+    /** Khoá bộ phận mua hàng đã bỏ - giữ hằng số để lịch sử cũ vẫn đọc ra chữ (hiện không còn khoá nào). */
+    public const RETIRED_PURCHASING_DEPARTMENTS = [];
+
+    /** Nhãn + icon của tiêu chí Bộ Phận Mua Hàng khi dựng form chung với các tiêu chí phân loại. */
+    public const PURCHASING_LABEL = 'Theo Bộ Phận Mua Hàng';
+    public const PURCHASING_ICON = 'fas fa-cart-shopping';
 
     /** Số ngày đặt hàng tối đa cho phép khai - chặn gõ nhầm 3650 thành 36500. */
     public const MAX_LEAD_TIME_DAYS = 3650;
@@ -258,7 +280,7 @@ class MaterialClassification
     {
         $keys = collect(self::decode($json))->map(fn ($value, $key) => $key.':'.$value)->values();
 
-        if ($purchasing && isset(self::PURCHASING_DEPARTMENTS[$purchasing])) {
+        if ($purchasing && self::purchasingLabel($purchasing) !== '') {
             $keys->push('purchasing_department:'.$purchasing);
         }
 
@@ -280,7 +302,9 @@ class MaterialClassification
                     'icon' => $group['icon'],
                     'chips' => collect($group['options'])->map(fn ($name, $value) => [
                         'key' => $criterion.':'.$value,
-                        'short' => self::SHORT_LABELS[$criterion][$value] ?? $name,
+                        'short' => $criterion === 'purchasing_department'
+                            ? ($value === self::PURCHASING_NONE ? 'Không mua' : 'Mua: '.$name)
+                            : (self::SHORT_LABELS[$criterion][$value] ?? $name),
                         'class' => self::CHIP_CLASSES[$criterion][$value] ?? '',
                     ])->values()->all(),
                 ];
@@ -313,16 +337,24 @@ class MaterialClassification
     /** Nhãn bộ phận mua hàng (kể cả khoá đã bỏ, cho lịch sử cũ), chưa khai thì trả về chuỗi rỗng. */
     public static function purchasingLabel(?string $key): string
     {
-        return self::PURCHASING_DEPARTMENTS[(string) $key] ?? self::RETIRED_PURCHASING_DEPARTMENTS[(string) $key] ?? '';
+        return self::PURCHASING_DEPARTMENTS[(string) $key]
+            ?? self::MATERIAL_PURCHASING_OPTIONS[(string) $key]
+            ?? self::RETIRED_PURCHASING_DEPARTMENTS[(string) $key]
+            ?? '';
+    }
+
+    /** Vật tư có được lập phiếu mua hàng (dự trù) không - "Không mua hàng (tự làm)" thì không. */
+    public static function isPurchasable(?string $purchasingDepartment): bool
+    {
+        return $purchasingDepartment !== self::PURCHASING_NONE;
     }
 
     /**
      * Các nhóm tiêu chí theo đúng thứ tự trên form khai báo.
      *
-     * Bộ Phận Mua Hàng KHÔNG còn chọn trên form: từ khi VPP tách thành module riêng (11/2026) nó
-     * cố định theo module - danh mục Vật Tư luôn Cung Ứng mua (MaterialPurchasing::DEFAULT_KEY),
-     * danh mục VPP luôn Hành Chánh mua (PURCHASING_ADMIN). Cột purchasing_department vẫn giữ để
-     * luồng dự trù (bộ phận mua hàng tiếp nhận) đọc chung. $purchasing giữ để không đổi chữ ký hàm.
+     * Bộ Phận Mua Hàng đứng sau tiêu chí Hàng nguy hiểm, cùng dạng chọn một với các tiêu chí kia
+     * nhưng lưu ở cột riêng purchasing_department (Cung Ứng / Hành Chánh / IT / Không mua hàng - khôi phục
+     * 17/12/2026; VPP cố định Hành Chánh ở module VPP).
      */
     public static function formGroups(array $selected = [], ?string $purchasing = null): array
     {
@@ -337,6 +369,17 @@ class MaterialClassification
                 'options' => $criterion['options'],
                 'value' => (string) ($selected[$key] ?? ''),
             ];
+
+            if ($key === 'dangerous') {
+                $groups[] = [
+                    'label' => self::PURCHASING_LABEL,
+                    'icon' => self::PURCHASING_ICON,
+                    'name' => 'purchasing_department',
+                    'errorKey' => 'purchasing_department',
+                    'options' => self::MATERIAL_PURCHASING_OPTIONS,
+                    'value' => (string) $purchasing,
+                ];
+            }
         }
 
         return $groups;
@@ -443,11 +486,12 @@ class MaterialClassification
         return $messages;
     }
 
-    /** Quy tắc validate cho phần phân loại + thời gian đặt hàng. */
+    /** Quy tắc validate cho phần phân loại + bộ phận mua hàng + thời gian đặt hàng. */
     public static function rules(): array
     {
         $rules = [
             'classification' => ['required', 'array'],
+            'purchasing_department' => ['required', Rule::in(array_keys(self::MATERIAL_PURCHASING_OPTIONS))],
             'lead_time_days' => ['nullable', 'integer', 'min:0', 'max:'.self::MAX_LEAD_TIME_DAYS],
         ];
 
@@ -462,6 +506,8 @@ class MaterialClassification
     {
         $messages = [
             'classification.required' => 'Vui lòng chọn đủ các tiêu chí phân loại.',
+            'purchasing_department.required' => 'Vui lòng chọn bộ phận mua hàng.',
+            'purchasing_department.in' => 'Bộ phận mua hàng không hợp lệ.',
             'lead_time_days.integer' => 'Thời gian đặt hàng phải là số ngày nguyên.',
             'lead_time_days.min' => 'Thời gian đặt hàng không được âm.',
             'lead_time_days.max' => 'Thời gian đặt hàng tối đa '.self::MAX_LEAD_TIME_DAYS.' ngày.',

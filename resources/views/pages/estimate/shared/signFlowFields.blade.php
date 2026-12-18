@@ -6,7 +6,8 @@
 | BAN (App\Support\EstimateSigner) - người lập không chọn người ký:
 |   Bước 1 - Quản Lý Bộ Phận của phòng đang chọn.
 |   Bước 2 - Ban Giám Đốc có phạm vi phòng ban bao gồm phòng đang chọn.
-| Mọi người trong danh sách của bước đều ký được bước đó.
+| Mọi người trong danh sách của bước đều ký được bước đó - bước có nhiều người chỉ hiện số người
+| (tên đủ ở tooltip), không nêu tên một người.
 |
 | Biến vào: $flowErrorBag - tên error bag
 --}}
@@ -40,10 +41,18 @@
 
     <div class="esf-steps">
         @foreach ($esfSteps as $step)
-            @php $stepNames = $esfNames($step['people']) ?: 'Chưa có người thuộc vai trò này'; @endphp
+            @php
+                // Một người: ghi đích danh. Nhiều người: chỉ ghi số người (ai trong số đó ký cũng được),
+                // không nêu tên một người để khỏi hiểu nhầm là chỉ người đó ký; danh sách đủ ở tooltip.
+                $stepCount = $step['people']->count();
+                $stepNames = $stepCount === 0
+                    ? 'Chưa có người thuộc vai trò này'
+                    : ($stepCount === 1 ? $esfNames($step['people']) : $stepCount . ' người có thể ký - chỉ cần 1 người');
+                $stepTitle = $stepCount > 1 ? 'Người ký được: ' . $esfNames($step['people']) : $stepNames;
+            @endphp
             <div class="esf-row {{ $loop->last ? 'esf-bod-row' : '' }}">
                 <span class="esf-no">{{ $loop->iteration }}</span>
-                <div class="esf-fixed {{ $step['people']->isEmpty() ? 'is-empty' : '' }}" title="{{ $stepNames }}">
+                <div class="esf-fixed {{ $step['people']->isEmpty() ? 'is-empty' : '' }}" title="{{ $stepTitle }}">
                     <b>{{ implode(' / ', $step['roles']) }}</b>
                     <span>&middot; {{ $stepNames }}</span>
                 </div>

@@ -12,6 +12,7 @@
 */
 
 use App\Http\Controllers\Pages\Statistic\MaterialIssueStatisticController;
+use App\Http\Controllers\Pages\Statistic\VppStatisticController;
 use App\Http\Middleware\CheckLogin;
 use Illuminate\Support\Facades\Route;
 
@@ -25,5 +26,10 @@ Route::prefix('/statistic')
             Route::get('', 'index')->name('list');
             // Ô chọn Đối Tượng ở bộ lọc (select2 AJAX)
             Route::get('objects', 'objects')->name('objects');
+        });
+
+        // Thống kê VPP theo bộ phận + khoảng thời gian: tab Đề nghị liên phòng ban / Sử dụng
+        Route::prefix('/vpp')->name('vpp.')->controller(VppStatisticController::class)->group(function () {
+            Route::get('', 'index')->name('list');
         });
     });

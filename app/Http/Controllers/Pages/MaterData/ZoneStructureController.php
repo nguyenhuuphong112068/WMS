@@ -17,11 +17,13 @@ use Illuminate\Validation\Rule;
  * ĐỊNH KHU - CẤU TRÚC KHO
  *
  * Gộp thao tác khai báo Kệ/Tủ -> Cột -> Tầng -> Vị Trí vào một lưới: mỗi cột là một khối,
- * hàng là tầng, mỗi tầng là một lưới 2 chiều giống mặt kệ thật: Ngang (ô A, B, C... dọc mép
- * trước, cột `position`) × Sâu (dãy 1 sát cửa, 2, 3... vào trong, cột `depth`).
+ * hàng là tầng, mỗi tầng là một lưới giống mặt kệ thật: Ngang (ô 1, 2, 3... dọc mép trước, cột
+ * `position`) × Sâu (dãy 1 sát cửa, 2, 3... vào trong, cột `depth`) × Cao (lớp chồng trong ô, 1 = sát
+ * mặt tầng, cột `layer`).
  * Năm bảng warehouses / shelves / columns / tiers / locations vẫn giữ nguyên, chỉ gộp chỗ nhập
  * liệu. Mã các cấp con tự sinh theo mã cấp cha:
- *   Kệ 01/01 -> Cột 01/01/01 -> Tầng 01/01/01/01 -> Vị trí 01/01/01/01/E2 (ô E, dãy 2)
+ *   Kệ 01/01 -> Cột 01/01/01 -> Tầng 01/01/01/01 -> Vị trí 01/01/01/01/05.2 (ô 5, dãy 2)
+ * Tầng khai từ 2 lớp trở lên thì mọi ô thêm đoạn lớp: 01/01/01/01/05.2.1, 05.2.2... (1 lớp giữ mã cũ).
  *
  * Vị trí là bản ghi thật (lô nhập, lịch sử, nhãn in đều trỏ vào id/mã), nên khi thu nhỏ
  * ta KHOÁ ô thừa chứ không xoá, và khi nới lại thì mở đúng dải đã khoá. Ô đang có lô hàng
@@ -37,6 +39,8 @@ class ZoneStructureController extends Controller
     private const MAX_LOCATIONS = 200;
     // Số dãy tối đa theo chiều sâu của một tầng.
     private const MAX_DEPTH = 20;
+    // Số lớp chồng tối đa trong một ô (chiều cao z).
+    private const MAX_LAYERS = 10;
     // Mã tầng tự đặt: chữ không dấu, số, . _ - (dấu / là ký tự nối các cấp nên không được dùng).
     private const SEGMENT_PATTERN = '/^[A-Za-z0-9._-]+$/';
     // Một lượt lưu có thể sinh vài nghìn vị trí, chặn ngưỡng để transaction không phình quá lớn.
@@ -70,6 +74,7 @@ class ZoneStructureController extends Controller
             'maxTiers' => self::MAX_TIERS,
             'maxLocations' => self::MAX_LOCATIONS,
             'maxDepth' => self::MAX_DEPTH,
+            'maxLayers' => self::MAX_LAYERS,
             'maxBatch' => self::MAX_BATCH,
             'maxCells' => self::MAX_CELLS,
         ];
@@ -581,7 +586,7 @@ class ZoneStructureController extends Controller
         $locations = DB::table('locations')
             ->where('shelf_id', $shelf->id)
             ->whereNotNull('position')
-            ->get(['id', 'code', 'tier_id', 'position', 'depth', 'status_id', 'zone_type', 'item_type', 'shared_department_id'])
+            ->get(['id', 'code', 'tier_id', 'position', 'depth', 'layer', 'status_id', 'zone_type', 'item_type', 'shared_department_id'])
             ->groupBy('tier_id');
 
         $busy = $this->busyIds($locations->flatten()->pluck('id')->all());
@@ -590,19 +595,21 @@ class ZoneStructureController extends Controller
             $column->tiers = ($tiers[$column->id] ?? collect())->map(function ($tier) use ($locations, $busy) {
                 $cells = $locations[$tier->id] ?? collect();
                 $open = $cells->where('status_id', 1);
-                // Sức chứa hiện tại: số ô ngang × số dãy sâu của các ô đang mở
+                // Sức chứa hiện tại: số ô ngang × số dãy sâu × số lớp chồng của các ô đang mở
                 $tier->max = (int) $open->max('position');
                 $tier->depth = (int) $open->max(fn ($cell) => $this->depthOf($cell));
+                $tier->layers = (int) $open->max(fn ($cell) => $this->layerOf($cell));
                 $tier->busy = [];
                 $tier->off = [];
                 $tier->codes = [];
                 $tier->attrs = [];
                 $tier->last_busy = 0;
                 $tier->last_busy_depth = 0;
+                $tier->last_busy_layer = 0;
 
-                // Ô trên lưới đánh khoá "<ngang>:<sâu>"
+                // Ô trên lưới đánh khoá "<ngang>:<sâu>" (lớp 1) / "<ngang>:<sâu>:<lớp>"
                 foreach ($cells as $cell) {
-                    $key = $this->cellKey((int) $cell->position, $this->depthOf($cell));
+                    $key = $this->keyOf($cell);
                     $tier->codes[$key] = $cell->code;
                     $tier->attrs[$key] = $this->cellAttrs($cell);
 
@@ -613,6 +620,7 @@ class ZoneStructureController extends Controller
                         $tier->busy[] = $key;
                         $tier->last_busy = max($tier->last_busy, (int) $cell->position);
                         $tier->last_busy_depth = max($tier->last_busy_depth, $this->depthOf($cell));
+                        $tier->last_busy_layer = max($tier->last_busy_layer, $this->layerOf($cell));
                     }
                 }
 
@@ -661,7 +669,7 @@ class ZoneStructureController extends Controller
 
         $cells = DB::table('locations')
             ->whereIn('shelf_id', $ids)->where('status_id', 1)->whereNotNull('position')
-            ->get(['id', 'tier_id', 'position', 'depth', 'shared_department_id']);
+            ->get(['id', 'tier_id', 'position', 'depth', 'layer', 'shared_department_id']);
 
         $busy = $this->busyIds($cells->pluck('id')->all());
         $cells = $cells->groupBy('tier_id');
@@ -682,10 +690,10 @@ class ZoneStructureController extends Controller
 
                         foreach ($own as $cell) {
                             if (isset($busy[$cell->id])) {
-                                $busyKeys[] = $this->cellKey((int) $cell->position, $this->depthOf($cell));
+                                $busyKeys[] = $this->keyOf($cell);
                             }
                             if ($cell->shared_department_id) {
-                                $sharedKeys[] = $this->cellKey((int) $cell->position, $this->depthOf($cell));
+                                $sharedKeys[] = $this->keyOf($cell);
                             }
                         }
 
@@ -698,6 +706,7 @@ class ZoneStructureController extends Controller
                             'position' => (int) $tier->position,
                             'max' => (int) $own->max('position'),
                             'depth' => (int) $own->max(fn ($cell) => $this->depthOf($cell)),
+                            'layers' => max(1, (int) $own->max(fn ($cell) => $this->layerOf($cell))),
                             'busy' => $busyKeys,
                             'shared' => $sharedKeys,
                         ];
@@ -985,8 +994,9 @@ class ZoneStructureController extends Controller
             if ($below === $id || ! $under || $under['layout_x'] === null) {
                 return 'Tủ nằm dưới '.$code.' chưa đặt trong kho/phòng này. Hãy xếp chồng lại.';
             }
-            if (! \App\Support\ShelfStack::sameSpot($plan, $under)) {
-                return 'Tủ '.$code.' và '.$current[$below]->code.' không cùng chỗ đặt, kích thước hoặc hướng nên không xếp chồng được.';
+            if (! \App\Support\ShelfStack::fitsOn($plan, $under)) {
+                return 'Tủ '.$code.' không đặt được trên tủ '.$current[$below]->code.': phải cùng chỗ đặt, cùng hướng và '
+                    .'bề ngang, bề sâu không lớn hơn tủ bên dưới (tủ nhỏ đặt lên tủ lớn).';
             }
             if (isset($on[$below])) {
                 return 'Tủ '.$code.' và '.$current[$on[$below]]->code.' cùng nằm trên tủ '.$current[$below]->code.'. Mỗi tủ chỉ đỡ được một tủ.';
@@ -1079,6 +1089,7 @@ class ZoneStructureController extends Controller
             $grid . '.*.tiers.*.position' => ['required', 'integer', 'min:1', 'max:99'],
             $grid . '.*.tiers.*.max' => ['required', 'integer', 'min:1', 'max:' . self::MAX_LOCATIONS],
             $grid . '.*.tiers.*.depth' => ['nullable', 'integer', 'min:1', 'max:' . self::MAX_DEPTH],
+            $grid . '.*.tiers.*.layers' => ['nullable', 'integer', 'min:1', 'max:' . self::MAX_LAYERS],
             // Mã tầng (đoạn cuối trong mã tầng/mã vị trí) người dùng tự đặt; để trống = giữ mã đang có / mã mặc định
             $grid . '.*.tiers.*.code' => ['nullable', 'string', 'max:20', 'regex:' . self::SEGMENT_PATTERN],
         ], [
@@ -1097,6 +1108,8 @@ class ZoneStructureController extends Controller
             $grid . '.*.tiers.*.max.max' => 'Tối đa ' . self::MAX_LOCATIONS . ' ô theo chiều ngang mỗi tầng.',
             $grid . '.*.tiers.*.depth.min' => 'Mỗi tầng phải có ít nhất 1 dãy theo chiều sâu.',
             $grid . '.*.tiers.*.depth.max' => 'Tối đa ' . self::MAX_DEPTH . ' dãy theo chiều sâu mỗi tầng.',
+            $grid . '.*.tiers.*.layers.min' => 'Mỗi ô phải có ít nhất 1 lớp.',
+            $grid . '.*.tiers.*.layers.max' => 'Tối đa ' . self::MAX_LAYERS . ' lớp chồng mỗi ô.',
             $grid . '.*.tiers.*.code.max' => 'Mã tầng tối đa 20 ký tự.',
             $grid . '.*.tiers.*.code.regex' => 'Mã tầng chỉ gồm chữ không dấu, số và dấu . _ - (không có khoảng trắng, không có dấu /).',
         ]);
@@ -1144,7 +1157,7 @@ class ZoneStructureController extends Controller
                 ->get()->groupBy('column_id')->map(fn ($rows) => $rows->keyBy('position'));
             $existingCells = DB::table('locations')
                 ->where('shelf_id', $shelf->id)->whereNotNull('position')
-                ->get(['id', 'code', 'tier_id', 'position', 'depth', 'status_id'])
+                ->get(['id', 'code', 'tier_id', 'position', 'depth', 'layer', 'status_id'])
                 ->groupBy('tier_id');
 
             // Các bước kiểm/ghi phía sau đọc mã con từ đây, nên áp mã mới vào bản đọc luôn.
@@ -1322,14 +1335,18 @@ class ZoneStructureController extends Controller
         return $count + 1;
     }
 
-    /** Lưới người dùng gửi lên -> wanted[cột][tầng] = [số ô ngang, số dãy sâu], đã sắp theo vị trí. */
+    /** Lưới người dùng gửi lên -> wanted[cột][tầng] = [số ô ngang, số dãy sâu, số lớp chồng], đã sắp theo vị trí. */
     private function wantedGrid(array $columns): array
     {
         $wanted = [];
         foreach ($columns as $column) {
             $tiers = [];
             foreach ($column['tiers'] as $tier) {
-                $tiers[(int) $tier['position']] = [(int) $tier['max'], max(1, (int) ($tier['depth'] ?? 1))];
+                $tiers[(int) $tier['position']] = [
+                    (int) $tier['max'],
+                    max(1, (int) ($tier['depth'] ?? 1)),
+                    max(1, (int) ($tier['layers'] ?? 1)),
+                ];
             }
             ksort($tiers);
             $wanted[(int) $column['position']] = $tiers;
@@ -1344,8 +1361,8 @@ class ZoneStructureController extends Controller
     {
         $total = 0;
         foreach ($wanted as $tiers) {
-            foreach ($tiers as [$width, $depth]) {
-                $total += $width * $depth;
+            foreach ($tiers as [$width, $depth, $layers]) {
+                $total += $width * $depth * $layers;
             }
         }
 
@@ -1365,7 +1382,7 @@ class ZoneStructureController extends Controller
                 $newCodes['columns'][] = $colCode;
             }
 
-            foreach ($tiers as $tierPos => [$width, $depth]) {
+            foreach ($tiers as $tierPos => [$width, $depth, $layers]) {
                 $tier = $column ? optional($existingTiers->get($column->id))->get($tierPos) : null;
                 [$tierCode, $oldCode] = $this->tierCodeFor($colCode, $tierPos, $tier, $segments[$colPos][$tierPos] ?? '');
 
@@ -1373,21 +1390,31 @@ class ZoneStructureController extends Controller
                     $newCodes['tiers'][] = $tierCode;
                 }
 
+                $cells = $tier ? $this->retagged($existingCells[$tier->id] ?? collect(), $oldCode, $tierCode) : collect();
+
                 // Tầng có sẵn đổi mã: mọi vị trí con đổi tiền tố theo, phải chắc mã mới chưa bị chiếm
                 if ($oldCode) {
-                    foreach ($existingCells[$tier->id] ?? collect() as $cell) {
-                        $newCodes['locations'][] = $this->retag((string) $cell->code, $oldCode, $tierCode);
+                    foreach ($cells as $cell) {
+                        $newCodes['locations'][] = $cell->code;
                     }
                 }
 
-                $have = $tier ? $this->cellKeys($existingCells[$tier->id] ?? collect()) : [];
+                $have = $this->cellKeys($cells);
+                $bases = $this->cellBases($cells);
 
-                for ($d = 1; $d <= $depth; $d++) {
-                    for ($p = 1; $p <= $width; $p++) {
-                        if (! isset($have[$this->cellKey($p, $d)])) {
-                            $newCodes['locations'][] = $this->locationCode($tierCode, $p, $d);
+                for ($l = 1; $l <= $layers; $l++) {
+                    for ($d = 1; $d <= $depth; $d++) {
+                        for ($p = 1; $p <= $width; $p++) {
+                            if (! isset($have[$this->cellKey($p, $d, $l)])) {
+                                $newCodes['locations'][] = $this->layerCode($bases[$p . ':' . $d] ?? $this->locationCode($tierCode, $p, $d), $l, $layers);
+                            }
                         }
                     }
+                }
+
+                // Tầng chuyển giữa 1 lớp và nhiều lớp: mã ô lớp 1 thêm / bỏ đoạn ".1"
+                foreach ($this->layerRenames($cells, $width, $depth, $layers) as $code) {
+                    $newCodes['locations'][] = $code;
                 }
             }
         }
@@ -1471,7 +1498,7 @@ class ZoneStructureController extends Controller
 
             $oldTiers = $column ? ($existingTiers->get($column->id) ?? collect()) : collect();
 
-            foreach ($tiers as $tierPos => [$width, $depth]) {
+            foreach ($tiers as $tierPos => [$width, $depth, $layers]) {
                 $tier = $oldTiers->get($tierPos);
 
                 $tierName = $names['tiers'][$colPos][$tierPos] ?? '';
@@ -1501,8 +1528,9 @@ class ZoneStructureController extends Controller
                     $totals['tiers_added']++;
                 }
 
-                $cells = $tier ? ($existingCells[$tier->id] ?? collect()) : collect();
-                $changes = $this->syncTier($shelfId, $columnId, $tierId, $tierCode, $cells, $width, $depth, $context);
+                // retagTier vừa đổi mã trong CSDL: bản đọc cũng mang mã mới để tính mã lớp
+                $cells = $tier ? $this->retagged($existingCells[$tier->id] ?? collect(), $oldCode, $tierCode) : collect();
+                $changes = $this->syncTier($shelfId, $columnId, $tierId, $tierCode, $cells, $width, $depth, $layers, $context);
 
                 foreach ($changes as $key => $value) {
                     $totals[$key] += $value;
@@ -1572,38 +1600,44 @@ class ZoneStructureController extends Controller
     }
 
     /**
-     * Đưa lưới vị trí của một tầng về $width ô ngang × $depth dãy sâu: tạo ô còn thiếu, mở lại
-     * các ô vừa lọt vào lưới mà nằm ngoài sức chứa cũ, khoá ô nằm ngoài lưới mới. Ô người dùng
-     * chủ động khoá nằm trong sức chứa cũ giữ nguyên.
+     * Đưa lưới vị trí của một tầng về $width ô ngang × $depth dãy sâu × $layers lớp chồng: tạo ô còn
+     * thiếu, mở lại các ô vừa lọt vào lưới mà nằm ngoài sức chứa cũ, khoá ô nằm ngoài lưới mới. Ô người
+     * dùng chủ động khoá nằm trong sức chứa cũ giữ nguyên. Tầng chuyển giữa 1 lớp và nhiều lớp thì mã ô
+     * lớp 1 thêm / bỏ đoạn ".1" cho khớp các lớp trên.
      */
-    private function syncTier(int $shelfId, int $columnId, int $tierId, string $tierCode, $cells, int $width, int $depth, array $context): array
+    private function syncTier(int $shelfId, int $columnId, int $tierId, string $tierCode, $cells, int $width, int $depth, int $layers, array $context): array
     {
-        $changes = ['created' => 0, 'locked' => 0, 'unlocked' => 0];
+        $changes = ['created' => 0, 'locked' => 0, 'unlocked' => 0, 'renamed_codes' => 0];
         $open = $cells->where('status_id', 1);
         $oldWidth = (int) $open->max('position');
         $oldDepth = (int) $open->max(fn ($cell) => $this->depthOf($cell));
+        $oldLayers = (int) $open->max(fn ($cell) => $this->layerOf($cell));
         $have = $this->cellKeys($cells);
+        $bases = $this->cellBases($cells);
 
         $rows = [];
-        for ($d = 1; $d <= $depth; $d++) {
-            for ($p = 1; $p <= $width; $p++) {
-                if (isset($have[$this->cellKey($p, $d)])) {
-                    continue;
+        for ($l = 1; $l <= $layers; $l++) {
+            for ($d = 1; $d <= $depth; $d++) {
+                for ($p = 1; $p <= $width; $p++) {
+                    if (isset($have[$this->cellKey($p, $d, $l)])) {
+                        continue;
+                    }
+                    $rows[] = [
+                        'code' => $this->layerCode($bases[$p . ':' . $d] ?? $this->locationCode($tierCode, $p, $d), $l, $layers),
+                        'department_id' => $context['department_id'],
+                        'warehouse_id' => $context['warehouse_id'],
+                        'shelf_id' => $shelfId,
+                        'column_id' => $columnId,
+                        'tier_id' => $tierId,
+                        'position' => $p,
+                        'depth' => $d,
+                        'layer' => $l,
+                        'status_id' => 1,
+                        'created_by' => $context['actor'],
+                        'created_at' => $context['now'],
+                        'updated_at' => $context['now'],
+                    ];
                 }
-                $rows[] = [
-                    'code' => $this->locationCode($tierCode, $p, $d),
-                    'department_id' => $context['department_id'],
-                    'warehouse_id' => $context['warehouse_id'],
-                    'shelf_id' => $shelfId,
-                    'column_id' => $columnId,
-                    'tier_id' => $tierId,
-                    'position' => $p,
-                    'depth' => $d,
-                    'status_id' => 1,
-                    'created_by' => $context['actor'],
-                    'created_at' => $context['now'],
-                    'updated_at' => $context['now'],
-                ];
             }
         }
 
@@ -1619,22 +1653,37 @@ class ZoneStructureController extends Controller
             ->where('status_id', '<>', 1)
             ->where('position', '<=', $width)
             ->where('depth', '<=', $depth)
-            ->where(fn ($q) => $q->where('position', '>', $oldWidth)->orWhere('depth', '>', $oldDepth))
+            ->where('layer', '<=', $layers)
+            ->where(fn ($q) => $q->where('position', '>', $oldWidth)
+                ->orWhere('depth', '>', $oldDepth)
+                ->orWhere('layer', '>', $oldLayers))
             ->update(['status_id' => 1] + $stamp);
 
         $changes['locked'] = DB::table('locations')
             ->where('tier_id', $tierId)
             ->where('status_id', 1)
-            ->where(fn ($q) => $q->where('position', '>', $width)->orWhere('depth', '>', $depth))
+            ->where(fn ($q) => $q->where('position', '>', $width)
+                ->orWhere('depth', '>', $depth)
+                ->orWhere('layer', '>', $layers))
             ->update(['status_id' => 0] + $stamp);
+
+        foreach ($this->layerRenames($cells, $width, $depth, $layers) as $id => $code) {
+            DB::table('locations')->where('id', $id)->update(['code' => $code] + $stamp);
+            $changes['renamed_codes']++;
+        }
 
         return $changes;
     }
 
-    /** Khoá của một ô trên lưới tầng: "<ô ngang>:<dãy sâu>". */
-    private function cellKey(int $position, int $depth): string
+    /** Khoá của một ô trên lưới tầng: "<ô ngang>:<dãy sâu>", lớp chồng từ 2 trở lên thêm ":<lớp>". */
+    private function cellKey(int $position, int $depth, int $layer = 1): string
     {
-        return $position . ':' . $depth;
+        return $position . ':' . $depth . ($layer > 1 ? ':' . $layer : '');
+    }
+
+    private function keyOf($cell): string
+    {
+        return $this->cellKey((int) $cell->position, $this->depthOf($cell), $this->layerOf($cell));
     }
 
     /** Tập khoá ô đã có của một tầng (kể cả ô đang khoá). */
@@ -1642,7 +1691,7 @@ class ZoneStructureController extends Controller
     {
         $keys = [];
         foreach ($cells as $cell) {
-            $keys[$this->cellKey((int) $cell->position, $this->depthOf($cell))] = true;
+            $keys[$this->keyOf($cell)] = true;
         }
 
         return $keys;
@@ -1651,6 +1700,83 @@ class ZoneStructureController extends Controller
     private function depthOf($cell): int
     {
         return max(1, (int) ($cell->depth ?? 1));
+    }
+
+    private function layerOf($cell): int
+    {
+        return max(1, (int) ($cell->layer ?? 1));
+    }
+
+    /** Bản sao các ô của tầng mang mã đã đổi tiền tố theo mã tầng mới ($oldCode null = giữ nguyên). */
+    private function retagged($cells, ?string $oldCode, string $tierCode)
+    {
+        if (! $oldCode) {
+            return $cells;
+        }
+
+        return $cells->map(function ($cell) use ($oldCode, $tierCode) {
+            $copy = clone $cell;
+            $copy->code = $this->retag((string) $cell->code, $oldCode, $tierCode);
+
+            return $copy;
+        });
+    }
+
+    /**
+     * Mã gốc (chưa có đoạn lớp) của từng ô "<ngang>:<sâu>" lấy từ vị trí lớp 1 đang có, để các lớp trên
+     * nối tiếp đúng mã ô kể cả mã cũ tự đặt. Lớp 1 mang dạng dài "<gốc>.1" khi lớp 2 cùng ô là "<gốc>.2".
+     */
+    private function cellBases($cells): array
+    {
+        $codes = [];
+        foreach ($cells as $cell) {
+            $codes[$this->keyOf($cell)] = (string) $cell->code;
+        }
+
+        $bases = [];
+        foreach ($cells as $cell) {
+            if ($this->layerOf($cell) !== 1) {
+                continue;
+            }
+            $p = (int) $cell->position;
+            $d = $this->depthOf($cell);
+            $code = (string) $cell->code;
+            $upper = $codes[$this->cellKey($p, $d, 2)] ?? null;
+
+            if ($upper !== null && str_ends_with($code, '.1') && $upper === substr($code, 0, -2) . '.2') {
+                $code = substr($code, 0, -2);
+            }
+            $bases[$p . ':' . $d] = $code;
+        }
+
+        return $bases;
+    }
+
+    /** Mã vị trí của lớp $layer trong ô có mã gốc $base: tầng nhiều lớp thì mọi lớp có đoạn ".<lớp>". */
+    private function layerCode(string $base, int $layer, int $layers): string
+    {
+        return $layers > 1 || $layer > 1 ? $base . '.' . $layer : $base;
+    }
+
+    /** [id => mã mới] các ô lớp 1 còn trong lưới cần đổi mã vì tầng chuyển giữa 1 lớp và nhiều lớp. */
+    private function layerRenames($cells, int $width, int $depth, int $layers): array
+    {
+        $bases = $this->cellBases($cells);
+        $renames = [];
+
+        foreach ($cells as $cell) {
+            $p = (int) $cell->position;
+            $d = $this->depthOf($cell);
+            if ($this->layerOf($cell) !== 1 || $p > $width || $d > $depth || ! isset($bases[$p . ':' . $d])) {
+                continue;
+            }
+            $code = $this->layerCode($bases[$p . ':' . $d], 1, $layers);
+            if ($code !== (string) $cell->code) {
+                $renames[$cell->id] = $code;
+            }
+        }
+
+        return $renames;
     }
 
     /** Mã vị trí: <mã tầng>/<số ô ngang 2 chữ số>-<số dãy sâu>, ví dụ 01/01/01/03/05.2. */
@@ -1695,10 +1821,11 @@ class ZoneStructureController extends Controller
 
         foreach ($columns as $colPos => $column) {
             foreach ($tiers->get($column->id) ?? collect() as $tierPos => $tier) {
-                [$width, $depth] = $wanted[$colPos][$tierPos] ?? [0, 0];
+                [$width, $depth, $layers] = $wanted[$colPos][$tierPos] ?? [0, 0, 0];
 
                 foreach ($cells[$tier->id] ?? collect() as $cell) {
-                    if ((int) $cell->status_id === 1 && ((int) $cell->position > $width || $this->depthOf($cell) > $depth)) {
+                    if ((int) $cell->status_id === 1
+                        && ((int) $cell->position > $width || $this->depthOf($cell) > $depth || $this->layerOf($cell) > $layers)) {
                         $doomed[$cell->id] = $cell->code;
                     }
                 }

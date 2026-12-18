@@ -8,10 +8,18 @@
 <ol class="ug-steps">
     <li>Bấm <span class="btn btn-sm btn-success ug-ui"><i class="fas fa-clipboard-check mr-1"></i> Kiểm tra</span> trên dòng. Cửa sổ hiện mã xuất nhập, VPP, số lượng, ngày nhập và vị trí biệt trữ.</li>
     <li>Chọn <b>Kết quả kiểm tra</b>: <b>Đạt</b> hoặc <b>Không đạt</b>.</li>
-    <li><b>Đạt</b>: bắt buộc chọn <b>Định khu vị trí lưu trữ thật</b>. Có thể bổ sung số lô, số hoá đơn, ngày ký hoá đơn,
-        hạn sử dụng, mục đích sử dụng.</li>
+    <li><b>Đạt</b>: bắt buộc chọn <b>Định khu vị trí lưu trữ thật</b>; dòng đầu điền sẵn định khu đầu tiên khai ở
+        <a href="#vat-tu-cua-phong">VPP Của Phòng</a>. Có thể bổ sung số lô, số hoá đơn, ngày ký hoá đơn, hạn sử dụng, mục đích sử dụng.</li>
+    <li>Lô cất ở <b>nhiều vị trí</b>: bấm <span class="btn btn-sm btn-outline-primary ug-ui"><i class="fas fa-plus mr-1"></i> Thêm vị trí</span>
+        (điền sẵn định khu tiếp theo chưa dùng), chọn <b>Vị trí</b> và nhập <b>Số lượng</b> cất ở đó. Mỗi vị trí thêm thành một
+        <b>mã xuất nhập mới</b> (tách lô); <b>mã gốc</b> tự giữ phần còn lại, ô số lượng của nó không sửa. Dòng dưới khối ghi
+        <i>"Mã gốc giữ ... · tách thêm N mã mới"</i>; tổng tách hết số lượng lô thì báo đỏ vì mã gốc phải còn giữ hàng. Tối đa
+        {{ \App\Http\Controllers\Pages\Import\VppImportController::SPLIT_MAX }} vị trí. Nút
+        <span class="btn btn-sm btn-outline-danger ug-ui"><i class="fas fa-times"></i></span> bỏ một vị trí.
+        @include('pages.userGuide.shared.shot', ['src' => 'img/userGuide/vpp/cho-kiem-tra-form.png', 'caption' => 'Hộp thoại Xác nhận kiểm tra lô VPP: tách lô 100 cây thành mã gốc 60 + một mã mới 40'])</li>
     <li><b>Không đạt</b>: bắt buộc ghi <b>Kết luận kiểm tra</b> (lý do).</li>
-    <li>Bấm xác nhận. Dòng được cập nhật ngay trên sổ nhập mà không cần tải lại trang.</li>
+    <li>Bấm xác nhận. Dòng được cập nhật ngay trên sổ nhập mà không cần tải lại trang; mã mới tách ra được chèn vào
+        <a href="#nhap-vat-tu">Sổ nhập VPP</a> (lịch sử ghi <i>"Tách từ mã xuất nhập ..."</i>) để in nhãn cho từng mã.</li>
 </ol>
 
 <div class="table-responsive">

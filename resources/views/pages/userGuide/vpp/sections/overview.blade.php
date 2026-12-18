@@ -7,7 +7,8 @@
 <div class="ug-callout">
     <i class="fas fa-warehouse"></i>
     <div><b>Kho VPP</b> là phòng có cờ <i>Giữ kho VPP</i> ở Dữ Liệu Gốc › Phòng Ban (hiện là phòng <b>HC-Kho VPP</b>). Chỉ kho
-        VPP được <a href="#nhap-vat-tu">nhập VPP</a> và <a href="#du-tru">lập phiếu mua hàng</a>; kho chỉ nhập và cấp phát,
+        VPP được <a href="#nhap-vat-tu">nhập VPP</a>; kho chỉ nhập và cấp phát, kiểm tra tồn và xác nhận hoàn thành
+        <a href="#du-tru">phiếu mua hàng</a> do <b>phòng Hành Chính</b> lập,
         <b>không ghi sử dụng VPP trực tiếp</b>. Phòng Hành Chính cần VPP để dùng thì cũng
         <a href="#de-nghi-vpp">đề nghị cấp phát</a> từ kho như mọi phòng khác.</div>
 </div>
@@ -42,7 +43,7 @@
     <div class="ug-flow-step">
         <span class="ug-flow-no">6</span>
         <b>Bổ sung hàng</b>
-        (chỉ kho VPP) <a href="#can-du-tru">VPP cần mua hàng</a> → <a href="#du-tru">Phiếu mua hàng</a> → <a href="#theo-doi-du-tru">Kho VPP tiếp nhận</a>, mua về → quay lại bước 2
+        (phòng Hành Chính) <a href="#can-du-tru">Tổng hợp đề nghị</a> → <a href="#du-tru">Phiếu mua hàng</a> → HC-Kho VPP kiểm tra tồn → trình ký → <a href="#theo-doi-du-tru">Hành Chính tiếp nhận</a>, mua về → quay lại bước 2
     </div>
 </div>
 

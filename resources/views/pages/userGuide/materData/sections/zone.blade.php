@@ -15,7 +15,7 @@
     <li>Chọn thẻ <b>kho/phòng</b> có sẵn hoặc bấm nút thêm kho để tạo mới (nhập <b>Mã</b>, ví dụ <span class="ug-key">03</span>,
         và <b>Tên</b>, ví dụ <i>Kho 03</i>), rồi bấm <b>Lưu kho/phòng</b>.</li>
     <li>Trong kho, bấm <b>Kệ/Tủ mới</b>, nhập <b>Mã kệ/tủ</b> và <b>Tên kệ/tủ</b>. Hệ thống báo ngay nếu mã kệ đã tồn tại.</li>
-    <li>Khai cả kệ ở khung <b>Thông số kệ/tủ</b>: bốn thẻ cùng một kiểu, mỗi thẻ có hình minh hoạ, ô số và hai nút
+    <li>Khai cả kệ ở khung <b>Thông số kệ/tủ</b>: năm thẻ cùng một kiểu, mỗi thẻ có hình minh hoạ, ô số và hai nút
         <span class="ug-key">−</span> / <span class="ug-key">+</span>:
         <ol class="mb-1">
             <li><b>Số cột</b> của một kệ/tủ (Cột 01, 02, 03... từ trái sang).</li>
@@ -25,10 +25,13 @@
                 <span class="ug-key">3</span>... dọc mép trước tầng.</li>
             <li><b>Vị trí sâu</b> mỗi tầng: các dãy <span class="ug-key">1</span>, <span class="ug-key">2</span>... từ cửa vào
                 trong (dãy 1 sát cửa). Tầng chỉ có một dãy thì để 1.</li>
+            <li><b>Vị trí cao</b> mỗi ô (thẻ trải ngang dưới 4 thẻ trên): số <b>lớp chồng</b> trong cùng một ô, ví dụ thùng hoặc
+                pallet xếp chồng; lớp 1 sát mặt tầng. Mỗi lớp là một vị trí riêng. Khác <b>Số tầng</b> (tầng là mặt kệ),
+                lớp nằm trong một ô của tầng. Tối đa 10 lớp; ô không chồng thì để 1.</li>
         </ol>
         Gõ số rồi bấm <span class="ug-key">Enter</span>, bấm <span class="ug-key">−</span> / <span class="ug-key">+</span>, hoặc
         dùng phím mũi tên lên/xuống trong ô số. Đổi số ở thẻ nào thì chỉ chiều đó đổi cho cả kệ, các chiều khác giữ nguyên.
-        Dòng phía trên các thẻ tính sẵn tổng, ví dụ <i>3 cột × 4 tầng × 5 ngang × 2 sâu = 120 vị trí</i>. Kệ mới mở ra đã
+        Dòng phía trên các thẻ tính sẵn tổng, ví dụ <i>3 cột × 4 tầng × 5 ngang × 2 sâu × 1 cao = 120 vị trí</i>. Kệ mới mở ra đã
         điền sẵn thông số của lần tạo kệ trước.
         @include('pages.userGuide.shared.shot', ['src' => 'img/userGuide/materData/dinh-khu-thong-so.png', 'caption' => 'Khung Thông số kệ/tủ và mô hình 3D khi tạo kệ mới'])
     </li>
@@ -49,8 +52,9 @@
         dọc mép trước tầng, chiều <b>Sâu</b> là các dãy <span class="ug-key">1</span>, <span class="ug-key">2</span>,
         <span class="ug-key">3</span>... từ cửa vào trong (dãy 1 sát cửa, vẽ dưới cùng). Mỗi ô là một vị trí.
         Nhập số ô ngang ở ô số <b>dưới thước số</b>, số dãy sâu ở ô số <b>bên phải dãy trong cùng</b>, hoặc <b>kéo góc</b>
-        nhỏ ở góc dưới phải lưới: kéo ngang đổi số ô ngang, kéo lên/xuống đổi số dãy sâu. Tầng chỉ có một dãy thì để Sâu = 1. Bấm <b>Thêm cột</b> (ô nhỏ bên phải các cột) và <b>Thêm tầng</b>
-        để mở rộng; ô <b>Mọi tầng</b> đặt cùng lúc Ngang × Sâu cho mọi tầng của cột (để trống ô nào thì giữ nguyên chiều
+        nhỏ ở góc dưới phải lưới: kéo ngang đổi số ô ngang, kéo lên/xuống đổi số dãy sâu. Tầng chỉ có một dãy thì để Sâu = 1. Ô số <b>lớp</b> cạnh ô Ngang đặt số lớp
+        chồng của tầng; tầng nhiều lớp thì lưới chia thành các khối <b>Lớp N</b> (lớp trên cùng vẽ trên, lớp 1 dưới cùng). Bấm <b>Thêm cột</b> (ô nhỏ bên phải các cột) và <b>Thêm tầng</b>
+        để mở rộng; ô <b>Mọi tầng</b> đặt cùng lúc Ngang × Sâu × Cao cho mọi tầng của cột (để trống ô nào thì giữ nguyên chiều
         đó), bấm <i class="fas fa-check"></i> để áp dụng. Góc phải tiêu đề cột có nút <i class="fas fa-clone"></i>
         <b>Nhân bản</b> (thêm cột mới cùng cấu trúc tầng) và <i class="fas fa-times"></i> <b>Gỡ cột</b>.</li>
     <li>Bấm vào <b>tên tầng</b> để mở hộp <b>Đổi tên / mã tầng</b>: <i>Tên tầng</i> là tên hiển thị, <i>Mã tầng</i> là đoạn
@@ -68,6 +72,10 @@
     <i class="fas fa-lightbulb"></i>
     <div><b>Mã tự sinh theo cấp cha</b>: kệ <span class="ug-key">01/01</span> → cột <span class="ug-key">01/01/01</span> →
         tầng <span class="ug-key">01/01/01/03</span> → vị trí <span class="ug-key">01/01/01/03/05.2</span> (ô ngang số 5, dãy sâu 2 của tầng 03).
+        Tầng có từ 2 lớp trở lên thì <b>mọi ô</b> thêm đoạn lớp: <span class="ug-key">05.2.1</span>, <span class="ug-key">05.2.2</span>...
+        Đổi tầng giữa 1 lớp và nhiều lớp thì ô lớp 1 thêm / bỏ đoạn <span class="ug-key">.1</span> (05.2 ⇄ 05.2.1); hệ thống
+        nhắc trước khi lưu và nhãn đã in theo mã cũ cần in lại. Sơ đồ vị trí và 3D ở Tồn Kho vẽ các lớp chồng trong ô
+        (lưới vị trí ghi <span class="ug-key">L2</span> / <span class="ug-key">L1</span> cạnh từng lớp).
         Ô ngang đánh <b>số</b> từ 1 (ghi 2 chữ số: 01, 02...), tầng nào cũng bắt đầu lại từ 1; mã cũ dạng chữ (E2) đã được đổi sang
         dạng số. Đổi mã kệ thì mã của
         mọi cột, tầng, vị trí con đổi theo.</div>
@@ -197,16 +205,17 @@
 </div>
 
 <h3 id="xep-chong-tu">Xếp chồng kệ/tủ</h3>
-<p>Hai hay nhiều tủ <b>cùng bề ngang và bề sâu</b> đặt chồng lên nhau thì khai là một <b>chồng</b>: cả chồng dùng chung chỗ đặt, kích thước và
-    hướng; chiều cao khai riêng từng tủ. Kệ chưa từng khai kích thước thì tự lấy kích thước của tủ bên dưới.</p>
+<p>Hai hay nhiều tủ đặt chồng lên nhau thì khai là một <b>chồng</b>. Tủ bên trên có bề ngang <b>và</b> bề sâu <b>nhỏ hơn hoặc bằng</b>
+    tủ ngay dưới (tủ nhỏ đặt lên tủ lớn, không đặt tủ lớn lên tủ nhỏ). Cả chồng dùng chung tâm và hướng; tủ nhỏ hơn đặt <b>giữa nóc</b>
+    tủ dưới. Chiều cao khai riêng từng tủ. Kệ chưa từng khai kích thước thì tự lấy kích thước của tủ bên dưới.</p>
 @include('pages.userGuide.shared.shot', ['src' => 'img/userGuide/materData/dinh-khu-xep-chong.png', 'caption' => 'Chồng 3 tủ trên mặt bằng: khối ghi Chồng 3, danh sách tủ trong chồng và 3D cả phòng'])
 <ol class="ug-steps">
-    <li><b>Kéo thả</b>: kéo một tủ (hoặc tên tủ chưa đặt) thả đè lên tủ khác cùng kích thước - tủ nhận viền <b>xanh lá</b>. Hệ thống hỏi
+    <li><b>Kéo thả</b>: kéo một tủ (hoặc tên tủ chưa đặt) thả đè lên tủ khác lớn hơn hoặc bằng - tủ nhận viền <b>xanh lá</b>. Hệ thống hỏi
         <i>"Xếp chồng tủ?"</i> kèm số tủ và chiều cao của chồng; bấm <b>Xếp chồng</b>, bấm <b>Không</b> thì tủ về chỗ cũ. Kéo khối đang xếp
         chồng là kéo <b>cả chồng</b>.</li>
-    <li>Hoặc chọn ở ô <b>Đặt trên tủ</b> của kệ đang chọn: danh sách chỉ có tủ cùng kích thước (ghi số tủ nếu đã là chồng). Chọn
+    <li>Hoặc chọn ở ô <b>Đặt trên tủ</b> của kệ đang chọn: danh sách chỉ có các chồng mà tủ trên cùng lớn hơn hoặc bằng tủ đang chọn (ghi số tủ nếu đã là chồng). Chọn
         <b>Trên sàn</b> để đưa tủ xuống chỗ trống đầu tiên; phòng hết chỗ thì tủ về danh sách chưa đặt.</li>
-    <li>Trên sơ đồ, mỗi chồng là một khối ghi mã các tủ (trên xuống, quá 3 tủ thì rút gọn) và chữ <span class="ug-key">Chồng N</span>. Bấm khối, ở danh sách
+    <li>Trên sơ đồ, mỗi chồng là một khối ghi mã các tủ (trên xuống, quá 3 tủ thì rút gọn) và chữ <span class="ug-key">Chồng N</span>; tủ nhỏ hơn bên trên vẽ <b>khung nét đứt</b> giữa khối. Bấm khối, ở danh sách
         <b>Chồng N tủ, cao ... m (từ trên xuống)</b> bấm một dòng để chọn đúng tủ; mỗi dòng ghi chiều cao tủ và độ cao đáy.
         Nút <span class="ug-key"><i class="fas fa-arrow-up"></i></span> <span class="ug-key"><i class="fas fa-arrow-down"></i></span> đổi thứ tự
         trên dưới, <span class="ug-key"><i class="fas fa-sign-out-alt"></i></span> tách tủ khỏi chồng, đặt xuống sàn.</li>
@@ -218,10 +227,12 @@
         trái của Tồn Kho ghi <span class="ug-key">×N</span>, rê chuột để xem mã các tủ từ dưới lên; nhấp đúp mở 3D của tủ có hàng khớp tìm kiếm, không
         tìm thì mở tủ dưới cùng.</li>
     <li>Tủ bên dưới bị khoá, gỡ khỏi mặt bằng hoặc chuyển kho thì tủ trên tự hạ xuống.</li>
+    <li>Sửa bề ngang / bề sâu của tủ nằm trong chồng bị giới hạn giữa tủ trên và tủ dưới; đổi thứ tự trong chồng bị chặn nếu đưa tủ lớn lên trên tủ nhỏ.</li>
 </ul>
 <div class="ug-callout is-warn">
     <i class="fas fa-exclamation-triangle"></i>
-    <div><i>"Chỉ xếp chồng được các tủ cùng bề ngang và bề sâu: ..."</i>: sửa kích thước một trong hai tủ cho bằng nhau rồi xếp lại.
+    <div><i>"Chỉ đặt được tủ nhỏ hơn hoặc bằng lên tủ lớn hơn: ..."</i>: tủ đang đặt lớn hơn tủ bên dưới; đổi thứ tự (tủ lớn xuống dưới)
+        hoặc sửa kích thước rồi xếp lại.
         <i>"Chồng tủ sẽ cao ... m, vượt quá 15 m."</i>: giảm chiều cao tủ hoặc xếp vào chồng khác. <i>"Tủ nằm dưới ... chưa đặt trong
         kho/phòng này. Hãy xếp chồng lại."</i>: tủ dưới vừa bị gỡ khỏi mặt bằng, đặt lại tủ dưới trước.</div>
 </div>

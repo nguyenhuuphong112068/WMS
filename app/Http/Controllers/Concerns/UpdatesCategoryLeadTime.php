@@ -38,7 +38,9 @@ trait UpdatesCategoryLeadTime
         }
 
         if (! $this->leadTimeApplies($current->purchasing_department ?? null)) {
-            return redirect()->back()->with('error', 'Mã ' . $current->code . ' do Hành Chánh mua, không cần thời gian đặt hàng.');
+            return redirect()->back()->with('error', 'Mã ' . $current->code . ' '
+                . (($current->purchasing_department ?? null) === \App\Support\MaterialClassification::PURCHASING_NONE ? 'không mua hàng (tự làm)' : 'do Hành Chánh mua')
+                . ', không cần thời gian đặt hàng.');
         }
 
         $validator = Validator::make(

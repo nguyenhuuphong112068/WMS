@@ -48,29 +48,14 @@
         </ul></li>
 </ol>
 
-<h3>Phía kho VPP: cấp phát và tổng hợp đề nghị</h3>
-<p>Ở phòng kho VPP, tab này hiện card <b>Đề nghị cấp phát VPP các phòng gửi đến</b> với 3 tab con: <b>Chờ xử lý</b>,
-    <b>Đã hoàn thành</b> và <b>Tổng hợp đề nghị</b>. Cấp phát từng phiếu làm như
-    <a href="#lien-phong-ban">đề nghị liên phòng ban</a>. Tab <b>Tổng hợp đề nghị</b> gộp đề nghị của mọi phòng trong
-    <b>một tháng cấp phát</b> theo từng VPP, so với tồn kho để ra số cần mua.</p>
-<ul>
-    <li><b>Tháng cấp phát</b>: chọn ở ô tháng, nút <i class="fas fa-chevron-left"></i> / <i class="fas fa-chevron-right"></i>
-        hoặc các nút nhanh <i>Tháng trước</i>, <i>Tháng cấp phát kỳ này</i>, <i>Tháng sau</i>. Tháng M gồm các phiếu
-        <b>gửi từ ngày 20 tháng M-1 đến ngày 19 tháng M</b> (khoảng ngày gửi ghi cạnh ô lọc). Mặc định: từ ngày 20 trở đi là
-        tháng sau, trước ngày 20 là tháng này.</li>
-    <li>Tính các phiếu đang chờ ký, chờ cấp, cấp một phần và đã hoàn thành; mục bị từ chối không tính.</li>
-    <li>Cột: Tổng Đề Nghị, Đã Cấp, Còn Phải Cấp, Tồn Khả Dụng (lô còn hạn của kho, trừ phần đang giữ), Tồn Tối Thiểu (khai ở
-        VPP Của Phòng của kho) và <b>Cần Mua = Còn Phải Cấp + Tồn Tối Thiểu - Tồn Khả Dụng</b> (không âm; đủ hàng hiện
-        dấu <i class="fas fa-check text-success"></i>).</li>
-    <li><b>Chi Tiết Phòng Ban</b>: mỗi phòng một chip ghi số đề nghị; chip <b>viền vàng</b> là phòng có phiếu đang chờ ký.
-        Rê chuột lên chip để xem mã phiếu và số còn phải cấp.</li>
-    <li><span class="btn btn-sm btn-success ug-ui"><i class="fas fa-file-excel mr-1"></i> Xuất Excel</span> xuất bảng tổng hợp
-        của tháng đang xem, mỗi phòng một cột, dùng để lập <a href="#du-tru">phiếu mua hàng</a>.</li>
-</ul>
+<h3>Phía kho VPP: cấp phát</h3>
+<p>Ở phòng kho VPP, tab này hiện card <b>Đề nghị cấp phát VPP các phòng gửi đến</b> với 2 tab con <b>Chờ xử lý</b> và
+    <b>Đã hoàn thành</b>. Cấp phát từng phiếu làm như <a href="#lien-phong-ban">đề nghị liên phòng ban</a>. Bảng gộp đề nghị
+    của mọi phòng để tính số cần mua nằm ở <a href="#can-du-tru">Mua Hàng › VPP › tab Tổng hợp đề nghị</a> của phòng Hành Chính.</p>
 
 <div class="ug-callout is-warn">
     <i class="fas fa-exclamation-triangle"></i>
     <div>Mọi VPP trong danh mục đều do kho VPP mua nên đều đề nghị được. VPP <b>ngoài danh mục</b> không
-        đề nghị kho được - nhờ người quản lý thêm mã vào <a href="#danh-muc-cong-ty">Danh mục VPP công ty</a> hoặc báo kho VPP lập
+        đề nghị kho được - nhờ người quản lý thêm mã vào <a href="#danh-muc-cong-ty">Danh mục VPP công ty</a> hoặc báo phòng Hành Chính lập
         <a href="#du-tru">phiếu mua hàng</a>.</div>
 </div>

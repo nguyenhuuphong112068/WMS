@@ -1,7 +1,10 @@
 @include('pages.userGuide.shared.flowMapLink', ['lane' => 'du-tru', 'no' => 1, 'label' => 'Mua hàng'])
 
-<p>Phòng lập <b>phiếu mua hàng</b> để đề nghị bộ phận <b>Cung Ứng</b> mua vật tư cho một hoặc nhiều tháng. Phiếu phải được
-    ký đủ 2 bước mới chuyển tới Cung Ứng (mỗi nhà máy một bộ phận Cung Ứng riêng, NM1 là phòng <b>Cung Ứng - NM1</b>).</p>
+<p>Phòng lập <b>phiếu mua hàng</b> để đề nghị bộ phận mua hàng mua vật tư cho một hoặc nhiều tháng. Phiếu phải được
+    ký đủ 2 bước mới chuyển tới bộ phận mua hàng của từng mặt hàng, theo ô <b>Bộ Phận Mua Hàng</b> của
+    <a href="#danh-muc-cong-ty">danh mục công ty</a>: <b>Cung Ứng</b> (mỗi nhà máy một bộ phận Cung Ứng riêng, NM1 là phòng
+    <b>Cung Ứng - NM1</b>), <b>Hành Chánh</b> hoặc <b>IT</b>; vật tư ngoài danh mục do Cung Ứng mua. Vật tư <b>Không mua hàng
+    (tự làm)</b> không đưa vào phiếu được: hệ thống báo <i>"... là vật tư không mua hàng (tự làm), không lập phiếu mua hàng được."</i></p>
 @include('pages.userGuide.shared.shot', ['src' => 'img/userGuide/material/du-tru.png', 'caption' => 'Màn hình Mua Hàng › Vật Tư › tab Danh sách phiếu'])
 
 <h3>Lập phiếu</h3>
@@ -12,7 +15,8 @@
         vật tư <b>chưa có trong danh mục</b> kèm thông tin kỹ thuật, Part Number.</li>
     <li>Nhập <b>Số Lượng Mua Hàng</b> cho từng tháng cần dùng (thêm hoặc bỏ cột tháng được), <b>Ngày Mong Muốn Giao</b>, mục đích
         sử dụng. Đính kèm báo giá, ảnh, catalogue cho từng vật tư nếu có.</li>
-    <li>Bấm <b>Trình ký</b>, chọn đích danh người <b>Ban Giám Đốc</b> ký bước 2, nhập lại mật khẩu.</li>
+    <li>Bấm <b>Trình ký</b>, xem lại quy trình ký (hệ thống tự xác định người ký, không cần chọn), nhập lại mật khẩu. Bước có
+        nhiều người ký được thì hộp thoại chỉ ghi số người, rê chuột vào để xem tên; chỉ cần 1 người trong số đó ký.</li>
 </ol>
 
 <h3>Quy trình ký 2 bước</h3>
@@ -31,7 +35,7 @@
             </tr>
             <tr>
                 <td>Bước 2</td>
-                <td style="font-weight: 400"><b>Ban Giám Đốc</b>, người được chọn lúc trình ký.</td>
+                <td style="font-weight: 400"><b>Ban Giám Đốc</b> được phân quyền có phạm vi bao gồm phòng lập phiếu. Không chỉ định đích danh: một người ký là đủ.</td>
             </tr>
         </tbody>
     </table>

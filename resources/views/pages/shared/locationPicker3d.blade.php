@@ -430,6 +430,8 @@
                             var cell = cellOf(l);
                             cell.p = Number(l.position) > 0 ? Number(l.position) : ++next;
                             cell.d = Math.max(1, Number(l.depth) || 1);
+                            // Lớp chồng trong ô (Định Khu - Vị trí cao), 1 = sát mặt tầng
+                            cell.l = Math.max(1, Number(l.layer) || 1);
                             return cell;
                         });
                     return {
@@ -439,6 +441,7 @@
                         title: (c.name || '') + ' · ' + (t.name || ''),
                         max: cells.reduce(function(m, x) { return Math.max(m, x.p); }, 1),
                         depth: cells.reduce(function(m, x) { return Math.max(m, x.d); }, 1),
+                        layers: cells.reduce(function(m, x) { return Math.max(m, x.l); }, 1),
                         cells: cells
                     };
                 });
@@ -466,7 +469,10 @@
             chips += '<span class="sep"></span><button type="button" data-loc3d-boxes class="' + (state.boxes ? 'is-active' : '') +
                 '" title="Vẽ ô đang có hàng thành thùng nổi (có thể che ô phía sau)"><i class="fas fa-box mr-1"></i>Hiện thùng hàng</button>';
             state.$ov.find('.loc3d-bar').html(chips);
-            WmsShelf3d.render(state.stage, { unit: 22, gap: 4, pad: 8, tierHeight: 54, boxHeight: 17, levels: levels, columns: columns });
+            var stack = columns.reduce(function(m, c) {
+                return c.tiers.reduce(function(n, t) { return Math.max(n, t.layers); }, m);
+            }, 1);
+            WmsShelf3d.render(state.stage, { unit: 22, gap: 4, pad: 8, tierHeight: 54 + (stack - 1) * 20, boxHeight: 17, levels: levels, columns: columns });
         }
 
         function renderPicked() {

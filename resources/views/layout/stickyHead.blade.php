@@ -32,8 +32,11 @@
             return pos === 'fixed' || pos === 'sticky' ? Math.max(0, nav.getBoundingClientRect().bottom) : 0;
         }
 
+        // Khung cuộn dọc riêng: đang tràn, hoặc có max-height (khung cố định chiều cao, bảng nạp
+        // AJAX lúc đầu chỉ có dòng "Đang tải..." chưa tràn nhưng sau sẽ tràn - không được mở ra)
         function scrollsY(el, cs) {
-            return (cs.overflowY === 'auto' || cs.overflowY === 'scroll') && el.scrollHeight > el.clientHeight + 1;
+            return (cs.overflowY === 'auto' || cs.overflowY === 'scroll')
+                && (el.scrollHeight > el.clientHeight + 1 || cs.maxHeight !== 'none');
         }
 
         function each(list, fn) {
@@ -64,21 +67,22 @@
             var opened = [];
 
             for (var el = table.parentElement; el && el !== document.body; el = el.parentElement) {
+                // Khung đã mở ở lần đo trước: trả overflow gốc rồi đo lại - nội dung có thể đã
+                // đổi (vd. bảng nạp AJAX xong) khiến khung giờ phải là vùng cuộn riêng
+                el.classList.remove('md-sticky-open', 'md-sticky-clip');
                 var cs = getComputedStyle(el);
-                var wasOpened = el.classList.contains('md-sticky-open') || el.classList.contains('md-sticky-clip');
 
-                if (!wasOpened && (el.classList.contains('modal') || scrollsY(el, cs))) {
+                if (el.classList.contains('modal') || scrollsY(el, cs)) {
                     scroller = el;
                     if (mode === 'page') mode = 'inner';
                     break;
                 }
-                if (!wasOpened && cs.overflowX === 'visible' && cs.overflowY === 'visible') continue;
+                if (cs.overflowX === 'visible' && cs.overflowY === 'visible') continue;
 
                 if (el.scrollWidth > el.clientWidth + 1) {
-                    // Đang tràn ngang thật: trả lại khung cuộn gốc, dịch thead thay vì sticky
-                    el.classList.remove('md-sticky-open', 'md-sticky-clip');
+                    // Đang tràn ngang thật: giữ khung cuộn gốc, dịch thead thay vì sticky
                     mode = 'float';
-                } else if (!wasOpened) {
+                } else {
                     opened.push(el);
                 }
             }

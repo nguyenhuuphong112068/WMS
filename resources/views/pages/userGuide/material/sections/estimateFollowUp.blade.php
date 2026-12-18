@@ -40,6 +40,6 @@
 </ol>
 <div class="ug-callout">
     <i class="fas fa-info-circle"></i>
-    <div>Bộ phận mua hàng không tự đề nghị huỷ được; chỉ xác nhận khi phòng đề nghị đã bấm huỷ. Bộ phận mua hàng của mọi
-        mục mua hàng vật tư là <b>Cung Ứng</b>.</div>
+    <div>Bộ phận mua hàng không tự đề nghị huỷ được; chỉ xác nhận khi phòng đề nghị đã bấm huỷ. Bộ phận mua hàng của mỗi
+        mục là bộ phận khai ở ô Bộ Phận Mua Hàng của <a href="#danh-muc-cong-ty">danh mục công ty</a> (vật tư ngoài danh mục: Cung Ứng).</div>
 </div>

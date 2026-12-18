@@ -9,8 +9,8 @@
 |   WmsShelf3d.render(stage, {
 |       unit: 16, gap: 3, pad: 7, tierHeight: 46, boxHeight: 0,
 |       levels: <số tầng cao nhất>,
-|       columns: [{ label, code, tiers: [{ label, first, level (0 = hàng dưới cùng), max, depth, texture,
-|                   cells: [{ p, d, cls, title, key, color, box, dim, hit, label, flag, share }] }] }]
+|       columns: [{ label, code, tiers: [{ label, first, level (0 = hàng dưới cùng), max, depth, layers, texture,
+|                   cells: [{ p, d, l, cls, title, key, color, box, dim, hit, label, flag, share }] }] }]
 |   });
 |
 | code của cột hiện dưới tên cột (trên nóc cột); label của ô (đoạn mã vị trí, vd. A1) in nằm trên mặt ô / nắp thùng.
@@ -18,11 +18,13 @@
 | + dấu "!" đỏ trên nắp thùng, vẽ cả trong cả phòng. Kệ trong phòng có clash = vách + nhãn kệ tô đỏ.
 | share = ô chia sẻ giữa 2 bộ phận (App\Support\LocationShare): tam giác màu --accent ở góc trái trên mặt ô / nắp thùng,
 | giống lưới Cấu trúc kho và sơ đồ Thẻ.
-| p = ô ngang (1 = trái), d = dãy sâu (1 = sát mép trước). box = vẽ thùng hàng nổi lên (cao boxHeight),
-| không thì vẽ ô phẳng trên mặt tầng. Ô có key mang data-w3d-key để trang gắn sự kiện bấm.
+| p = ô ngang (1 = trái), d = dãy sâu (1 = sát mép trước), l = lớp chồng trong ô (1 = sát mặt tầng; tầng có
+| layers > 1 thì chia chiều cao tầng cho các lớp, lớp trên nâng lên và thùng thấp lại cho vừa).
+| box = vẽ thùng hàng nổi lên (cao boxHeight), không thì vẽ ô phẳng trên mặt tầng. Ô có key mang data-w3d-key
+| để trang gắn sự kiện bấm.
 | Kéo chuột để xoay, nhấp đúp về góc nghiêng; [data-w3d-view] đổi góc nhìn, [data-w3d-zoom] phóng to;
 | Shift + lăn chuột (khung mở to: lăn chuột) phóng to / thu nhỏ quanh con trỏ.
-| Đặt stage.dataset.hl = columns|tiers|max|depth để làm sáng một chiều của kệ.
+| Đặt stage.dataset.hl = columns|tiers|max|depth|layers để làm sáng một chiều của kệ.
 | Cả phòng (WmsShelf3d.renderRoom): sàn đa giác + tường + cửa trên một cạnh, nhãn kệ / thẻ chi tiết hàng luôn hướng về
 | người xem (billboard) và giữ cỡ chữ khi phóng to thu nhỏ. Nút Di chuyển vào kho (chỉ cả phòng): đi bộ góc nhìn thứ nhất, kệ đã
 | đi qua ẩn hẳn, tỉ lệ phóng to / góc nhìn giữ nguyên.
@@ -778,7 +780,8 @@
     }
 
     .w3d[data-hl="max"] .w3d-cell.d1,
-    .w3d[data-hl="depth"] .w3d-cell.p1 {
+    .w3d[data-hl="depth"] .w3d-cell.p1,
+    .w3d[data-hl="layers"] .w3d-cell.up {
         background: var(--accent) !important;
         border-color: #0E7F93 !important;
     }
@@ -877,11 +880,13 @@
                 '<span class="fp"><i class="fas fa-walking mr-1"></i>W A S D đi · Space / E lên · C / Q xuống · Shift chạy · bấm vào khung rồi rê chuột để nhìn quanh (hoặc kéo) · lăn chuột tiến / lùi · Esc thả chuột</span></div>';
         }
 
-        function cellMarkup(c, x, y, U, H, compact) {
-            var cls = (c.cls || '') + (c.d === 1 ? ' d1' : '') + (c.p === 1 ? ' p1' : '') +
+        // z = độ nâng của lớp chồng (0 = sát mặt tầng)
+        function cellMarkup(c, x, y, U, H, compact, z) {
+            var cls = (c.cls || '') + (c.d === 1 ? ' d1' : '') + (c.p === 1 ? ' p1' : '') + ((c.l || 1) > 1 ? ' up' : '') +
                 (c.dim ? ' is-dim' : '') + (c.hit ? ' is-hit' : '') + (c.flag ? ' is-flag' : '') + (c.share ? ' is-share' : '');
             var attrs = (c.key ? ' data-w3d-key="' + esc(c.key) + '"' : '') + (c.title ? ' title="' + esc(c.title) + '"' : '');
             var style = 'left:' + px(x) + ';top:' + px(y) + ';width:' + px(U) + ';height:' + px(U) +
+                (z ? ';transform:translateZ(' + px(z) + ')' : '') +
                 (c.color ? ';--c:' + esc(c.color) : '') + (c.style || '');
             // Mã vị trí: chữ co theo độ dài để nằm gọn trong ô (tối đa ~45% cạnh ô)
             var code = '';
@@ -1116,11 +1121,16 @@
                     var nx = Math.max(1, tier.max || 1), nd = Math.max(1, tier.depth || 1);
                     var availX = w - 2 * PAD - U, availD = D - 2 * PAD - U;
                     var sx = nx > 1 ? availX / (nx - 1) : 0, sd = nd > 1 ? availD / (nd - 1) : 0;
+                    // Ô chồng nhiều lớp: chia chiều cao tầng (chừa khe dưới mặt tầng trên) cho các lớp
+                    var nl = Math.max(1, tier.layers || 1);
+                    (tier.cells || []).forEach(function(c) { nl = Math.max(nl, c.l || 1); });
+                    var lh = nl > 1 ? Math.max(4, (step - 8) / nl) : 0;
+                    var bh = nl > 1 && BH ? Math.max(3, Math.min(BH, lh - 2)) : BH;
                     var cells = (tier.cells || []).map(function(c) {
                         var cx = nx > 1 ? PAD + (c.p - 1) * sx : PAD + availX / 2;
                         var cy = nd > 1 ? D - PAD - U - (c.d - 1) * sd : PAD + availD / 2;
                         // compact (cả phòng) bỏ mã ô cho đỡ rối, trừ khi trang bật Nhãn vị trí (model.codes)
-                        return cellMarkup(c, cx, cy, U, BH, compact && !model.codes);
+                        return cellMarkup(c, cx, cy, U, bh, compact && !model.codes, ((c.l || 1) - 1) * lh);
                     }).join('');
                     var texture = tier.texture ? ';--ux:' + px(nx > 1 ? sx : w) + ';--uy:' + px(nd > 1 ? sd : D) +
                         ';--pad:' + px(nx > 1 ? PAD : PAD + availX / 2) + ' ' + px(nd > 1 ? D - PAD - U - (nd - 1) * sd : PAD + availD / 2) : '';

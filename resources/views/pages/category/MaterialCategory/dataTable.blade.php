@@ -117,7 +117,7 @@
                                 @endif
                             </td>
                             @include('pages.category.shared.leadTimeCell', ['row' => $row, 'permPrefix' => 'category_material_',
-                                'applies' => $row->purchasing_department !== MaterialClassification::PURCHASING_ADMIN])
+                                'applies' => $row->purchasing_department !== MaterialClassification::PURCHASING_ADMIN && MaterialClassification::isPurchasable($row->purchasing_department)])
                             @include('pages.category.shared.creatorDepartmentCell', ['trail' => $departmentTrail[$row->id] ?? null])
                             <td>
                                 @if ($usingDepts->count())

@@ -150,7 +150,8 @@ class PageTabs
         // Mua hàng VPP không có tab Theo dõi mua hàng (bỏ 18/11/2026 cùng ngày mong muốn / hẹn đáp ứng)
         'estimate_vpp' => ['parent' => 'estimate_vpp_view', 'tabs' => [
             'list' => 'Danh sách phiếu',
-            'watchlist' => 'Danh sách VPP cần mua hàng',
+            // Khoá 'watchlist' giữ từ tab cũ "Danh sách VPP cần mua hàng" - thay bằng Tổng hợp đề nghị 17/12/2026
+            'watchlist' => 'Tổng hợp đề nghị',
             'approved' => 'Đơn mua hàng đã được phê duyệt',
         ]],
         'estimate_chemical' => ['parent' => 'estimate_chemical_view', 'tabs' => [

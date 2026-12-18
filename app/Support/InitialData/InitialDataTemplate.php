@@ -4,6 +4,7 @@ namespace App\Support\InitialData;
 
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use App\Support\CategoryDepartmentTrail;
 use App\Support\MaterialClassification;
 use App\Support\StandardCode;
 use App\Support\VppClassification;
@@ -798,15 +799,17 @@ class InitialDataTemplate
             'material_cats' => (function () use ($table, $makers, $label) {
                 $names = DB::table('material_names')->pluck('name', 'id');
                 $makerNames = $makers();
+                $trail = CategoryDepartmentTrail::byCategory('material');
 
-                return self::active($table)->orderBy('code')->get()->map(function ($r) use ($names, $makerNames, $label) {
+                return self::active($table)->orderBy('code')->get()->map(function ($r) use ($names, $makerNames, $label, $trail) {
                     $cls = MaterialClassification::decode($r->classification);
                     $criterion = fn (string $key) => isset($cls[$key]) ? $label('cls_'.$key, $cls[$key]) : null;
 
                     return [
                         $r->code, $names[$r->material_names_id] ?? null, $makerNames[$r->manufacturers_id] ?? null, $r->part_number, $r->technical_specification,
                         $criterion('importance'), $criterion('dangerous'),
-                        $label('purchasing', $r->purchasing_department), $criterion('qa_calibration'), $criterion('contact'), $r->lead_time_days, null,
+                        $label('material_purchasing', $r->purchasing_department), $criterion('qa_calibration'), $criterion('contact'), $r->lead_time_days, null,
+                        $trail[$r->id]['creator']['short'] ?? null,
                     ];
                 });
             })(),

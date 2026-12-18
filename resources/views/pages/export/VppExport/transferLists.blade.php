@@ -9,10 +9,10 @@
 | $mtReceived / $mtDone (paginator gửi đến: cần cấp phát / đã xử lý xong), $mtDoneRange / $mtDonePerPage,
 | $mtReceivedTitle, $mtEmptySent, $mtEmptySentDone, $mtEmptyReceived, $mtEmptyDone,
 | $mtShowReceived (false thì bỏ hẳn card gửi đến - phòng không bao giờ nhận loại đề nghị này),
+| $mtShowSent (false thì bỏ hẳn card gửi đi - phòng không bao giờ gửi loại đề nghị này),
 | $mtCreate (tuỳ chọn ['target' => '#modal', 'label' => ...]: nút tạo đề nghị đặt cùng hàng tab con
 | của card "gửi đi").
-| Card gửi đến của tab VPP đến HC (phòng giữ kho VPP, có $vppSummary) thêm tab con thứ 3 "Tổng hợp đề nghị"
-| (requestSummaryPane, App\Support\VppRequestSummary).
+| Tab con "Tổng hợp đề nghị" đã chuyển sang trang Mua hàng VPP (17/12/2026 - VppEstimate/summaryTable).
 | Biến đặt tiền tố $mt... để không đè $expReqBadge của tab đề nghị nội bộ.
 --}}
 @php
@@ -114,7 +114,9 @@
                 'pending' => $mtSent, 'done' => $mtSentDone,
                 'doneRange' => $mtSentDoneRange, 'donePerPage' => $mtSentDonePerPage,
                 'emptyPending' => $mtEmptySent, 'emptyDone' => $mtEmptySentDone,
-                'partnerLabel' => 'Gửi Đến Phòng', 'show' => true,
+                'partnerLabel' => 'Gửi Đến Phòng',
+                // false thì bỏ hẳn card gửi đi - phòng không bao giờ gửi loại đề nghị này
+                'show' => $mtShowSent ?? true,
             ],
             [
                 'side' => 'received', 'class' => 'is-received', 'icon' => 'fa-inbox',
@@ -134,10 +136,7 @@
     @continue(! $mtCard['show'])
     @php
         $mtSide = $mtCard['side'];
-        // Tab con thứ 3 "Tổng hợp đề nghị" - chỉ card gửi đến của tab VPP đến HC, phòng giữ kho VPP (VppRequestSummary)
-        $mtHasSummary = $mtSide === 'received' && $mtTab === \App\Support\VppStore::TAB && ! empty($vppSummary);
-        $mtSubSummary = $mtHasSummary && request($mtCard['subKey']) === \App\Support\VppRequestSummary::SUB_VALUE;
-        $mtSubDone = ! $mtSubSummary && request($mtCard['subKey']) === 'done';
+        $mtSubDone = request($mtCard['subKey']) === 'done';
         $mtPaneId = $mtTableId . $mtCard['key'];
     @endphp
     <div class="exp-req-card {{ $mtCard['class'] }}">
@@ -152,7 +151,7 @@
     <div class="mt-subhead">
         <ul class="nav nav-tabs mt-subtabs" role="tablist">
             <li class="nav-item">
-                <a class="nav-link {{ $mtSubDone || $mtSubSummary ? '' : 'active' }}" data-toggle="tab" role="tab"
+                <a class="nav-link {{ $mtSubDone ? '' : 'active' }}" data-toggle="tab" role="tab"
                     href="#{{ $mtPaneId }}Pending" data-sub-key="{{ $mtCard['subKey'] }}" data-sub-value="">
                     <i class="fas fa-hourglass-half mr-1"></i> Chờ xử lý
                     <span class="badge badge-warning">{{ $mtCard['pending']->total() }}</span>
@@ -165,15 +164,6 @@
                     <span class="badge badge-success">{{ $mtCard['done']->total() }}</span>
                 </a>
             </li>
-            @if ($mtHasSummary)
-                <li class="nav-item">
-                    <a class="nav-link {{ $mtSubSummary ? 'active' : '' }}" data-toggle="tab" role="tab"
-                        href="#{{ $mtPaneId }}Summary" data-sub-key="{{ $mtCard['subKey'] }}" data-sub-value="{{ \App\Support\VppRequestSummary::SUB_VALUE }}">
-                        <i class="fas fa-layer-group mr-1"></i> Tổng hợp đề nghị
-                        <span class="badge badge-info">{{ $vppSummary['month']->format('m/Y') }}</span>
-                    </a>
-                </li>
-            @endif
         </ul>
 
         @if ($mtSide === 'sent' && ! empty($mtCreate))
@@ -191,7 +181,7 @@
             $mtList = $mtCard[$mtSub];
             $mtIsDone = $mtSub === 'done';
         @endphp
-        <div class="tab-pane fade {{ ($mtIsDone ? $mtSubDone : ! $mtSubDone && ! $mtSubSummary) ? 'show active' : '' }}" id="{{ $mtPaneId }}{{ $mtSubId }}" role="tabpanel">
+        <div class="tab-pane fade {{ ($mtIsDone ? $mtSubDone : ! $mtSubDone) ? 'show active' : '' }}" id="{{ $mtPaneId }}{{ $mtSubId }}" role="tabpanel">
 
     @if ($mtIsDone)
         @include('pages.shared.rangeFilter', [
@@ -337,14 +327,6 @@
         </div>
     @endforeach
 
-    @if ($mtHasSummary)
-        <div class="tab-pane fade {{ $mtSubSummary ? 'show active' : '' }}" id="{{ $mtPaneId }}Summary" role="tabpanel">
-            @include('pages.export.VppExport.requestSummaryPane', [
-                'vsSummary' => $vppSummary,
-                'vsSubKey' => $mtCard['subKey'],
-            ])
-        </div>
-    @endif
     </div>
 
         </div>

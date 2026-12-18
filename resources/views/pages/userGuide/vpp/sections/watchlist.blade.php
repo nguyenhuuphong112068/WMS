@@ -1,29 +1,50 @@
 @include('pages.userGuide.shared.flowMapLink', ['lane' => 'du-tru', 'no' => 1, 'label' => 'Mua hàng'])
 
-<p>Tập trung mọi VPP <b>đang cần mua</b> vào một chỗ, để lập phiếu mua hàng chỉ bằng vài cú tick. Tab chỉ có khi đang chọn
-    <b>phòng giữ kho VPP</b> (phòng duy nhất lập mua hàng VPP). VPP vào danh sách
-    từ 2 nguồn (lọc được theo cột <b>Nguồn</b>):</p>
-@include('pages.userGuide.shared.shot', ['src' => 'img/userGuide/vpp/can-du-tru.png', 'caption' => 'Màn hình Mua Hàng › VPP › tab Danh sách VPP cần mua hàng'])
-<ol>
-    <li><b>Dưới ngưỡng tối thiểu</b>: tồn của phòng đang dưới <b>Ngưỡng Tồn Tối Thiểu</b> khai ở VPP Của Phòng. Tự động.</li>
-    <li><b>Người dùng đề nghị</b>: người dùng bấm <b>Đề nghị mua hàng VPP</b> (bắt buộc nhập lý do) trên dòng đề nghị cấp phát
-        hoặc trên danh mục VPP Của Phòng.</li>
-</ol>
+<p>Gộp các <a href="#de-nghi-vpp">đề nghị cấp phát VPP</a> mà các phòng gửi HC-Kho VPP theo từng VPP, so với tồn kho để ra
+    <b>số cần mua</b>, rồi lập phiếu mua hàng chỉ bằng vài cú tick. Tab chỉ có khi đang chọn <b>phòng Hành Chính</b> (bộ phận
+    mua hàng VPP); quyền xem tab là <i>Tab Tổng Hợp Đề Nghị</i>. Số trên tab là số VPP cần mua trong khoảng ngày đang lọc.</p>
+@include('pages.userGuide.shared.shot', ['src' => 'img/userGuide/vpp/can-du-tru.png', 'caption' => 'Màn hình Mua Hàng › VPP › tab Tổng hợp đề nghị'])
 
-<h3>Lập phiếu mua hàng từ danh sách</h3>
+<h3>Lọc theo ngày duyệt</h3>
+<ul>
+    <li>Chọn <b>Từ ngày - Đến ngày</b> theo <b>ngày duyệt</b> của phiếu đề nghị (ngày ký duyệt cuối cùng; phiếu không qua ký thì
+        lấy ngày gửi). Nút nhanh: <i>Kỳ trước</i>, <i>Kỳ này</i>, <i>Kỳ sau</i>, <i>Tháng này</i>.</li>
+    <li>Mỗi kỳ tính <b>từ ngày 20 tháng trước đến ngày 19 tháng này</b>, khớp với kỳ gửi đề nghị ngày 20 - 25. Mặc định là kỳ
+        hiện tại: từ ngày 20 trở đi là kỳ của tháng sau.</li>
+    <li>Tính các đề nghị đang chờ cấp, cấp một phần và đã hoàn thành; phiếu chưa ký xong và mục bị từ chối không tính.</li>
+</ul>
+
+<h3>Các cột</h3>
+<ul>
+    <li><b>Tổng Đề Nghị</b>, <b>Đã Cấp</b>, <b>Còn Phải Cấp</b> của mọi phòng.</li>
+    <li><b>Tồn Khả Dụng</b>: tồn các lô còn hạn của HC-Kho VPP, trừ phần đang giữ. <b>Tồn Tối Thiểu</b>: ngưỡng khai ở
+        <a href="#vat-tu-cua-phong">VPP Của Phòng</a> của kho.</li>
+    <li><b>Cần Mua = Còn Phải Cấp + Tồn Tối Thiểu - Tồn Khả Dụng</b> (không âm). Kho đủ hàng thì hiện dấu
+        <i class="fas fa-check text-success"></i>.</li>
+    <li><b>Chi Tiết Phòng Ban</b>: mỗi phòng một chip ghi số đề nghị; rê chuột lên chip để xem mã phiếu và số còn phải cấp.</li>
+    <li>VPP đang nằm trong một <b>phiếu mua hàng chưa xong</b> có nhãn mã phiếu cạnh tên (bấm để mở) và ổ khoá
+        <i class="fas fa-lock text-muted"></i> ở ô chọn: không lập trùng được.</li>
+</ul>
+
+<h3>Lập phiếu mua hàng từ tổng hợp</h3>
 <ol class="ug-steps">
-    <li>Tick chọn các VPP cần mua (một VPP thuộc nhiều nguồn chỉ hiện một dòng).</li>
-    <li>Bấm <b>Lập phiếu mua hàng</b>, khai số lượng, đơn vị, tháng cần dùng và mục đích cho từng dòng.</li>
-    <li>Lưu. Hệ thống tạo phiếu mua hàng <b>Nháp</b> và mở thẳng trang chi tiết để bổ sung rồi <a href="#du-tru">trình ký</a>.</li>
+    <li>Tick các VPP cần mua (ô ở tiêu đề chọn mọi VPP còn cần mua).</li>
+    <li>Bấm <span class="btn btn-sm btn-primary ug-ui"><i class="fas fa-cart-plus mr-1"></i> Lập phiếu mua hàng (2)</span>; số
+        trong ngoặc là số VPP đã chọn.</li>
+    <li>Ở hộp thoại <b>Lập Phiếu Mua Hàng Từ Tổng Hợp Đề Nghị</b>, chọn một trong hai:
+        <ul>
+            <li><b>Lập phiếu mới</b>: chọn <b>Kỳ Mua Hàng</b>, ghi chú (để trống thì hệ thống ghi khoảng ngày duyệt và số VPP).</li>
+            <li><b>Thêm vào phiếu nháp có sẵn</b>: chọn ở ô <b>Phiếu Nháp</b> một phiếu Nháp / Bị từ chối của phòng còn sửa được.
+                Phiếu kho đã kiểm tra thì phải gửi kho kiểm tra lại.</li>
+        </ul></li>
+    <li>Kiểm tra cột <b>SL Mua</b> của từng dòng (điền sẵn bằng Cần Mua; Cần Mua bằng 0 thì để trống để tự nhập), bỏ dòng thừa bằng
+        nút <i class="fas fa-times text-danger"></i>, rồi bấm <b>Lập phiếu</b> / <b>Thêm vào phiếu</b>.</li>
+    <li>Hệ thống mở trang chi tiết phiếu. Cột Mục đích của mỗi dòng ghi sẵn căn cứ (còn phải cấp từng phòng, tồn khả dụng, tồn tối
+        thiểu). Tiếp tục <a href="#du-tru">Gửi kho kiểm tra</a>.</li>
 </ol>
 
 <div class="ug-callout">
-    <i class="fas fa-info-circle"></i>
-    <div>
-        <ul class="mb-0 pl-3">
-            <li>Phòng <b>giữ kho VPP</b> thấy mọi VPP cần mua hàng để lập phiếu mua. Phòng khác (kể cả phòng Hành Chính) không có
-                tab này; cần VPP thì xin từ kho ở <a href="#de-nghi-vpp">Danh sách VPP cần đề nghị Hành Chính</a> bên Sử Dụng.</li>
-            <li>Bấm <b>Bỏ ghi nhớ</b> để gỡ một VPP. Nếu tồn vẫn dưới ngưỡng thì VPP sẽ tự hiện lại.</li>
-        </ul>
-    </div>
+    <i class="fas fa-file-excel"></i>
+    <div><span class="btn btn-sm btn-outline-success ug-ui"><i class="fas fa-file-excel mr-1"></i> Xuất Excel</span> xuất bảng
+        tổng hợp của khoảng ngày đang lọc, mỗi phòng một cột số lượng.</div>
 </div>

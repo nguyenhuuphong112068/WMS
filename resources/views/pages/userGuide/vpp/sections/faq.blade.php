@@ -43,7 +43,7 @@
             <tr>
                 <td>Không thêm được VPP vào đề nghị VPP</td>
                 <td style="font-weight: 400">VPP chưa có trong danh mục (hoặc đã khoá). Khai ở
-                    <a href="#danh-muc-cong-ty">Danh mục VPP công ty</a>, hoặc báo kho VPP lập <a href="#du-tru">phiếu mua hàng</a>.</td>
+                    <a href="#danh-muc-cong-ty">Danh mục VPP công ty</a>, hoặc báo phòng Hành Chính lập <a href="#du-tru">phiếu mua hàng</a>.</td>
             </tr>
             <tr>
                 <td>"VPP đã có trong phiếu" / "Mỗi mã VPP chỉ được một dòng trong phiếu đề nghị - vui lòng gộp số lượng vào một dòng."</td>
@@ -61,9 +61,19 @@
                     dụng VPP; Hoàn thành / Huỷ mặt hàng mua làm trên <a href="#theo-doi-du-tru">chi tiết phiếu mua hàng</a>.</td>
             </tr>
             <tr>
-                <td>Nút Lập phiếu mua hàng bị khoá / "Chỉ phòng giữ kho VPP lập được phiếu mua hàng VPP!"</td>
-                <td style="font-weight: 400">Mua hàng VPP chỉ phòng giữ kho VPP (HC-Kho VPP) lập. Phòng khác cần VPP thì gửi
-                    <a href="#de-nghi-vpp">Đề nghị VPP đến HC</a>.</td>
+                <td>Nút Lập phiếu mua hàng bị khoá / "Chỉ phòng Hành Chính (bộ phận mua hàng VPP) lập được phiếu mua hàng VPP!"</td>
+                <td style="font-weight: 400">Mua hàng VPP chỉ phòng Hành Chính lập; HC-Kho VPP chỉ kiểm tra tồn và xác nhận hoàn thành.
+                    Phòng khác cần VPP thì gửi <a href="#de-nghi-vpp">Đề nghị VPP đến HC</a>.</td>
+            </tr>
+            <tr>
+                <td>Không thấy nút Trình ký / "... chưa được HC-Kho VPP kiểm tra tồn kho"</td>
+                <td style="font-weight: 400">Phiếu phải <a href="#du-tru">Gửi kho kiểm tra</a> và được HC-Kho VPP bấm <b>Đã kiểm tra</b>
+                    trước. Sửa VPP sau khi kho đã kiểm tra thì phải gửi kho kiểm tra lại.</td>
+            </tr>
+            <tr>
+                <td>Không thấy tab "Danh sách VPP cần mua hàng"</td>
+                <td style="font-weight: 400">Tab đã được thay bằng <a href="#can-du-tru">Tổng hợp đề nghị</a>, chỉ hiện ở phòng Hành Chính.
+                    Tab con Tổng hợp đề nghị ở Sử Dụng VPP của kho cũng đã chuyển sang đây.</td>
             </tr>
             <tr>
                 <td>Nút + Nhập VPP bị khoá / "Chỉ phòng giữ kho VPP được nhập VPP!"</td>

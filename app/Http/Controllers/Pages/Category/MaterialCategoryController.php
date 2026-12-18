@@ -710,17 +710,19 @@ class MaterialCategoryController extends Controller
             'part_number' => $partNumber === '' ? null : $partNumber,
             'technical_specification' => $techSpec === '' ? null : $techSpec,
             'classification' => MaterialClassification::encode($input['classification'] ?? null),
-            // Bộ phận mua hàng cố định theo module, không chọn trên form: Vật Tư luôn do Cung Ứng mua
-            'purchasing_department' => \App\Support\MaterialPurchasing::DEFAULT_KEY,
+            // Cung Ứng / IT / Không mua hàng (tự làm) - chọn trên form, xem MaterialClassification::MATERIAL_PURCHASING_OPTIONS
+            'purchasing_department' => isset(MaterialClassification::MATERIAL_PURCHASING_OPTIONS[(string) ($input['purchasing_department'] ?? '')])
+                ? (string) $input['purchasing_department']
+                : \App\Support\MaterialPurchasing::DEFAULT_KEY,
             // Không nhận từ form: người có quyền khai sau qua updateLeadTime(), update() giữ giá trị cũ
             'lead_time_days' => null,
         ];
     }
 
-    /** Mặt hàng Hành Chánh mua (kho VPP) không cần thời gian đặt hàng - Vật Tư luôn Cung Ứng mua nên luôn cần. */
+    /** Mặt hàng Hành Chánh mua (kho VPP) hoặc Không mua hàng (tự làm) không cần thời gian đặt hàng. */
     private function leadTimeApplies(?string $purchasing): bool
     {
-        return $purchasing !== MaterialClassification::PURCHASING_ADMIN;
+        return $purchasing !== MaterialClassification::PURCHASING_ADMIN && MaterialClassification::isPurchasable($purchasing);
     }
 
     private function imageMessages(): array

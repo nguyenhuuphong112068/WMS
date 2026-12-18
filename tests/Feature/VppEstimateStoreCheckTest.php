@@ -63,7 +63,7 @@ class VppEstimateStoreCheckTest extends TestCase
         $this->withSession($this->sessionOf($this->hcId()))->get(self::LIST_URL)
             ->assertStatus(200)
             ->assertSee('summaryEstimateModal', false)
-            ->assertSee('Lập từ tổng hợp đề nghị', false);
+            ->assertSee('vppSummaryTable', false);
 
         $this->withSession($this->sessionOf($this->storeId()))->get(self::LIST_URL)
             ->assertStatus(200)
@@ -114,23 +114,31 @@ class VppEstimateStoreCheckTest extends TestCase
             $this->withSession($store)->get('/home')->assertStatus(200)->assertSee('Mua hàng VPP chờ kho kiểm tra', false);
             $this->withSession($store)->get(self::LIST_URL)->assertStatus(200)->assertSee($list->code, false);
 
-            // Kho mở chi tiết, sửa số lượng 10 -> 4, xác nhận đã kiểm tra
+            // Kho mở chi tiết: sửa số lượng ngay trên ô (không còn nút Sửa SL / modal), 10 -> 4 -> 0, xác nhận đã kiểm tra
             $this->withSession($store)->get(self::LIST_URL.'/detail?id='.$list->id)
                 ->assertStatus(200)
-                ->assertSee('storeAdjustModal', false)
+                ->assertSee('data-mode="store"', false)
+                ->assertDontSee('btn-store-adjust', false)
                 ->assertSee('storeCheckConfirm', false);
 
             $amount = DB::table('vpp_estimate_item_amounts')->where('vpp_estimate_item_id', $item->id)->where('active', 1)->first();
-            $this->withSession($store)->post(self::LIST_URL.'/storeAdjust', [
-                'id' => $item->id, 'amounts' => [$amount->id => '4'], 'note' => 'Kho con 6',
-            ])->assertSessionHas('success');
+            $this->withSession($store)->post(self::LIST_URL.'/storeAdjust', ['id' => $item->id, 'amount' => '4'])->assertSessionHas('success');
 
             $amount = DB::table('vpp_estimate_item_amounts')->where('id', $amount->id)->first();
             $this->assertEquals(4, (float) $amount->amount);
             $this->assertEquals(10, (float) $amount->proposed_amount);
 
+            // Sửa lần 2 vẫn giữ số Hành Chính lập; 0 = kho đủ hàng; số âm bị chặn
+            $this->withSession($store)->post(self::LIST_URL.'/storeAdjust', ['id' => $item->id, 'amount' => '0'])->assertSessionHas('success');
+            $this->withSession($store)->post(self::LIST_URL.'/storeAdjust', ['id' => $item->id, 'amount' => '-1'])->assertSessionHas('error');
+            $this->withSession($store)->post(self::LIST_URL.'/storeAdjust', ['id' => $item->id, 'amount' => '4'])->assertSessionHas('success');
+            $amount = DB::table('vpp_estimate_item_amounts')->where('id', $amount->id)->first();
+            $this->assertEquals(4, (float) $amount->amount);
+            $this->assertEquals(10, (float) $amount->proposed_amount);
+            $this->withSession($store)->get(self::LIST_URL.'/detail?id='.$list->id)->assertSee('data-proposed="10"', false);
+
             // Hành Chính không sửa số lượng thay kho được
-            $this->withSession($hc)->post(self::LIST_URL.'/storeAdjust', ['id' => $item->id, 'amounts' => [$amount->id => '9']])
+            $this->withSession($hc)->post(self::LIST_URL.'/storeAdjust', ['id' => $item->id, 'amount' => '9'])
                 ->assertSessionHas('error');
 
             $this->withSession($store)->post(self::LIST_URL.'/storeCheckConfirm', ['id' => $list->id, 'sign_password' => 'sai'])
@@ -140,12 +148,14 @@ class VppEstimateStoreCheckTest extends TestCase
             $this->assertSame('checked', DB::table('vpp_estimates')->where('id', $list->id)->value('store_check_status'));
             $this->withSession($hc)->get('/home')->assertStatus(200)->assertSee('Kho đã kiểm tra, chờ trình ký', false);
 
-            // HC sửa VPP sau khi kho kiểm tra -> mất kết quả kiểm tra, gửi lại
-            $this->withSession($hc)->post(self::LIST_URL.'/updateItem', [
-                'id' => $item->id, 'source' => 'category', 'category_id' => $category->id,
-                'amounts' => [['amount' => '5', 'unit_id' => $category->unit_id, 'for_month_year' => '2099-12']],
-            ])->assertSessionHas('success');
+            // HC sửa số lượng ngay trên dòng sau khi kho kiểm tra -> mất kết quả kiểm tra, gửi lại
+            $this->withSession($hc)->post(self::LIST_URL.'/updateItemAmount', ['id' => $item->id, 'amount' => '5'])
+                ->assertSessionHas('success')
+                ->assertSessionHas('warning');
             $this->assertNull(DB::table('vpp_estimates')->where('id', $list->id)->value('store_check_status'));
+            $amount = DB::table('vpp_estimate_item_amounts')->where('id', $amount->id)->first();
+            $this->assertEquals(5, (float) $amount->amount);
+            $this->assertNull($amount->proposed_amount);
 
             $this->withSession($hc)->post(self::LIST_URL.'/sendStoreCheck', ['id' => $list->id])->assertSessionHas('success');
             $this->withSession($store)->post(self::LIST_URL.'/storeCheckConfirm', ['id' => $list->id, 'sign_password' => self::PASSWORD])
@@ -183,52 +193,60 @@ class VppEstimateStoreCheckTest extends TestCase
         }
     }
 
+    /** Tab Tổng hợp đề nghị (17/12/2026): lọc theo ngày duyệt, tick VPP rồi lập nhanh phiếu mới. */
     public function test_summary_estimate_creates_items_or_reports_empty(): void
     {
         DB::beginTransaction();
 
         try {
             $hc = $this->sessionOf($this->hcId());
-            $month = \App\Support\VppRequestSummary::defaultMonth();
+            [$from, $to] = \App\Support\VppRequestSummary::rangeOf(null, null);
 
-            // Một đề nghị cấp phát VPP giả gửi kho trong kỳ của tháng (rollback cuối test)
-            $category = DB::table('vpp_categories')->where('status_id', 1)->where('app_status', 'approved')->first();
-            [$from] = \App\Support\VppRequestSummary::sendRange($month);
+            // VPP chưa nằm trong phiếu mua hàng nào để không bị khoá "đang mua"
+            $category = DB::table('vpp_categories')->where('status_id', 1)->where('app_status', 'approved')
+                ->whereNotIn('id', DB::table('vpp_estimate_items')->where('active', 1)->whereNotNull('category_id')->select('category_id'))
+                ->first();
+            $this->assertNotNull($category);
+
+            // Một đề nghị cấp phát VPP giả gửi kho trong kỳ (rollback cuối test)
             $requestId = DB::table('vpp_transfer_requests')->insertGetId([
                 'code' => 'KIEMTHU-VPP-01', 'department_id' => $this->hcId(), 'to_department_id' => $this->storeId(),
-                'status' => 'pending', 'sent_at' => $from->copy()->addDays(2), 'created_at' => now(), 'updated_at' => now(),
+                'status' => 'pending', 'sent_at' => $from->copy()->addDay(), 'created_at' => now(), 'updated_at' => now(),
             ]);
             DB::table('vpp_transfer_items')->insert([
                 'transfer_request_id' => $requestId, 'category_id' => $category->id, 'requested_amount' => 999999,
                 'status' => 'pending', 'active' => 1, 'created_at' => now(), 'updated_at' => now(),
             ]);
 
-            $summary = \App\Support\VppRequestSummary::build($this->storeId(), $month);
-            $buyRows = $summary['rows']->filter(fn ($row) => $row->buy > 0);
+            $summary = \App\Support\VppRequestSummary::build($this->storeId(), $from, $to);
+            $row = $summary['rows']->firstWhere('category_id', $category->id);
+            $this->assertNotNull($row);
+            $this->assertGreaterThan(0, $row->buy);
 
-            $response = $this->withSession($hc)->post(self::LIST_URL.'/summaryEstimateStore', ['summary_month' => $month->format('Y-m')]);
+            $payload = [
+                'target' => 'new', 'month' => 12, 'year' => 2099, 'note' => 'KIEM THU TONG HOP',
+                'summary_from' => $from->format('Y-m-d'), 'summary_to' => $to->format('Y-m-d'),
+                'items' => [['category_id' => $category->id, 'amount' => $row->buy]],
+            ];
 
-            $list = DB::table('vpp_estimates')->where('source_month', $month->format('Y-m'))->where('department_id', $this->hcId())->orderByDesc('id')->first();
+            $this->withSession($hc)->post(self::LIST_URL.'/summaryEstimateStore', $payload)->assertSessionHas('success');
 
-            if ($buyRows->isEmpty()) {
-                $response->assertSessionHas('error');
-            } else {
-                $response->assertSessionHas('success');
-                $this->assertNotNull($list);
-                $this->assertSame($buyRows->count(), DB::table('vpp_estimate_items')->where('vpp_estimate_id', $list->id)->count());
-                $this->assertSame($this->storeId(), (int) $list->store_department_id);
+            $list = DB::table('vpp_estimates')->where('note', 'KIEM THU TONG HOP')->where('department_id', $this->hcId())->orderByDesc('id')->first();
+            $this->assertNotNull($list);
+            $this->assertSame($this->storeId(), (int) $list->store_department_id);
 
-                // Dòng của VPP giả: số lượng = Cần mua, căn cứ ghi ở Mục đích
-                $line = DB::table('vpp_estimate_items')->where('vpp_estimate_id', $list->id)->where('category_id', $category->id)->first();
-                $buy = $buyRows->firstWhere('category_id', $category->id)->buy;
-                $this->assertEquals($buy, (float) DB::table('vpp_estimate_item_amounts')->where('vpp_estimate_item_id', $line->id)->value('amount'));
-                $this->assertStringStartsWith('Còn phải cấp', (string) $line->purpose);
-                $this->withSession($hc)->get(self::LIST_URL.'/detail?id='.$list->id)->assertStatus(200)->assertSee('Gửi kho kiểm tra', false);
+            // Dòng của VPP giả: số lượng = Cần mua, căn cứ ghi ở Mục đích
+            $line = DB::table('vpp_estimate_items')->where('vpp_estimate_id', $list->id)->where('category_id', $category->id)->first();
+            $this->assertEquals($row->buy, (float) DB::table('vpp_estimate_item_amounts')->where('vpp_estimate_item_id', $line->id)->value('amount'));
+            $this->assertStringStartsWith('Còn phải cấp', (string) $line->purpose);
+            $this->withSession($hc)->get(self::LIST_URL.'/detail?id='.$list->id)->assertStatus(200)
+                ->assertSee('Gửi kho kiểm tra', false)
+                ->assertSee('est-qty-input', false)
+                ->assertDontSee('id="itemUpdateModal"', false);
 
-                // Cùng tháng không lập lần hai
-                $this->withSession($hc)->post(self::LIST_URL.'/summaryEstimateStore', ['summary_month' => $month->format('Y-m')])
-                    ->assertSessionHas('error');
-            }
+            // VPP đã nằm trong phiếu đang mở: không lập lần hai
+            $payload['note'] = 'KIEM THU TONG HOP 2';
+            $this->withSession($hc)->post(self::LIST_URL.'/summaryEstimateStore', $payload)->assertSessionHas('error');
         } finally {
             DB::rollBack();
         }

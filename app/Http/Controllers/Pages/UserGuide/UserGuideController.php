@@ -39,31 +39,31 @@ class UserGuideController extends Controller
             'title' => 'Dữ Liệu Gốc',
             'icon' => 'fas fa-database',
             'summary' => 'Khai báo tổ chức, danh mục dùng chung, hoá chất - chất chuẩn - vật tư, định khu kho và khởi tạo dữ liệu ban đầu.',
-            'updated_at' => '2026-12-12',
+            'updated_at' => '2026-12-17',
         ],
         'material' => [
             'title' => 'Vật Tư',
             'icon' => 'fas fa-cubes',
             'summary' => 'Trọn vòng đời vật tư: danh mục, nhập và kiểm tra, đề nghị - ký duyệt - cấp phát, liên phòng ban, tồn kho - kiểm kê, mua hàng và thống kê, kèm sơ đồ đường đi phiếu.',
-            'updated_at' => '2026-12-12',
+            'updated_at' => '2026-12-18',
         ],
         'vpp' => [
             'title' => 'VPP',
             'icon' => 'fas fa-paperclip',
             'summary' => 'Văn phòng phẩm do Hành Chánh mua và cấp phát: danh mục (5 nhóm mua hàng), nhập, sử dụng - ghi sổ, đề nghị VPP đến Hành Chánh và liên phòng ban, cách ly, tồn kho - kiểm kê và mua hàng.',
-            'updated_at' => '2026-12-12',
+            'updated_at' => '2026-12-18',
         ],
         'chemical' => [
             'title' => 'Hoá Chất',
             'icon' => 'fas fa-flask',
             'summary' => 'Danh mục và phân loại NĐ 24/2026, tương kỵ lưu trữ, danh sách hoá chất theo sản phẩm - chỉ tiêu, nhập - kiểm tra, sử dụng và hoá chất cấm, liên phòng ban, cách ly, tồn kho - hạn dùng nội bộ, ngưỡng tồn trữ PL IV và mua hàng.',
-            'updated_at' => '2026-12-12',
+            'updated_at' => '2026-12-18',
         ],
         'standard' => [
             'title' => 'Chất Chuẩn',
             'icon' => 'fas fa-vial',
             'summary' => 'Mã ống chuẩn theo nhóm, danh sách chất chuẩn theo sản phẩm - chỉ tiêu, nhập - kiểm tra, cấp phát cho tổ và ghi sử dụng, liên phòng ban, cách ly - loại bỏ - huỷ, hạn dùng retest / check online / nội bộ, kiểm soát khối lượng, đánh giá hạn dùng chuẩn thứ cấp và mua hàng.',
-            'updated_at' => '2026-12-12',
+            'updated_at' => '2026-12-18',
         ],
     ];
 

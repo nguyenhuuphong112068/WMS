@@ -39,6 +39,7 @@
 <ul>
     <li><b>Phân Loại</b>: các nhóm NĐ 24/2026 suy được. Mã thuộc nhóm 9 (Bảng A) hoặc nhóm 10 (Bảng B) có thêm số liệu đối chiếu
         ngưỡng tồn trữ toàn công ty; bấm vào con số để xem các lô tạo nên nó.</li>
+    <li><b>Bộ Phận Tạo</b>: xem <a href="#danh-muc-cong-ty-bo-phan-tao">bên dưới</a>.</li>
     <li><b>Phòng Ban Đang Dùng</b>: các phòng đã khai hoá chất này ở tab Hoá chất của phòng.</li>
     <li><b>Khai Báo Cổng TT Quốc Gia</b>: khai báo được <b>nhiều lần</b> (mỗi nhà sản xuất / catalogue một lần). Bấm
         <span class="btn btn-sm btn-outline-primary ug-ui"><i class="fas fa-check mr-1"></i>Khai báo</span> (lần đầu) hoặc
@@ -50,6 +51,9 @@
         lịch sử danh mục (<i>Sửa khai báo Cổng TTQG</i>) và Audit Trail, khung hiện thêm <i>· đã sửa</i>. Không đổi gì mà vẫn lưu thì hệ
         thống báo <i>"Thông tin khai báo không có thay đổi."</i> Khai báo và sửa đều cần quyền <b>Sửa Danh Mục Hoá Chất</b>. Code NSX khai ở đây hiện ở hộp <a href="#du-tru">Thêm mặt hàng cần mua</a>.</li>
 </ul>
+
+<h3 id="danh-muc-cong-ty-bo-phan-tao">Cột Bộ Phận Tạo</h3>
+@include('pages.userGuide.shared.creatorDepartment')
 
 <h3>Điều chỉnh thời gian đặt hàng</h3>
 <p>Hộp thoại <b>Thêm mới</b> và <b>Cập nhật</b> không có ô Thời Gian Đặt Hàng - số ngày do người có quyền khai sau. Người có quyền <span class="ug-key">category_chemical_lead_time</span>

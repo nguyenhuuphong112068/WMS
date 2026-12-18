@@ -307,7 +307,7 @@ class LocationShare
             ->where('status_id', 1)
             ->where(fn ($q) => $q->whereNull('item_type')->orWhere('item_type', $module))
             ->orderBy('code')
-            ->get(['id', 'code', 'department_id', 'warehouse_id', 'shelf_id', 'column_id', 'tier_id', 'position', 'depth', 'item_type', 'zone_type', 'color']);
+            ->get(['id', 'code', 'department_id', 'warehouse_id', 'shelf_id', 'column_id', 'tier_id', 'position', 'depth', 'layer', 'item_type', 'zone_type', 'color']);
 
         if ($borrowed->isNotEmpty()) {
             $owners = self::departmentLabels($borrowed->pluck('department_id')->all(), true);

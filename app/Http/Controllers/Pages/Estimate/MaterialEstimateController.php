@@ -10,6 +10,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Controllers\Pages\AuditTrail\AuditTrialController;
 use App\Support\AttachmentBackup;
 use App\Support\DepartmentMaterial;
+use App\Support\MaterialClassification;
 use App\Support\MaterialLeadTime;
 use App\Support\MaterialWatchlist;
 use Illuminate\Http\Request;
@@ -1594,6 +1595,8 @@ class MaterialEstimateController extends Controller
             )
             ->where('material_categories.status_id', 1)
             ->where('material_categories.app_status', 'approved')
+            ->where(fn ($q) => $q->whereNull('material_categories.purchasing_department')
+                ->orWhere('material_categories.purchasing_department', '!=', MaterialClassification::PURCHASING_NONE))
             ->orderBy('material_names.name', 'asc')
             ->get();
     }
@@ -1656,18 +1659,26 @@ class MaterialEstimateController extends Controller
                 ->all()
             : [];
 
-        $labels = DB::table('material_categories')
+        $rows = DB::table('material_categories')
             ->leftJoin('material_names', 'material_categories.material_names_id', '=', 'material_names.id')
             ->whereIn('material_categories.id', array_values($categoryIds))
-            ->select('material_categories.id', 'material_categories.code', 'material_names.name')
-            ->get()
-            ->mapWithKeys(fn ($row) => [(int) $row->id => trim($row->code.' — '.$row->name, ' —')])
-            ->all();
+            ->select('material_categories.id', 'material_categories.code', 'material_categories.purchasing_department', 'material_names.name')
+            ->get();
+        $labels = $rows->mapWithKeys(fn ($row) => [(int) $row->id => trim($row->code.' — '.$row->name, ' —')])->all();
+        // Vật tư "Không mua hàng (tự làm)" không lập phiếu mua hàng được
+        $notPurchasable = $rows->reject(fn ($row) => MaterialClassification::isPurchasable($row->purchasing_department))
+            ->mapWithKeys(fn ($row) => [(int) $row->id => true])->all();
 
         $errors = [];
 
         foreach ($categoryIds as $key => $categoryId) {
             $label = $labels[$categoryId] ?? 'Vật tư';
+
+            if (isset($notPurchasable[$categoryId])) {
+                $errors[$key] = $label.' là vật tư không mua hàng (tự làm), không lập phiếu mua hàng được.';
+
+                continue;
+            }
 
             if (isset($seen[$categoryId])) {
                 $errors[$key] = $seen[$categoryId] === 'saved'

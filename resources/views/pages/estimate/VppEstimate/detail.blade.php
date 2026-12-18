@@ -6,6 +6,9 @@
 |--------------------------------------------------------------------------
 | Cùng bố cục với chi tiết dự trù hoá chất / chất chuẩn. VPP không có "nhóm chuẩn"
 | nên bỏ cột đó. Duyệt xong phiếu tự đánh dấu đã tiếp nhận.
+| Phiếu VPP chỉ mua cho 1 tháng (tháng của phiếu) nên không hiện tháng; số lượng sửa ngay trên
+| dòng (ô .est-qty-input gửi ngầm): Hành Chính -> updateItemAmount, HC-Kho VPP đang kiểm tra -> storeAdjust
+| (giữ số Hành Chính lập, hiện gạch ngang). Đã bỏ nút Sửa / Sửa SL + 2 modal sửa 17/12/2026.
 |
 | Biến vào: $list, $items, $histories, $categories, $units, $canEditItems,
 |           $backRoute, $estRoute, $appStatuses, $signSteps, $receptionStatuses
@@ -145,7 +148,7 @@
                             </button>
                         @endif
 
-                        {{-- HC-Kho VPP: sửa số lượng từng VPP (nút trên dòng) rồi xác nhận đã kiểm tra --}}
+                        {{-- HC-Kho VPP: sửa số lượng từng VPP ngay trên ô số lượng rồi xác nhận đã kiểm tra --}}
                         @if ($canStoreCheck ?? false)
                             <form class="form-md-confirm d-inline" data-require-password="1" action="{{ route($estRoute . 'storeCheckConfirm') }}" method="POST"
                                 data-title="Xác nhận đã kiểm tra tồn phiếu {{ $list->code }}?"
@@ -244,27 +247,43 @@
 
                                             </div>
                                         </td>
-                                        {{-- Mỗi tháng một dòng; cột Số Lượng và Đơn Vị cùng thứ tự dòng nên thẳng hàng nhau --}}
-                                        <td class="text-right">
-                                            @forelse ($item->amounts as $amount)
-                                                <div class="est-qty-line">
-                                                    <span class="est-qty-month">{{ \Carbon\Carbon::parse($amount->for_month_year)->format('m/Y') }}</span>
-                                                    {{-- Kho đã sửa số lượng: gạch số Hành Chính đề xuất --}}
-                                                    @if ($amount->proposed_amount !== null && (float) $amount->proposed_amount !== (float) $amount->amount)
-                                                        <s class="est-qty-proposed" title="Hành Chính đề xuất {{ $estNum($amount->proposed_amount) }}, kho sửa theo tồn kho">{{ $estNum($amount->proposed_amount) }}</s>
-                                                    @endif
-                                                    <b class="est-qty-num">{{ $estNum($amount->amount) }}</b>
-                                                </div>
-                                            @empty
-                                                <span class="md-empty">—</span>
-                                            @endforelse
+                                        {{-- Phiếu mua 1 tháng: 1 số lượng / VPP (phiếu cũ nhiều dòng tháng thì cộng lại, sửa sẽ gộp về 1 dòng) --}}
+                                        @php
+                                            $estQty = (float) $item->amounts->sum('amount');
+                                            $estProposed = $item->amounts->whereNotNull('proposed_amount')->count()
+                                                ? (float) $item->amounts->sum(fn($amount) => $amount->proposed_amount ?? $amount->amount)
+                                                : null;
+                                            $estUnit = $item->amounts->first();
+                                            $estPlain = fn($value) => rtrim(rtrim(number_format((float) $value, 4, '.', ''), '0'), '.');
+                                            // Hành Chính sửa khi phiếu Nháp / Bị từ chối; HC-Kho VPP sửa khi phiếu chờ kho kiểm tra
+                                            $estQtyMode = $canEditItems && user_can('estimate_vpp_update') ? 'hc' : (($canStoreCheck ?? false) && $estUnit ? 'store' : null);
+                                        @endphp
+                                        <td class="text-right" data-order="{{ $estQty }}">
+                                            <div class="est-qty-line">
+                                                {{-- Kho đã sửa số lượng: gạch số Hành Chính lập --}}
+                                                @if ($estProposed !== null && abs($estProposed - $estQty) >= 0.00005)
+                                                    <s class="est-qty-proposed" title="Hành Chính lập {{ $estNum($estProposed) }}, kho sửa theo tồn kho">{{ $estNum($estProposed) }}</s>
+                                                @endif
+                                                @if ($estQtyMode)
+                                                    <input type="number" class="form-control form-control-sm est-qty-input" step="any"
+                                                        min="{{ $estQtyMode === 'store' ? '0' : '0.0001' }}"
+                                                        value="{{ $estPlain($estQty) }}"
+                                                        data-id="{{ $item->id }}" data-saved="{{ $estPlain($estQty) }}" data-mode="{{ $estQtyMode }}"
+                                                        data-url="{{ route($estRoute . ($estQtyMode === 'store' ? 'storeAdjust' : 'updateItemAmount')) }}"
+                                                        @if ($estQtyMode === 'store') data-proposed="{{ $estPlain($estProposed ?? $estQty) }}" @endif
+                                                        title="{{ $estQtyMode === 'store' ? 'Sửa số cần mua theo tồn kho (0 = kho đủ hàng)' : 'Sửa số lượng' }} rồi nhấn Enter hoặc bấm ra ngoài để lưu">
+                                                @elseif ($item->amounts->count())
+                                                    <b class="est-qty-num">{{ $estNum($estQty) }}</b>
+                                                @else
+                                                    <span class="md-empty">—</span>
+                                                @endif
+                                            </div>
                                         </td>
                                         <td>
-                                            @forelse ($item->amounts as $amount)
-                                                <div class="est-qty-line">{{ $amount->unit_short_name ?: $amount->unit_name }}</div>
-                                            @empty
+                                            {{ $estUnit ? ($estUnit->unit_short_name ?: $estUnit->unit_name) : '' }}
+                                            @unless ($estUnit)
                                                 <span class="md-empty">—</span>
-                                            @endforelse
+                                            @endunless
                                         </td>
                                         <td class="text-right">
                                             @if ($item->category_id)
@@ -280,25 +299,9 @@
                                         <td>
                                             @if ($canEditItems && user_can('estimate_vpp_update'))
                                                 <div class="md-actions">
-                                                    <button type="button" class="btn btn-sm btn-warning btn-est-item-edit" title="Sửa"
-                                                        data-row="{{ json_encode([
-                                                            'id' => $item->id,
-                                                            'category_id' => $item->category_id,
-                                                            'material_name' => $item->material_name,
-                                                            'technical_information' => $item->technical_information,
-                                                            'purpose' => $item->purpose,
-                                                            'amounts' => $item->amounts->map(fn($amount) => [
-                                                                'amount' => rtrim(rtrim(number_format((float) $amount->amount, 4, '.', ''), '0'), '.'),
-                                                                'unit_id' => $amount->unit_id,
-                                                                'for_month_year' => \Carbon\Carbon::parse($amount->for_month_year)->format('Y-m'),
-                                                            ]),
-                                                        ]) }}">
-                                                        <i class="fas fa-edit"></i>
-                                                    </button>
-
                                                     <form class="form-md-confirm d-inline" action="{{ route($estRoute . 'deleteItem') }}" method="POST"
                                                         data-title="Xoá VPP khỏi phiếu?"
-                                                        data-text="VPP &quot;{{ $item->display_name }}&quot; và toàn bộ số lượng theo tháng sẽ bị xoá khỏi phiếu {{ $list->code }}."
+                                                        data-text="VPP &quot;{{ $item->display_name }}&quot; sẽ bị xoá khỏi phiếu {{ $list->code }}."
                                                         data-danger="1">
                                                         @csrf
                                                         <input type="hidden" name="id" value="{{ $item->id }}">
@@ -308,25 +311,6 @@
                                                     </form>
                                                 </div>
                                             @endif
-                                            {{-- HC-Kho VPP đang kiểm tra: sửa số lượng theo tồn kho --}}
-                                            @if ($canStoreCheck ?? false)
-                                                <button type="button" class="btn btn-sm btn-warning btn-store-adjust" title="Sửa số lượng theo tồn kho"
-                                                    data-row="{{ json_encode([
-                                                        'id' => $item->id,
-                                                        'name' => $item->display_name,
-                                                        'stock' => $item->category_id ? $estNum($storeStock[$item->category_id] ?? 0) : null,
-                                                        'amounts' => $item->amounts->map(fn($amount) => [
-                                                            'id' => $amount->id,
-                                                            'month' => \Carbon\Carbon::parse($amount->for_month_year)->format('m/Y'),
-                                                            'amount' => rtrim(rtrim(number_format((float) $amount->amount, 4, '.', ''), '0'), '.'),
-                                                            'proposed' => $amount->proposed_amount !== null ? $estNum($amount->proposed_amount) : null,
-                                                            'unit' => $amount->unit_short_name ?: $amount->unit_name,
-                                                        ])->values(),
-                                                    ]) }}">
-                                                    <i class="fas fa-edit mr-1"></i>Sửa SL
-                                                </button>
-                                            @endif
-
                                             @if ($storeView ?? false)
                                                 {{-- HC-Kho VPP: nhận hàng, nhập kho rồi Hoàn thành từng VPP --}}
                                                 @include('pages.estimate.VppEstimate.storeItemStatus')
@@ -383,15 +367,53 @@
             color: var(--text-main);
         }
 
-        .est-qty-month {
-            padding: 0 8px;
-            line-height: 20px;
-            border-radius: 999px;
-            font-size: 0.72rem;
-            font-weight: 600;
-            color: var(--primary-dark);
-            background: var(--primary-soft);
-            border: 1px solid var(--primary-lighter);
+        /* Ô sửa số lượng ngay trên dòng: trông như chữ, rê chuột / bấm vào mới hiện khung */
+        .est-qty-input {
+            width: 96px;
+            height: 30px;
+            padding: 2px 8px;
+            text-align: right;
+            font-weight: 700;
+            font-size: 0.95rem;
+            color: var(--text-main);
+            background: transparent;
+            border: 1px dashed var(--primary-lighter);
+            border-radius: 6px;
+            transition: border-color .15s, background-color .3s, box-shadow .15s;
+            -moz-appearance: textfield;
+        }
+
+        .est-qty-input::-webkit-outer-spin-button,
+        .est-qty-input::-webkit-inner-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+
+        .est-qty-input:hover {
+            border-style: solid;
+            background: #fff;
+        }
+
+        .est-qty-input:focus {
+            background: #fff;
+            border: 1px solid var(--primary);
+            box-shadow: 0 0 0 3px var(--primary-soft);
+            outline: none;
+        }
+
+        .est-qty-input.is-saving {
+            opacity: .55;
+            pointer-events: none;
+        }
+
+        .est-qty-input.is-saved {
+            border: 1px solid #22C55E;
+            background: #F0FDF4;
+        }
+
+        .est-qty-input.is-invalid {
+            border: 1px solid #EF4444;
+            background: #FEF2F2;
         }
 
         .est-creator {
@@ -443,6 +465,118 @@
 
             estStickyTop();
             $(window).on('resize', estStickyTop);
+
+            /*
+            | SỬA SỐ LƯỢNG NGAY TRÊN DÒNG - Enter hoặc rời ô thì gửi ngầm tới data-url của ô
+            | (header X-WMS-Soft: middleware SoftSubmit trả JSON {success, error, warning}):
+            |   - data-mode="hc"   : Hành Chính -> updateItemAmount (> 0); bỏ số gạch ngang cũ.
+            |     Còn phải gửi kho kiểm tra lại (warning) thì tải lại trang để hiện đúng trạng thái phiếu.
+            |   - data-mode="store": HC-Kho VPP -> storeAdjust (>= 0); số Hành Chính lập (data-proposed)
+            |     hiện gạch ngang khi khác số kho sửa.
+            */
+            var estToken = @json(csrf_token());
+
+            function estQtyToast(icon, text) {
+                if (!window.Swal) return;
+                Swal.fire({ toast: true, position: 'top-end', icon: icon, title: text, showConfirmButton: false, timer: 2200, timerProgressBar: true });
+            }
+
+            function estQtySave(input) {
+                var $input = $(input);
+                var value = $.trim($input.val());
+                var saved = String($input.data('saved'));
+                var isStore = $input.data('mode') === 'store';
+
+                if (value === saved || $input.hasClass('is-saving')) return;
+
+                if (value === '' || isNaN(parseFloat(value)) || (isStore ? parseFloat(value) < 0 : !(parseFloat(value) > 0))) {
+                    $input.addClass('is-invalid');
+                    estQtyToast('error', isStore ? 'Số lượng không được âm (nhập 0 nếu kho đủ hàng).' : 'Số lượng phải lớn hơn 0 (không mua thì xoá VPP khỏi phiếu).');
+                    $input.val(saved);
+                    setTimeout(function() { $input.removeClass('is-invalid'); }, 1500);
+                    return;
+                }
+
+                var body = new FormData();
+                body.append('_token', estToken);
+                body.append('id', $input.data('id'));
+                body.append('amount', value);
+
+                $input.removeClass('is-saved is-invalid').addClass('is-saving');
+
+                fetch($input.data('url'), {
+                    method: 'POST',
+                    body: body,
+                    credentials: 'same-origin',
+                    headers: { 'X-WMS-Soft': '1', 'X-WMS-Page': window.location.href, 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
+                }).then(function(response) {
+                    return response.json();
+                }).then(function(data) {
+                    $input.removeClass('is-saving');
+
+                    if (data.redirect) {
+                        window.location.href = data.redirect;
+                        return;
+                    }
+
+                    if (data.error) {
+                        $input.val(saved).addClass('is-invalid');
+                        setTimeout(function() { $input.removeClass('is-invalid'); }, 1500);
+                        if (window.Swal) Swal.fire({ icon: 'error', title: 'Không lưu được', text: data.error, confirmButtonColor: '#2E7BC4' });
+                        return;
+                    }
+
+                    $input.data('saved', value).attr('data-saved', value).addClass('is-saved');
+                    estQtyProposed($input, value);
+                    $input.closest('td').attr('data-order', value);
+                    setTimeout(function() { $input.removeClass('is-saved'); }, 1500);
+
+                    if (data.warning) {
+                        if (window.Swal) {
+                            Swal.fire({ icon: 'warning', title: data.success || 'Đã lưu', text: data.warning, confirmButtonColor: '#2E7BC4' })
+                                .then(function() { window.location.reload(); });
+                        } else {
+                            window.location.reload();
+                        }
+                        return;
+                    }
+
+                    estQtyToast('success', data.success || 'Đã lưu số lượng');
+                }).catch(function() {
+                    $input.removeClass('is-saving').val(saved).addClass('is-invalid');
+                    setTimeout(function() { $input.removeClass('is-invalid'); }, 1500);
+                    estQtyToast('error', 'Không kết nối được máy chủ, số lượng chưa lưu.');
+                });
+            }
+
+            // Số Hành Chính lập gạch ngang cạnh ô: kho sửa khác số đó thì hiện, Hành Chính sửa lại thì bỏ
+            function estQtyProposed($input, value) {
+                var $line = $input.closest('.est-qty-line');
+                var proposed = $input.data('mode') === 'store' ? String($input.data('proposed')) : null;
+
+                $line.find('.est-qty-proposed').remove();
+
+                if (proposed !== null && Math.abs(parseFloat(proposed) - parseFloat(value)) >= 0.00005) {
+                    $('<s class="est-qty-proposed">').text(proposed)
+                        .attr('title', 'Hành Chính lập ' + proposed + ', kho sửa theo tồn kho')
+                        .insertBefore($input);
+                }
+            }
+
+            $(document).on('keydown', '.est-qty-input', function(e) {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    this.blur();
+                } else if (e.key === 'Escape') {
+                    $(this).val($(this).data('saved'));
+                    this.blur();
+                }
+            });
+
+            $(document).on('change blur', '.est-qty-input', function() { estQtySave(this); });
+
+            // Lăn chuột trên ô số không được tự đổi số lượng
+            $(document).on('wheel', '.est-qty-input', function() { if (document.activeElement === this) this.blur(); });
         });
     </script>
 @endsection
@@ -450,7 +584,6 @@
 @section('model')
     @if ($canEditItems)
         @include('pages.estimate.VppEstimate.itemCreate')
-        @include('pages.estimate.VppEstimate.itemUpdate')
     @endif
 
     @include('pages.estimate.shared.historyModal')
@@ -460,7 +593,4 @@
         @include('pages.estimate.shared.submitModal')
     @endif
 
-    @if ($canStoreCheck ?? false)
-        @include('pages.estimate.VppEstimate.storeAdjust')
-    @endif
 @endsection

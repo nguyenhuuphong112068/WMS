@@ -194,8 +194,8 @@ Route::prefix('/export')
             // Tab "VPP đến HC": lập đề nghị tới kho VPP (Hành Chính) từ danh sách VPP cần đề nghị
             Route::post('vppWatchlistStore', 'vppWatchlistStore')->name('vppWatchlistStore');
             Route::post('watchlistDismiss', 'watchlistDismiss')->name('watchlistDismiss');
-            // Kho VPP: xuất Excel tab "Tổng hợp đề nghị" theo tháng cấp phát (App\Support\VppRequestSummary)
-            Route::get('vppSummaryExport', 'vppSummaryExport')->name('vppSummaryExport');
+            // Xuất Excel một phiếu đề nghị đã ký duyệt xong (nút ở chân modal chi tiết phiếu)
+            Route::get('transferRequestExport', 'transferRequestExport')->name('transferRequestExport');
 
             // Đề nghị chuyển VPP LIÊN PHÒNG BAN: A đề nghị -> B cấp phát (trừ tồn B) -> A nhận (tạo tồn A)
             // Danh mục + tồn kho của phòng được đề nghị, trả JSON cho picker chọn nhiều VPP

@@ -5,7 +5,7 @@ namespace App\Http\Controllers\Pages\Statistic;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Pages\MaterData\ConsumptionObjectController;
 use App\Support\MaterialPeriodicRequest;
-use Carbon\Carbon;
+use App\Support\StatisticPeriod;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -37,7 +37,7 @@ class MaterialIssueStatisticController extends Controller
     {
         abort_unless(user_can(self::PERMISSION), 403);
 
-        $period = $this->period($request);
+        $period = StatisticPeriod::fromRequest($request);
         $objectFilter = (string) $request->query('object', '');
         $typeFilter = (string) $request->query('object_type', '');
         $selectedObject = ctype_digit($objectFilter)
@@ -50,7 +50,7 @@ class MaterialIssueStatisticController extends Controller
 
         return view('pages.statistic.MaterialIssue.list', [
             'period' => $period,
-            'presets' => $this->presets(),
+            'presets' => StatisticPeriod::presets(),
             'objectFilter' => $objectFilter,
             'selectedObject' => $selectedObject,
             'typeFilter' => $typeFilter,
@@ -122,10 +122,7 @@ class MaterialIssueStatisticController extends Controller
             ->where('material_exports.department_id', $this->departmentId())
             ->where('material_exports.type', 'export')
             ->where('material_exports.status_id', 1)
-            ->whereBetween('material_exports.created_at', [
-                Carbon::parse($period['from'])->startOfDay(),
-                Carbon::parse($period['to'])->endOfDay(),
-            ])
+            ->whereBetween('material_exports.created_at', StatisticPeriod::bounds($period))
             ->when($objectFilter === self::NO_OBJECT, fn ($query) => $query->whereNull('material_request_items.consumption_object_id'))
             // Gộp mọi tần suất của cùng một thiết bị: lọc theo (loại, mã) của đối tượng đã chọn
             ->when($selectedObject, fn ($query) => $query
@@ -209,50 +206,6 @@ class MaterialIssueStatisticController extends Controller
         });
 
         return $groups;
-    }
-
-    /* ==========================================================
-     |  KỲ THỐNG KÊ
-     ========================================================== */
-
-    /** Từ ngày - đến ngày trên URL; mặc định tháng hiện tại. Đảo lại nếu nhập ngược. */
-    private function period(Request $request): array
-    {
-        $from = $this->parseDate($request->query('from_date')) ?? Carbon::today()->startOfMonth();
-        $to = $this->parseDate($request->query('to_date')) ?? Carbon::today()->endOfMonth();
-
-        if ($from->gt($to)) {
-            [$from, $to] = [$to, $from];
-        }
-
-        return ['from' => $from->format('Y-m-d'), 'to' => $to->format('Y-m-d')];
-    }
-
-    private function parseDate($value): ?Carbon
-    {
-        if (! is_string($value) || ! preg_match('/^\d{4}-\d{2}-\d{2}$/', $value)) {
-            return null;
-        }
-
-        try {
-            return Carbon::createFromFormat('Y-m-d', $value)->startOfDay();
-        } catch (\Throwable) {
-            return null;
-        }
-    }
-
-    /** Mốc chọn nhanh, mỗi mốc là trọn kỳ. */
-    private function presets(): array
-    {
-        $today = Carbon::today();
-
-        return [
-            ['label' => 'Tháng này', 'from' => $today->copy()->startOfMonth(), 'to' => $today->copy()->endOfMonth()],
-            ['label' => 'Tháng trước', 'from' => $today->copy()->subMonthNoOverflow()->startOfMonth(), 'to' => $today->copy()->subMonthNoOverflow()->endOfMonth()],
-            ['label' => 'Quý này', 'from' => $today->copy()->startOfQuarter(), 'to' => $today->copy()->endOfQuarter()],
-            ['label' => '6 tháng', 'from' => $today->copy()->subMonthsNoOverflow(5)->startOfMonth(), 'to' => $today->copy()->endOfMonth()],
-            ['label' => 'Năm nay', 'from' => $today->copy()->startOfYear(), 'to' => $today->copy()->endOfYear()],
-        ];
     }
 
     private function departmentId(): int

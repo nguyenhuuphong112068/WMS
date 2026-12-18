@@ -48,40 +48,44 @@
                 </tr>
             </thead>
             <tbody>
-                {{-- 1. Dự trù mua hàng: chỉ phòng giữ kho VPP lập, tự tiếp nhận --}}
+                {{-- 1. Mua hàng: phòng Hành Chính lập, HC-Kho VPP kiểm tra tồn + xác nhận hoàn thành --}}
                 <tr class="m-row m1" data-lane="du-tru">
-                    <th class="m-lane"><span class="bnum">1</span><span class="m-lane-t"><b>Mua hàng</b><span>chỉ kho VPP lập · kho VPP tự mua về</span></span></th>
+                    <th class="m-lane"><span class="bnum">1</span><span class="m-lane-t"><b>Mua hàng</b><span>Hành Chính lập · HC-Kho VPP kiểm tra tồn</span></span></th>
                     <td class="m-cell DM"><div class="m-flow">
-                        <a class="m-src m-node" data-to="1" href="#danh-sach-chu-ky"><b>DS mua hàng theo chu kỳ</b><span>của HC · tự lập phiếu Nháp</span></a>
-                        <a class="m-src m-node" data-to="0" href="#vat-tu-cua-phong"><b>Kho VPP HC dưới ngưỡng</b><span>tự động</span></a>
-                        <a class="m-src m-node" data-to="0" href="#vat-tu-cua-phong"><b>Nút Đề nghị mua hàng VPP</b><span>VPP của phòng HC</span></a>
+                        <a class="m-src m-node" data-to="1" href="#danh-sach-chu-ky"><b>DS mua hàng theo chu kỳ</b><span>của Hành Chính · tự lập phiếu Nháp</span></a>
                     </div></td>
                     <td class="m-cell TK pass"></td>
-                    <td class="m-cell SD pass"></td>
+                    <td class="m-cell SD"><div class="m-flow">
+                        <a class="m-src m-node" data-to="0" href="#de-nghi-vpp"><b>Đề nghị VPP đến HC đã duyệt</b><span>của các phòng</span></a>
+                    </div></td>
                     <td class="m-cell DT"><div class="m-flow">
-                        <div class="m-act"><span>gom</span></div>
-                        <a class="m-doc m-node" data-n="0" href="#can-du-tru"><span class="k">tab DS VPP cần mua hàng</span><span class="s">Chưa lập phiếu</span></a>
-                        <div class="m-act"><span>HC lập phiếu</span></div>
+                        <div class="m-act"><span>gộp theo ngày duyệt</span></div>
+                        <a class="m-doc m-node" data-n="0" href="#can-du-tru"><span class="k">tab Tổng hợp đề nghị</span><span class="s">Cần mua</span></a>
+                        <div class="m-act"><span>HC tick · lập phiếu</span></div>
                         <a class="m-doc m-node" data-n="1" href="#du-tru"><span class="k">Chi tiết phiếu</span><span class="s">Nháp</span></a>
-                        <div class="m-act"><span>trình ký</span></div>
-                        <a class="m-doc m-node" data-n="2" href="#du-tru"><span class="k">Chi tiết phiếu</span><span class="s">Chờ QLBP HC ký</span></a>
+                        <div class="m-act"><span>Gửi kho kiểm tra</span></div>
+                        <a class="m-doc m-node" data-n="2" href="#du-tru"><span class="k">Chi tiết phiếu</span><span class="s">Chờ kho kiểm tra</span></a>
+                        <div class="m-act"><span>HC-Kho VPP sửa SL · Đã kiểm tra</span></div>
+                        <a class="m-doc m-node" data-n="3" href="#du-tru"><span class="k">Chi tiết phiếu</span><span class="s">Kho đã kiểm tra</span></a>
+                        <div class="m-act"><span>HC trình ký</span></div>
+                        <a class="m-doc m-node" data-n="4" href="#du-tru"><span class="k">Chi tiết phiếu</span><span class="s">Chờ QLBP HC ký</span></a>
                         <div class="m-act"><span>ký bước 1</span></div>
-                        <a class="m-doc m-node" data-n="3" href="#du-tru"><span class="k">Chi tiết phiếu</span><span class="s">Chờ BGĐ ký</span></a>
+                        <a class="m-doc m-node" data-n="5" href="#du-tru"><span class="k">Chi tiết phiếu</span><span class="s">Chờ BGĐ ký</span></a>
                         <div class="m-act"><span>ký bước 2</span></div>
-                        <a class="m-doc m-node" data-n="4" href="#theo-doi-du-tru"><span class="k">Chi tiết phiếu</span><span class="s">Đã phê duyệt · Chờ tiếp nhận</span></a>
-                        <div class="m-act"><span>kho VPP HC tiếp nhận · mua về</span></div>
-                        <a class="m-doc m-node" data-n="5" href="#theo-doi-du-tru"><span class="k">tab Đơn mua hàng đã được phê duyệt</span><span class="s">Đang giải quyết</span></a>
+                        <a class="m-doc m-node" data-n="6" href="#theo-doi-du-tru"><span class="k">Chi tiết phiếu</span><span class="s">Đã phê duyệt · Chờ tiếp nhận</span></a>
+                        <div class="m-act"><span>Hành Chính tiếp nhận · mua về</span></div>
+                        <a class="m-doc m-node" data-n="7" href="#theo-doi-du-tru"><span class="k">tab Đơn mua hàng đã được phê duyệt</span><span class="s">Đang giải quyết</span></a>
                     </div></td>
                     <td class="m-cell NH"><div class="m-flow">
-                        <div class="m-act"><span>hàng về · lập phiếu nhập</span></div>
-                        <a class="m-doc m-node" data-n="6" href="#cho-kiem-tra"><span class="k">tab Chờ kiểm tra</span><span class="s">Chờ kiểm tra</span></a>
+                        <div class="m-act"><span>hàng về · HC-Kho VPP lập phiếu nhập</span></div>
+                        <a class="m-doc m-node" data-n="8" href="#cho-kiem-tra"><span class="k">tab Chờ kiểm tra</span><span class="s">Chờ kiểm tra</span></a>
                         <div class="m-act"><span>kiểm tra Đạt</span></div>
-                        <a class="m-doc m-node" data-n="7" href="#nhap-vat-tu"><span class="k">tab Sổ nhập VPP</span><span class="s">Lô vào tồn</span></a>
-                        <div class="m-act"><span>kho VPP HC xác nhận ở Mua Hàng</span></div>
-                        <a class="m-doc m-node done" data-n="8" href="#theo-doi-du-tru"><span class="k">Chi tiết phiếu · từng mục</span><span class="s">Hoàn thành</span></a>
+                        <a class="m-doc m-node" data-n="9" href="#nhap-vat-tu"><span class="k">tab Sổ nhập VPP</span><span class="s">Lô vào tồn</span></a>
+                        <div class="m-act"><span>HC-Kho VPP bấm Hoàn thành</span></div>
+                        <a class="m-doc m-node done" data-n="10" href="#theo-doi-du-tru"><span class="k">Chi tiết phiếu · từng mục</span><span class="s">Hoàn thành</span></a>
                     </div></td>
                     <td class="m-cell KQ"><div class="m-flow">
-                        <div class="m-eff m-node up" data-from="7">▲ Kho VPP tăng</div>
+                        <div class="m-eff m-node up" data-from="9">▲ Kho VPP tăng</div>
                     </div></td>
                 </tr>
 
@@ -230,11 +234,13 @@
         <tbody>
             <tr>
                 <td><span class="ugfm-no k1">1</span> Mua hàng</td>
-                <td><b>Chỉ phòng giữ kho VPP</b> (HC-Kho VPP) lập; phòng khác không lập phiếu mua mà đi đường 2. VPP cần mua của kho VPP
-                    được gom vào <a href="#can-du-tru">Danh sách VPP cần mua hàng</a> từ 2 nguồn (dưới ngưỡng, nút Đề nghị mua hàng VPP), hoặc lập sẵn bằng <a href="#danh-sach-chu-ky">DS mua hàng theo chu kỳ</a>.
-                    Phiếu <a href="#du-tru">ký 2 bước</a> (Quản Lý Bộ Phận kho VPP, Ban Giám Đốc) rồi chính kho VPP
-                    <a href="#theo-doi-du-tru">tiếp nhận</a> và mua về. Hàng về được <a href="#nhap-vat-tu">nhập kho</a>,
-                    <a href="#cho-kiem-tra">kiểm tra Đạt</a> thì mới vào tồn; kho VPP bấm <b>Hoàn thành</b> mục mua hàng.</td>
+                <td><b>Phòng Hành Chính</b> (bộ phận mua hàng VPP) lập; các phòng khác, kể cả HC-Kho VPP, không lập phiếu mua mà đi đường 2.
+                    Đề nghị VPP đến HC đã duyệt của mọi phòng được gộp ở tab <a href="#can-du-tru">Tổng hợp đề nghị</a>; Hành Chính tick
+                    VPP cần mua để lập phiếu, hoặc lập sẵn bằng <a href="#danh-sach-chu-ky">DS mua hàng theo chu kỳ</a>. Phiếu
+                    <a href="#du-tru">gửi HC-Kho VPP kiểm tra tồn</a> (kho sửa số lượng, bấm Đã kiểm tra), rồi Hành Chính trình ký 2 bước
+                    (Quản Lý Bộ Phận HC, Ban Giám Đốc), <a href="#theo-doi-du-tru">tiếp nhận</a> và mua về. HC-Kho VPP
+                    <a href="#nhap-vat-tu">nhập kho</a>, <a href="#cho-kiem-tra">kiểm tra Đạt</a> thì mới vào tồn, rồi bấm
+                    <b>Hoàn thành</b> từng VPP trên phiếu mua hàng.</td>
                 <td>Kho VPP tăng khi lô kiểm tra Đạt.</td>
             </tr>
             <tr>

@@ -145,6 +145,8 @@
         grid-column: 1; grid-row: 1; display: grid; grid-auto-rows: var(--slot); gap: 3px;
         font-size: 9px; line-height: var(--slot); text-align: right; color: #64748B; user-select: none;
     }
+    /* hàng đầu mỗi lớp chồng (Định Khu - Vị trí cao): "L2", "L1" */
+    .mz-depth-rule .is-layer { font-weight: 700; color: var(--primary); }
     .mz-slots {
         grid-column: 2; grid-row: 1; display: grid; gap: 3px;
         grid-template-columns: repeat(var(--cols), var(--slot)); grid-template-rows: repeat(var(--rows), var(--slot));

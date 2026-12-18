@@ -21,14 +21,12 @@
 
 @section('model')
     @include('pages.estimate.VppEstimate.create')
-    @if ($canCreateHere)
+    {{-- Lập nhanh phiếu từ các VPP chọn ở tab "Tổng hợp đề nghị" --}}
+    @if ($canCreateHere && $summary)
         @include('pages.estimate.VppEstimate.summaryEstimate')
     @endif
     @include('pages.estimate.VppEstimate.update')
     @include('pages.estimate.VppEstimate.reject')
-
-    {{-- Lập phiếu dự trù từ các VPP chọn ở tab "Danh sách VPP cần dự trù" --}}
-    @include('pages.estimate.VppEstimate.watchlistEstimate')
 
     @include('pages.estimate.shared.submitModal')
     @include('pages.estimate.shared.historyModal')

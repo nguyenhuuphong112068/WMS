@@ -298,7 +298,7 @@ class PublicStockLookupController extends Controller
             'columns' => $of('columns', ['id', 'code', 'name', 'warehouse_id', 'shelf_id', 'position']),
             'tiers' => $of('tiers', ['id', 'code', 'name', 'warehouse_id', 'shelf_id', 'column_id', 'position']),
             'locations' => DB::table('locations')
-                ->select(['id', 'code', 'warehouse_id', 'shelf_id', 'column_id', 'tier_id', 'position', 'depth', 'zone_type'])
+                ->select(['id', 'code', 'warehouse_id', 'shelf_id', 'column_id', 'tier_id', 'position', 'depth', 'layer', 'zone_type'])
                 ->where('department_id', $departmentId)
                 ->where('status_id', 1)
                 ->where(fn ($q) => $q->whereNull('item_type')->orWhere('item_type', $kind))

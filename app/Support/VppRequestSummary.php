@@ -6,40 +6,42 @@ use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 
 /**
- * TỔNG HỢP ĐỀ NGHỊ CẤP PHÁT VPP THEO THÁNG - tab con "Tổng hợp đề nghị" của card "Đề nghị cấp phát
- * VPP các phòng gửi đến" (Sử Dụng VPP › VPP đến HC), chỉ phòng giữ kho VPP thấy.
+ * TỔNG HỢP ĐỀ NGHỊ CẤP PHÁT VPP - tab "Tổng hợp đề nghị" của trang Mua hàng VPP (phòng Hành Chính -
+ * bộ phận mua hàng VPP, VppStore::isPurchaserDepartment), thay tab "Danh sách VPP cần mua hàng" từ
+ * 17/12/2026 (trước đó là tab con ở Sử Dụng VPP › VPP đến HC của kho VPP).
  *
- * Mục đích: từ đề nghị của mọi phòng trong một THÁNG CẤP PHÁT, so với tồn kho VPP để ra số cần mua.
+ * Mục đích: gộp đề nghị cấp phát VPP các phòng gửi kho VPP theo từng VPP, so với tồn kho để ra số
+ * cần mua; Hành Chính tick chọn VPP rồi lập nhanh một phiếu mua hàng (VppEstimateController::summaryEstimateStore).
  *
- * Tháng cấp phát suy từ ngày GỬI (vpp_transfer_requests.sent_at, ghi ở VppTransferSignFlow::start):
- * các phòng gửi đề nghị ngày 20 - 25 tháng trước (VppStore::SEND_FROM_DAY) để HC cấp phát tháng sau,
- * nên tháng M = phiếu gửi từ 00:00 ngày 20 tháng M-1 tới trước 00:00 ngày 20 tháng M (gửi đột xuất
- * ngày 1 - 19 tháng M cũng tính vào tháng M).
+ * Lọc theo NGÀY DUYỆT của đề nghị (từ ngày - đến ngày, gồm cả 2 ngày): thời điểm ký bước cuối
+ * (quản lý bộ phận phòng cấp phát - kho VPP) ở vpp_transfer_signs; phiếu không qua ký thì lấy ngày
+ * gửi (sent_at), không có nữa thì ngày lập. Mặc định = kỳ cấp phát hiện tại: ngày 20 tháng trước tới
+ * ngày 19 tháng này (từ ngày 20 là kỳ tháng sau) - các phòng gửi đề nghị ngày 20 - 25 (VppStore).
  *
- * Phiếu tính: đã gửi và chưa bị từ chối / huỷ (Chờ ký, Chờ cấp phát, Cấp một phần, Đã cấp đủ).
- * Mục bị từ chối khi ký (duyệt một phần) không tính.
+ * Phiếu tính: đã duyệt và chưa bị từ chối / huỷ (Chờ cấp phát, Cấp một phần, Đã cấp đủ).
+ * Mục bị từ chối khi ký (duyệt một phần) / khi cấp phát không tính.
  *  - Đề nghị     = requested_amount.
  *  - Đã cấp      = issued_amount của mục đã cấp (Chờ nhận / Đã nhận). Phòng từ chối nhận thì hàng
  *                  về lại kho - không tính đã cấp, cũng không còn phải cấp.
- *  - Còn phải cấp = mục chưa cấp (Chờ ký / Chờ cấp phát).
+ *  - Còn phải cấp = mục chưa cấp (Chờ cấp phát).
  *  - Tồn khả dụng = tồn các lô còn hạn của kho VPP trừ phần đang giữ (VppPicking::lots, available).
  *  - Cần mua     = max(0, Còn phải cấp + Tồn tối thiểu của kho - Tồn khả dụng).
+ *  - Phiếu mua hàng đang mở có VPP này (chưa huỷ, mục chưa hoàn thành): ghi kèm, không lập trùng.
  */
 class VppRequestSummary
 {
-    /** Tham số tháng trên URL (?vsum_month=YYYY-MM). */
-    public const MONTH_PARAM = 'vsum_month';
+    /** Tham số khoảng ngày duyệt trên URL (?vsum_from=YYYY-MM-DD&vsum_to=YYYY-MM-DD). */
+    public const FROM_PARAM = 'vsum_from';
 
-    /** Tham số giữ tab con trên URL (?vsub_recv=summary). */
-    public const SUB_VALUE = 'summary';
+    public const TO_PARAM = 'vsum_to';
 
-    private const COUNTED_STATUSES = ['pending_sign', 'pending', 'partial', 'completed'];
+    private const COUNTED_STATUSES = ['pending', 'partial', 'completed'];
 
     private const ISSUED_ITEM_STATUSES = ['issued', 'received'];
 
     private const OPEN_ITEM_STATUSES = ['draft', 'pending'];
 
-    /** Tháng mặc định: từ ngày 20 (đang / đã qua kỳ gửi) là tháng sau, trước đó là tháng này. */
+    /** Tháng cấp phát kỳ hiện tại: từ ngày 20 (đang / đã qua kỳ gửi) là tháng sau, trước đó là tháng này. */
     public static function defaultMonth(): Carbon
     {
         $today = now();
@@ -49,33 +51,53 @@ class VppRequestSummary
             : $today->copy()->startOfMonth();
     }
 
-    /** Tháng đang xem từ ?vsum_month=YYYY-MM, sai định dạng thì lấy tháng mặc định. */
-    public static function monthOf(?string $value): Carbon
+    /** Kỳ cấp phát của tháng $month: [ngày 20 tháng trước, ngày 19 tháng $month] (gồm cả 2 ngày). */
+    public static function periodOf(Carbon $month): array
     {
-        if ($value && preg_match('/^(\d{4})-(\d{2})$/', $value, $m) && (int) $m[2] >= 1 && (int) $m[2] <= 12) {
-            return Carbon::create((int) $m[1], (int) $m[2], 1)->startOfDay();
-        }
+        $to = $month->copy()->startOfMonth()->day(VppStore::SEND_FROM_DAY - 1)->startOfDay();
 
-        return self::defaultMonth();
+        return [$to->copy()->subMonthNoOverflow()->addDay(), $to];
     }
 
-    /** Khoảng ngày gửi của tháng cấp phát: [từ, tới) - tới là 00:00 ngày 20 tháng đó. */
-    public static function sendRange(Carbon $month): array
+    /** Khoảng ngày duyệt đang xem từ URL; thiếu / sai thì lấy kỳ cấp phát hiện tại, đảo lại nếu từ > đến. */
+    public static function rangeOf(?string $from, ?string $to): array
     {
-        $to = $month->copy()->startOfMonth()->day(VppStore::SEND_FROM_DAY)->startOfDay();
+        [$defaultFrom, $defaultTo] = self::periodOf(self::defaultMonth());
+        $parse = function (?string $value, Carbon $fallback) {
+            if ($value && preg_match('/^\d{4}-\d{2}-\d{2}$/', $value)) {
+                try {
+                    return Carbon::createFromFormat('Y-m-d', $value)->startOfDay();
+                } catch (\Throwable) {
+                }
+            }
 
-        return [$to->copy()->subMonthNoOverflow(), $to];
+            return $fallback;
+        };
+
+        $fromDate = $parse($from, $defaultFrom);
+        $toDate = $parse($to, $defaultTo);
+
+        return $fromDate->gt($toDate) ? [$toDate, $fromDate] : [$fromDate, $toDate];
+    }
+
+    /** Biểu thức SQL ngày duyệt của phiếu (alias reqs): ký bước cuối, không qua ký thì ngày gửi / lập. */
+    public static function approvedAtSql(): string
+    {
+        return 'COALESCE((SELECT MAX(s.signed_at) FROM '.VppTransferSignFlow::SIGN_TABLE.' s'
+            .' WHERE s.transfer_request_id = reqs.id AND s.active = 1 AND s.status = \'signed\'), reqs.sent_at, reqs.created_at)';
     }
 
     /**
-     * Dữ liệu tổng hợp của kho VPP $storeId trong tháng $month.
+     * Dữ liệu tổng hợp của kho VPP $storeId, đề nghị duyệt từ ngày $from tới hết ngày $to.
      *
-     * @return array{month: Carbon, from: Carbon, to: Carbon, rows: \Illuminate\Support\Collection,
+     * @return array{from: Carbon, to: Carbon, rows: \Illuminate\Support\Collection,
      *               departmentCount: int, requestCount: int, buyCount: int}
      */
-    public static function build(int $storeId, Carbon $month): array
+    public static function build(int $storeId, Carbon $from, Carbon $to): array
     {
-        [$from, $to] = self::sendRange($month);
+        $from = $from->copy()->startOfDay();
+        $to = $to->copy()->startOfDay();
+        $approvedAt = self::approvedAtSql();
 
         $items = DB::table(VppTransferRequest::ITEM_TABLE.' as items')
             ->join(VppTransferRequest::TABLE.' as reqs', 'items.transfer_request_id', '=', 'reqs.id')
@@ -94,11 +116,11 @@ class VppRequestSummary
             )
             ->where('reqs.to_department_id', $storeId)
             ->whereIn('reqs.status', self::COUNTED_STATUSES)
-            ->where('reqs.sent_at', '>=', $from)
-            ->where('reqs.sent_at', '<', $to)
+            ->whereRaw($approvedAt.' >= ?', [$from->toDateTimeString()])
+            ->whereRaw($approvedAt.' < ?', [$to->copy()->addDay()->toDateTimeString()])
             ->where('items.active', 1)
             ->where('items.status', '<>', 'rejected')
-            ->orderBy('reqs.sent_at')
+            ->orderBy('reqs.id')
             ->get();
 
         $categoryIds = $items->pluck('category_id')->unique()->values()->all();
@@ -129,7 +151,12 @@ class VppRequestSummary
                 ->map(fn ($lots) => (float) $lots->sum('available'))
             : collect();
 
-        $rows = $items->groupBy('category_id')->map(function ($group, $categoryId) use ($categories, $stock) {
+        // Phiếu mua hàng VPP đang mở có VPP này (của kho + phòng Hành Chính lập thay kho)
+        $purchasing = collect(VppWatchlist::inProgress($storeId)['cat'] ?? [])
+            ->map(fn ($refs) => collect($refs)->where('type', 'estimate')->values())
+            ->filter(fn ($refs) => $refs->isNotEmpty());
+
+        $rows = $items->groupBy('category_id')->map(function ($group, $categoryId) use ($categories, $stock, $purchasing) {
             $category = $categories->get($categoryId);
             $requested = (float) $group->sum('requested_amount');
             $issued = (float) $group->whereIn('item_status', self::ISSUED_ITEM_STATUSES)->sum('issued_amount');
@@ -144,7 +171,6 @@ class VppRequestSummary
                 'short' => (string) ($rows->first()->department_short ?: $rows->first()->department_name),
                 'requested' => (float) $rows->sum('requested_amount'),
                 'open' => (float) $rows->whereIn('item_status', self::OPEN_ITEM_STATUSES)->sum('requested_amount'),
-                'signing' => $rows->contains('request_status', 'pending_sign'),
                 'codes' => $rows->pluck('request_code')->unique()->values()->all(),
             ])->sortBy('short', SORT_NATURAL | SORT_FLAG_CASE)->values();
 
@@ -160,6 +186,8 @@ class VppRequestSummary
                 'min_stock' => $minStock,
                 'buy' => max(0, $open + $minStock - $onHand),
                 'departments' => $departments,
+                // Phiếu mua hàng đang mở có VPP này: [['code' =>, 'status' =>], ...]
+                'purchasing' => $purchasing->get((int) $categoryId, collect())->all(),
             ];
         })
             // Mã cần mua lên đầu, rồi theo tên VPP
@@ -167,7 +195,6 @@ class VppRequestSummary
             ->values();
 
         return [
-            'month' => $month,
             'from' => $from,
             'to' => $to,
             'rows' => $rows,

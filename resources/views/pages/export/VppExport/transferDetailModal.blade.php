@@ -359,6 +359,13 @@
                 </div>
 
                 <div class="modal-footer py-2">
+                    {{-- Phiếu đã ký duyệt xong (không còn Lưu tạm / Chờ ký / Đã huỷ) mới xuất được Excel --}}
+                    @unless (in_array($req->status, ['draft', \App\Support\VppTransferSignFlow::STATUS_PENDING_SIGN, 'canceled'], true))
+                        <a href="{{ route('pages.export.vppExport.transferRequestExport', ['id' => $req->id]) }}"
+                            class="btn btn-outline-success mr-auto" title="Tải phiếu đề nghị ra file Excel">
+                            <i class="fas fa-file-excel mr-1"></i> Xuất Excel
+                        </a>
+                    @endunless
                     <button type="button" class="btn btn-secondary" data-dismiss="modal">Đóng</button>
                     @if ($mtCanSign)
                         <button type="button" class="btn btn-outline-danger btn-mt-sign"

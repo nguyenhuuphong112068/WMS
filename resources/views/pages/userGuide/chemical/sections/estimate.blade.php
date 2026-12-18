@@ -16,7 +16,8 @@
         @include('pages.userGuide.shared.shot', ['src' => 'img/userGuide/chemical/du-tru-them-mat-hang.png', 'caption' => 'Hộp thoại Thêm Mặt Hàng Cần Mua - ô chọn Code NSX và cảnh báo khai báo Cổng TTQG'])
     </li>
     <li>Nhập số lượng cho từng tháng cần dùng, ngày mong muốn giao, mục đích; đính kèm báo giá, catalogue nếu có.</li>
-    <li>Bấm <b>Trình ký</b>, chọn đích danh người <b>Ban Giám Đốc</b> ký bước 2, nhập lại mật khẩu.</li>
+    <li>Bấm <b>Trình ký</b>, xem lại quy trình ký (hệ thống tự xác định người ký, không cần chọn), nhập lại mật khẩu. Bước có
+        nhiều người ký được thì hộp thoại chỉ ghi số người, rê chuột vào để xem tên; chỉ cần 1 người trong số đó ký.</li>
 </ol>
 
 <div class="ug-callout is-warn">
@@ -28,7 +29,7 @@
 <h3>Ký 2 bước</h3>
 <ul>
     <li><b>Bước 1 - Quản Lý Bộ Phận</b> của phòng lập phiếu: ai có vai trò này trong phòng đều ký được.</li>
-    <li><b>Bước 2 - Ban Giám Đốc</b>: người được chọn lúc trình ký.</li>
+    <li><b>Bước 2 - Ban Giám Đốc</b> có phạm vi phòng ban bao gồm phòng lập phiếu: một người ký là đủ.</li>
     <li>Ký và từ chối đều nhập lại mật khẩu. Bị từ chối ở bước nào cũng quay về <b>Bị từ chối</b>, sửa rồi trình ký lại từ đầu.
         Phiếu chỉ khoá, không xoá, để mã phiếu không bị cấp lại.</li>
 </ul>

@@ -35,7 +35,7 @@
     <div class="ug-flow-step">
         <span class="ug-flow-no">6</span>
         <b>Bổ sung hàng</b>
-        <a href="#can-du-tru">Vật tư cần mua hàng</a> → <a href="#du-tru">Phiếu mua hàng</a> → Cung Ứng mua → quay lại bước 2
+        <a href="#can-du-tru">Vật tư cần mua hàng</a> → <a href="#du-tru">Phiếu mua hàng</a> → bộ phận mua hàng (Cung Ứng / Hành Chánh / IT) mua → quay lại bước 2
     </div>
 </div>
 

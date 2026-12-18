@@ -22,7 +22,7 @@
     <i class="fas fa-info-circle"></i>
     <div>
         <ul class="mb-0 pl-3">
-            <li>Danh sách gồm mọi vật tư (trong và ngoài danh mục) - đều do <b>Cung Ứng</b> mua.</li>
+            <li>Danh sách gồm vật tư trong và ngoài danh mục, trừ vật tư <b>Không mua hàng (tự làm)</b>.</li>
             <li>Bấm <b>Bỏ ghi nhớ</b> để gỡ một vật tư. Nếu tồn vẫn dưới ngưỡng thì vật tư sẽ tự hiện lại.</li>
         </ul>
     </div>

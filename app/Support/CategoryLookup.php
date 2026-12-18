@@ -462,7 +462,7 @@ class CategoryLookup
         $locations = self::locationQuery()
             ->whereIn('locations.shelf_id', $shelfIds)
             ->where('locations.status_id', 1)
-            ->addSelect('locations.shelf_id', 'locations.column_id', 'locations.tier_id', 'locations.position', 'locations.depth')
+            ->addSelect('locations.shelf_id', 'locations.column_id', 'locations.tier_id', 'locations.position', 'locations.depth', 'locations.layer')
             ->get();
 
         $onHand = LocationShare::onHandByLocation($locations->pluck('id')->all());
@@ -487,6 +487,7 @@ class CategoryLookup
                 'tier_id' => $row->tier_id ? (int) $row->tier_id : null,
                 'position' => (int) $row->position,
                 'depth' => (int) $row->depth,
+                'layer' => max(1, (int) $row->layer),
                 'zone_type' => $row->zone_type,
                 'ok' => isset($allowedIds[(int) $row->id]),
                 'lots' => array_sum($onHand[(int) $row->id] ?? []),

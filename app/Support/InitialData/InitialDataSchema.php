@@ -48,7 +48,7 @@ use Illuminate\Support\Facades\Schema;
 class InitialDataSchema
 {
     /** Phiên bản cấu trúc file. Đổi cột / sheet thì tăng số này để chặn file mẫu cũ. */
-    public const VERSION = 'WMS-INITIAL-DATA-V8';
+    public const VERSION = 'WMS-INITIAL-DATA-V9';
 
     /**
      * Phiên bản cũ vẫn nhận cho các giai đoạn không đổi cấu trúc: [phiên bản => [giai đoạn]].
@@ -58,12 +58,16 @@ class InitialDataSchema
      * - chỉ đổi giai đoạn 3, file V6 giai đoạn 4 vẫn dùng được.
      * V8 (03/12/2026) thêm cột Part Number ở 19.DM vật tư (`since` 8) - file V7 mọi giai đoạn vẫn nạp
      * được, cột này coi là trống.
+     * V9 (17/12/2026) thêm cột Bộ phận tạo ở 19.DM vật tư (`since` 9, sau cột ẩn Hiển thị chọn) -
+     * ghi vào department_id của dòng lịch sử "Thêm mới" (cột Bộ Phận Tạo ở DM công ty); file V8
+     * vẫn nạp được, cột trống = phòng của file.
      */
     public const COMPATIBLE_VERSIONS = [
         'WMS-INITIAL-DATA-V4' => [1, 2],
         'WMS-INITIAL-DATA-V5' => [1, 2],
         'WMS-INITIAL-DATA-V6' => [1, 2, 4],
         'WMS-INITIAL-DATA-V7' => [1, 2, 3, 4],
+        'WMS-INITIAL-DATA-V8' => [1, 2, 3, 4],
     ];
 
     /** File mẫu phiên bản $version, giai đoạn $stage còn dùng được (null = file đủ mọi giai đoạn). */
@@ -291,7 +295,10 @@ class InitialDataSchema
             'standard_form' => ['Dạng Bột Rời' => 'Dạng Bột Rời', 'Dạng Bột Mịn' => 'Dạng Bột Mịn', 'Dạng Sệt' => 'Dạng Sệt'],
             'standard_group' => $standardGroups,
             'safety_warning' => $safetyWarnings,
-        ] + $classification + self::roleLists();
+        ] + $classification + self::roleLists() + [
+            // Bộ phận mua hàng của DM Vật Tư (sheet 19) - đặt cuối để cột _DS của file cũ không xê dịch
+            'material_purchasing' => array_flip(MaterialClassification::MATERIAL_PURCHASING_OPTIONS),
+        ];
     }
 
     /** Cột phân quyền ở sheet Người dùng => module của vai trò được chọn (null = chung). */
@@ -598,11 +605,12 @@ class InitialDataSchema
                     ['key' => 'technical_specification', 'label' => 'Thông tin kỹ thuật', 'type' => 'text', 'max' => 100, 'width' => 24, 'hint' => 'VD: Size M, hộp 100 cái'],
                     ['key' => 'cls_importance', 'label' => 'Mức độ quan trọng', 'type' => 'list', 'list' => 'cls_importance', 'req' => true, 'width' => 12, 'hint' => 'Thấp / Cao'],
                     ['key' => 'cls_dangerous', 'label' => 'Hàng nguy hiểm', 'type' => 'list', 'list' => 'cls_dangerous', 'req' => true, 'width' => 11, 'hint' => 'Có / Không'],
-                    ['key' => 'purchasing_department', 'label' => 'Bộ phận mua hàng', 'type' => 'list', 'list' => 'purchasing', 'req' => true, 'width' => 13, 'hint' => 'Cung Ứng / Hành Chánh'],
+                    ['key' => 'purchasing_department', 'label' => 'Bộ phận mua hàng', 'type' => 'list', 'list' => 'material_purchasing', 'width' => 13, 'hint' => 'Cung Ứng / Hành Chánh / IT. Trống = Không mua hàng (tự làm, không lập phiếu mua hàng)'],
                     ['key' => 'cls_qa_calibration', 'label' => 'Cần hiệu chuẩn trước khi dùng', 'type' => 'list', 'list' => 'cls_qa_calibration', 'req' => true, 'width' => 22, 'hint' => 'Trước cấp phát / Sau cấp phát / Không'],
                     ['key' => 'cls_contact', 'label' => 'Tiếp xúc', 'type' => 'list', 'list' => 'cls_contact', 'req' => true, 'width' => 13, 'hint' => 'Có tiếp xúc / Không tiếp xúc'],
                     $leadTime,
                     ['key' => 'display', 'label' => 'Hiển thị chọn (tự động)', 'type' => 'calc', 'width' => 40, 'hidden' => true, 'formula' => '=IF(A{r}="","",A{r}&" | "&B{r}&" ("&C{r}&")")'],
+                    ['key' => 'creator_department', 'label' => 'Bộ phận tạo', 'type' => 'ref', 'ref' => 'R_PHONG_BAN', 'width' => 14, 'hint' => 'Phòng khai mã này. Trống = phòng của file', 'since' => 9],
                 ],
             ],
             'chemical_cats' => [

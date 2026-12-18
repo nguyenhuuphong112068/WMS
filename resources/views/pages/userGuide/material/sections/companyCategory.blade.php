@@ -31,8 +31,11 @@
     ['Thông Tin Kỹ Thuật', false, 'Quy cách, kích thước, tiêu chuẩn. Tối đa 100 ký tự.'],
     ['Part Number', false, 'Mã P/N của hãng. Tối đa 100 ký tự.'],
     ['Hình Ảnh', false, 'Bấm ô <span class="ug-key"><i class="fas fa-camera"></i></span> để chọn <b>một ảnh</b> cho mã vật tư (chụp bằng điện thoại / máy tính bảng hoặc chọn file). Nhận jpg, jpeg, png, gif, webp, bmp, tối đa <b>10 MB</b>. Chọn xong hiện ảnh thu nhỏ, bấm ảnh để xem lớn, bấm <span class="ug-key">&times;</span> để bỏ. Nhân bản dòng không chép ảnh. Mỗi lần Lưu gửi được tối đa ' . ((int) ini_get('max_file_uploads') ?: 20) . ' ảnh.'],
-    ['Phân loại (4 cột)', true, 'Mỗi tiêu chí một cột, chọn đủ cả 4: <b>Mức Độ Quan Trọng</b> (Thấp/Cao), <b>Hàng Hoá Nguy Hiểm</b> (Có/Không), <b>Cần Hiệu Chuẩn Trước Khi Dùng</b> (<i>Cần HC trước khi cấp phát (HC bởi NSX / Stella)</i> / <i>Cần HC sau khi cấp phát</i> / <i>Không</i>), <b>Tiếp Xúc</b> (Có tiếp xúc / Không tiếp xúc). <b>Theo Giá Trị</b> không còn khai ở đây mà khai ở <a href="#vat-tu-cua-phong">Vật tư của phòng</a>. Hộp thoại Cập nhật vẫn chọn bằng ô tick như cũ; mã cũ chưa có tiêu chí Tiếp Xúc phải chọn khi sửa.'],
+    ['Phân loại (5 cột)', true, 'Mỗi tiêu chí một cột, chọn đủ cả 5: <b>Mức Độ Quan Trọng</b> (Thấp/Cao), <b>Hàng Hoá Nguy Hiểm</b> (Có/Không), <b>Cần Hiệu Chuẩn Trước Khi Dùng</b> (<i>Cần HC trước khi cấp phát (HC bởi NSX / Stella)</i> / <i>Cần HC sau khi cấp phát</i> / <i>Không</i>), <b>Tiếp Xúc</b> (Có tiếp xúc / Không tiếp xúc), <b>' . e(\App\Support\MaterialClassification::PURCHASING_LABEL) . '</b> (' . e(implode(' / ', \App\Support\MaterialClassification::MATERIAL_PURCHASING_OPTIONS)) . '). <b>Theo Giá Trị</b> không còn khai ở đây mà khai ở <a href="#vat-tu-cua-phong">Vật tư của phòng</a>. Hộp thoại Cập nhật vẫn chọn bằng ô tick như cũ; mã cũ chưa có tiêu chí Tiếp Xúc phải chọn khi sửa.'],
 ]])
+
+<h3>Cột Bộ Phận Tạo</h3>
+@include('pages.userGuide.shared.creatorDepartment')
 
 <h3>Hình ảnh vật tư</h3>
 <ul>
@@ -52,7 +55,10 @@
     <li><b>Cần HC trước khi cấp phát</b>: vật tư phải qua bước <a href="#hieu-chuan">Hiệu chuẩn</a> mới cấp phát được.
         <b>Cần HC sau khi cấp phát</b>: cấp phát bình thường, hiệu chuẩn sau (không giữ chỗ, không cách ly).</li>
     <li><b>Mức Độ Quan Trọng</b> quyết định hạn mức <a href="#ton-kho">cân đối</a>: Cao không được cân đối, Thấp tối đa 2% lượng nhập.</li>
-    <li><b>Bộ phận mua hàng</b>: không chọn trên form - mọi vật tư do <b>Cung Ứng</b> mua.</li>
+    <li><b>Bộ phận mua hàng</b>: phiếu mua hàng của mã này chuyển tới phòng là bộ phận mua hàng tương ứng (khai ở Dữ Liệu Gốc ›
+        Phòng Ban). <b>Không mua hàng (tự làm)</b> dùng cho vật tư tự làm (ví dụ nhãn tự in): mã này <b>không lập phiếu mua hàng
+        được</b> và không vào <a href="#can-du-tru">Danh sách vật tư cần mua hàng</a>. Mã Hành Chánh và Không mua hàng không cần
+        <a href="#danh-muc-cong-ty">thời gian đặt hàng</a>.</li>
 </ul>
 
 <h3>Điều chỉnh thời gian đặt hàng</h3>

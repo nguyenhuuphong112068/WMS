@@ -253,7 +253,9 @@ class InitialDataImporter
 
         foreach ($fileColumns as $i => $col) {
             $header = trim((string) $ws->getCell(InitialDataSchema::letter($i).InitialDataSchema::HEADER_ROW)->getValue());
-            if ($header !== InitialDataSchema::headerLabel($col)) {
+            // Dấu * (bắt buộc) có thể khác giữa các bản file khi một cột đổi bắt buộc / không bắt buộc
+            // (VD Bộ phận mua hàng sheet 19 thôi bắt buộc từ 17/12/2026) - chỉ so tên cột
+            if (rtrim($header, ' *') !== rtrim(InitialDataSchema::headerLabel($col), ' *')) {
                 $this->error(InitialDataSchema::HEADER_ROW, null, 'Cột '.InitialDataSchema::letter($i).' phải là "'.InitialDataSchema::headerLabel($col).'" (đang là "'.$header.'"). Không được chèn / xoá / đổi thứ tự cột.');
                 $this->broken = true;
 
@@ -313,6 +315,9 @@ class InitialDataImporter
         } elseif (InitialDataSchema::hasDepartmentColumn($sheet)
             && $row['department'] !== null && mb_strtolower($row['department']) !== mb_strtolower($this->scopeDepartment)) {
             $row['_invalid'] = $this->error($row['_row'], 'Phòng ban', 'File riêng của phòng '.$this->scopeDepartment.' chỉ khai dữ liệu của phòng '.$this->scopeDepartment.'.');
+        } elseif (($row['creator_department'] ?? null) !== null
+            && mb_strtolower($row['creator_department']) !== mb_strtolower($this->scopeDepartment)) {
+            $row['_invalid'] = $this->error($row['_row'], 'Bộ phận tạo', 'File riêng của phòng '.$this->scopeDepartment.' chỉ tạo mã cho phòng '.$this->scopeDepartment.'.');
         }
 
         return $row;
@@ -1042,7 +1047,10 @@ class InitialDataImporter
         $this->eachUnique($rows, ['code'], function ($row) {
             $nameId = $this->requireRef($row, 'material_names', 'name', 'material_name', 'Tên vật tư', 'sheet 15');
             $makerId = $this->requireRef($row, 'manufacturers', 'short_name', 'manufacturer', 'Nhà sản xuất', 'sheet 09');
-            if (! $nameId || ! $makerId) {
+            // Bộ phận tạo: cột trên file, trống thì lấy phòng của file (file toàn hệ thống: không ghi nhận)
+            $creatorId = $this->optionalRef($row, 'deparments', 'shortName', 'creator_department', 'Bộ phận tạo', 'sheet 02')
+                ?? ($this->scopeDepartment !== null ? $this->lookup('deparments', 'shortName', $this->scopeDepartment) : null);
+            if (! $nameId || ! $makerId || $creatorId === false) {
                 return;
             }
 
@@ -1063,11 +1071,12 @@ class InitialDataImporter
                 'part_number' => $row['part_number'],
                 'technical_specification' => $row['technical_specification'],
                 'classification' => MaterialClassification::encode($classification),
-                'purchasing_department' => $row['purchasing_department'],
+                // Trống = Không mua hàng (tự làm) - không lập phiếu mua hàng
+                'purchasing_department' => $row['purchasing_department'] ?? MaterialClassification::PURCHASING_NONE,
                 'lead_time_days' => $row['lead_time_days'],
             ] + $this->approvedStamp());
 
-            $this->categoryHistory('material_category_histories', 'material_category_id', 'material_categories', $id);
+            $this->categoryHistory('material_category_histories', 'material_category_id', 'material_categories', $id, ['department_id' => $creatorId ?: null]);
             $this->inserted();
             $this->rememberFileCode('material_categories', $row, $id);
         });
@@ -1782,9 +1791,10 @@ class InitialDataImporter
     }
 
     /** Lịch sử danh mục: chép các cột trùng tên giữa bảng danh mục và bảng lịch sử. */
-    private function categoryHistory(string $historyTable, string $foreignKey, string $table, int $id): void
+    /** $extra: cột thêm của dòng lịch sử, vd. department_id = Bộ phận tạo (CategoryDepartmentTrail). */
+    private function categoryHistory(string $historyTable, string $foreignKey, string $table, int $id, array $extra = []): void
     {
-        $this->copyToHistory($historyTable, $foreignKey, $table, $id, self::HISTORY_NOTE);
+        $this->copyToHistory($historyTable, $foreignKey, $table, $id, self::HISTORY_NOTE, $extra);
     }
 
     private function importHistory(string $historyTable, string $foreignKey, string $table, int $id, string $note): void
@@ -1792,13 +1802,14 @@ class InitialDataImporter
         $this->copyToHistory($historyTable, $foreignKey, $table, $id, $note);
     }
 
-    private function copyToHistory(string $historyTable, string $foreignKey, string $table, int $id, string $note): void
+    private function copyToHistory(string $historyTable, string $foreignKey, string $table, int $id, string $note, array $extra = []): void
     {
         $row = (array) DB::table($table)->where('id', $id)->first();
         $columns = array_diff($this->columns($historyTable), ['id', $foreignKey, 'action', 'change_note', 'change_reason', 'reason', 'created_by', 'created_at', 'updated_at', 'updated_by']);
 
         $data = array_intersect_key($row, array_flip($columns));
-        DB::table($historyTable)->insert($data + [
+        $extra = array_intersect_key($extra, array_flip($columns));
+        DB::table($historyTable)->insert($extra + $data + [
             $foreignKey => $id,
             'action' => self::ACTION_CREATE,
             'change_note' => $note,

@@ -70,6 +70,8 @@
                 'mtEmptyDone' => 'Không có đề nghị đã hoàn thành trong khoảng đã lọc.',
                 // Chỉ phòng Hành Chính nhận đề nghị VPP
                 'mtShowReceived' => $vppIsAdminDepartment,
+                // Phòng giữ kho VPP không tự đề nghị kho của mình -> bỏ card "Đề nghị phòng mình gửi đi"
+                'mtShowSent' => ! $vppIsAdminDepartment,
             ])
         </div>
 
