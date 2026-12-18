@@ -116,9 +116,6 @@
                     <td class="text-center">{{ $loop->iteration }}</td>
                     <td>
                         <div class="font-weight-bold">{{ $item->material_name ?: '-' }}</div>
-                        @if ($item->manufacturer_name)
-                            <div class="md-sub">NSX: {{ $item->manufacturer_name }}</div>
-                        @endif
                         @unless ($item->category_id)
                             <span class="est-outside">Ngoài danh mục</span>
                         @endunless

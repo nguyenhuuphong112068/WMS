@@ -172,9 +172,6 @@
                             <td><span class="inv-code font-weight-bold">{{ $row->code }}</span></td>
                             <td>
                                 <div class="font-weight-bold">{{ $row->material_name ?: '—' }}</div>
-                                <div class="md-sub small text-muted">
-                                    {{ $row->manufacturer_short_name ?: '' }}
-                                </div>
                             </td>
                             <td class="md-sub">
                                 @if ($row->location_code)

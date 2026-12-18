@@ -35,9 +35,6 @@
     </td>
     <td>
         <div class="font-weight-bold">{{ $row->material_name ?: '—' }}</div>
-        <div class="md-sub small text-muted">
-            NSX: {{ $row->manufacturer_short_name ?: ($row->manufacturer_name ?: '—') }}
-        </div>
     </td>
     <td>@include('pages.import.shared.importKind', ['row' => $row])</td>
     <td class="md-sub">

@@ -30,8 +30,7 @@
                                         @foreach ($categories as $c)
                                             <option value="{{ $c->id }}"
                                                 {{ old('category_id') == $c->id ? 'selected' : '' }}>
-                                                {{ $c->code }} - {{ $c->material_name }} —
-                                                {{ $c->manufacturer_short_name ?: $c->manufacturer_name }}
+                                                {{ $c->code }} - {{ $c->material_name }}
                                             </option>
                                         @endforeach
                                     </select>

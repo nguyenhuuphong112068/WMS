@@ -328,7 +328,7 @@
                                     @foreach ($categories as $category)
                                         <option value="{{ $category->id }}" data-unit="{{ $category->unit_short_name }}"
                                             data-hc="{{ \App\Support\VppClassification::isAdminPurchased($category->purchasing_department ?? null) ? 1 : 0 }}">
-                                            {{ $category->code }} — {{ $category->material_name }}{{ $category->manufacturer_short_name ? ' (' . $category->manufacturer_short_name . ')' : '' }}
+                                            {{ $category->code }} — {{ $category->material_name }}
                                         </option>
                                     @endforeach
                                 </select>

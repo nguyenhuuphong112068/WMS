@@ -11,7 +11,7 @@
         <b>phòng giữ kho VPP</b> (cờ <i>Giữ kho VPP</i> ở Dữ Liệu Gốc › Phòng Ban) tạo được phiếu nhập; ở phòng khác nút bị khoá,
         bên cạnh ghi <i>"Chỉ phòng giữ kho VPP được nhập VPP"</i>. Phòng khác nhận VPP qua đề nghị cấp phát (lô nhận chuyển vẫn
         hiện, kiểm tra và sửa ở đây như thường).</li>
-    <li>Bấm vào ô <b>VPP</b> để mở danh sách VPP <b>phòng đang dùng</b>. Có thể lọc theo nhà sản xuất, nhóm mua hàng /
+    <li>Bấm vào ô <b>VPP</b> để mở danh sách VPP <b>phòng đang dùng</b>. Có thể lọc theo nhóm mua hàng /
         phân loại của phòng, tình trạng tồn. Mọi mã ở <a href="#danh-muc-cong-ty">Danh mục VPP công ty</a> đều có sẵn ở
         phòng; mã không thấy là mã chưa khai hoặc đã khoá.</li>
     <li>Nhập <b>Số lượng / lô</b> theo đơn vị của danh mục công ty. Nhập nhiều lô cùng thông tin thì tăng <b>Số lần nhập</b> (tối đa 50),

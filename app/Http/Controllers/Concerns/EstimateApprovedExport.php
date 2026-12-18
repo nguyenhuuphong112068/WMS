@@ -30,6 +30,7 @@ use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
  *     'code_label' => 'Mã Vật Tư', 'name_label' => 'Vật Tư',
  *     'extras'     => [tiêu đề cột => biểu thức select] cột riêng của từng loại hàng,
  *     'no_dates'   => true: bỏ 2 cột Ngày Mong Muốn / Ngày Hẹn Đáp Ứng (mua hàng VPP, 18/11/2026),
+ *     'no_manufacturer' => true: bỏ cột NSX ở cả 2 sheet (mua hàng VPP, 18/12/2026),
  *   ]
  */
 trait EstimateApprovedExport
@@ -202,10 +203,12 @@ trait EstimateApprovedExport
     {
         $exp = $this->exportConfig();
         $noDates = ! empty($exp['no_dates']);
+        $noMaker = ! empty($exp['no_manufacturer']);
         $sheet->setTitle('Chi tiết');
 
         $headers = array_merge(
-            ['STT', 'Bộ Phận', 'Mã Phiếu', 'Kỳ Mua Hàng', $exp['code_label'], $exp['name_label'], 'NSX'],
+            ['STT', 'Bộ Phận', 'Mã Phiếu', 'Kỳ Mua Hàng', $exp['code_label'], $exp['name_label']],
+            $noMaker ? [] : ['NSX'],
             array_keys($exp['extras']),
             ['Thông Tin Kỹ Thuật', 'Mục Đích Sử Dụng', 'Tháng Cần', 'Số Lượng', 'ĐVT'],
             $noDates ? [] : ['Ngày Mong Muốn', 'Ngày Hẹn Đáp Ứng'],
@@ -258,8 +261,8 @@ trait EstimateApprovedExport
                     $this->exportPeriod($row['list']),
                     $row['code'] ?: 'Ngoài danh mục',
                     $row['name'],
-                    $row['manufacturer'],
                 ],
+                $noMaker ? [] : [$row['manufacturer']],
                 $row['extras'],
                 [
                     $row['technical'],
@@ -333,7 +336,8 @@ trait EstimateApprovedExport
             ->getNumberFormat()->setFormatCode('#,##0.###');
 
         $widths = array_merge(
-            [6, 14, 16, 10, 13, 40, 14],
+            [6, 14, 16, 10, 13, 40],
+            $noMaker ? [] : [14],
             array_fill(0, count($exp['extras']), 16),
             [30, 30, 10, 11, 9],
             $noDates ? [] : [14, 14],
@@ -376,7 +380,13 @@ trait EstimateApprovedExport
             ->sortBy('sort', SORT_NATURAL | SORT_FLAG_CASE)
             ->values();
 
-        $headers = ['STT', $exp['code_label'], $exp['name_label'], 'NSX', 'ĐVT', 'Tổng Số Lượng', 'Số Phiếu', 'Bộ Phận', 'Mã Phiếu'];
+        $noMaker = ! empty($exp['no_manufacturer']);
+        $headers = array_merge(
+            ['STT', $exp['code_label'], $exp['name_label']],
+            $noMaker ? [] : ['NSX'],
+            ['ĐVT', 'Tổng Số Lượng', 'Số Phiếu', 'Bộ Phận', 'Mã Phiếu']
+        );
+        $totalLetter = Coordinate::stringFromColumnIndex(array_search('Tổng Số Lượng', $headers, true) + 1);
         $lastCol = Coordinate::stringFromColumnIndex(count($headers));
 
         $sheet->setCellValue('A1', 'TỔNG HỢP '.$exp['title'].' THEO MÃ HÀNG');
@@ -393,24 +403,31 @@ trait EstimateApprovedExport
 
         $r = $headRow + 1;
         foreach ($groups as $i => $g) {
-            $sheet->setCellValue('A'.$r, $i + 1);
-            $sheet->setCellValueExplicit('B'.$r, $g['code'], \PhpOffice\PhpSpreadsheet\Cell\DataType::TYPE_STRING);
-            $sheet->setCellValueExplicit('C'.$r, $g['name'], \PhpOffice\PhpSpreadsheet\Cell\DataType::TYPE_STRING);
-            $sheet->setCellValueExplicit('D'.$r, $g['manufacturer'], \PhpOffice\PhpSpreadsheet\Cell\DataType::TYPE_STRING);
-            $sheet->setCellValueExplicit('E'.$r, $g['unit'], \PhpOffice\PhpSpreadsheet\Cell\DataType::TYPE_STRING);
-            $sheet->setCellValue('F'.$r, $g['total']);
-            $sheet->setCellValue('G'.$r, $g['lists']->count());
-            $sheet->setCellValueExplicit('H'.$r, $g['depts']->implode(', '), \PhpOffice\PhpSpreadsheet\Cell\DataType::TYPE_STRING);
-            $sheet->setCellValueExplicit('I'.$r, $g['lists']->implode(', '), \PhpOffice\PhpSpreadsheet\Cell\DataType::TYPE_STRING);
+            $values = array_merge(
+                [$i + 1, $g['code'], $g['name']],
+                $noMaker ? [] : [$g['manufacturer']],
+                [$g['unit'], $g['total'], $g['lists']->count(), $g['depts']->implode(', '), $g['lists']->implode(', ')]
+            );
+
+            foreach ($values as $c => $value) {
+                $sheet->setCellValueExplicit(
+                    [$c + 1, $r],
+                    $value ?? '',
+                    is_int($value) || is_float($value)
+                        ? \PhpOffice\PhpSpreadsheet\Cell\DataType::TYPE_NUMERIC
+                        : \PhpOffice\PhpSpreadsheet\Cell\DataType::TYPE_STRING
+                );
+            }
+
             $r++;
         }
 
         $lastRow = max($r - 1, $headRow);
-        $sheet->getStyle('F'.($headRow + 1).':F'.$lastRow)->getNumberFormat()->setFormatCode('#,##0.###');
-        $sheet->getStyle('F'.($headRow + 1).':F'.$lastRow)->getFont()->setBold(true);
+        $sheet->getStyle($totalLetter.($headRow + 1).':'.$totalLetter.$lastRow)->getNumberFormat()->setFormatCode('#,##0.###');
+        $sheet->getStyle($totalLetter.($headRow + 1).':'.$totalLetter.$lastRow)->getFont()->setBold(true);
         $this->exportStyleTable($sheet, $headRow, $lastRow, $lastCol);
 
-        foreach ([6, 13, 40, 14, 9, 14, 9, 24, 30] as $c => $w) {
+        foreach (array_merge([6, 13, 40], $noMaker ? [] : [14], [9, 14, 9, 24, 30]) as $c => $w) {
             $sheet->getColumnDimension(Coordinate::stringFromColumnIndex($c + 1))->setWidth($w);
         }
 

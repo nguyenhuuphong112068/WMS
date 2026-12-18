@@ -111,7 +111,6 @@ class VppImportController extends Controller
         $categoryDefaults = $categories->mapWithKeys(function ($category) use ($maxStock) {
             $info = [
                 'Tên: <strong>'.htmlspecialchars($category->material_name ?: '—').'</strong>',
-                'NSX: <strong>'.htmlspecialchars($category->manufacturer_short_name ?: $category->manufacturer_name ?: '—').'</strong>',
                 'Đơn vị: <strong>'.htmlspecialchars($category->unit_short_name ?: 'Chưa thiết lập').'</strong>',
             ];
             $classification = \App\Support\VppClassification::summary($category->classification);

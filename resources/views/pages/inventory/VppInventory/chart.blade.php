@@ -41,10 +41,6 @@
                         <div class="inv-code inv-chart-code">—</div>
                     </div>
                     <div>
-                        <label>Hãng / Quy Cách</label>
-                        <div class="inv-chart-spec">—</div>
-                    </div>
-                    <div>
                         <label>Kỳ Báo Cáo</label>
                         <div class="inv-chart-period">—</div>
                     </div>

@@ -975,7 +975,9 @@
         }
 
         // Bảng dùng chung nhắc bấm "Thêm mới", màn hình tồn không có nút đó
-        mdDeferred.setEmpty('#mdTable', 'Chưa có phiếu nhập nào để tính tồn kho. Hãy tạo phiếu ở màn hình Nhập Hoá Chất.');
+        // Tên màn hình nhập do từng module truyền vào @include (invImportScreen), mặc định Hoá Chất
+        @php $invEmptyText = 'Chưa có phiếu nhập nào để tính tồn kho. Hãy tạo phiếu ở màn hình ' . ($invImportScreen ?? 'Nhập Hoá Chất') . '.'; @endphp
+        mdDeferred.setEmpty('#mdTable', {!! json_encode($invEmptyText, JSON_UNESCAPED_UNICODE) !!});
 
         /* ---------- Kỳ báo cáo: mốc chọn nhanh ---------- */
         // Điền sẵn hai ô ngày rồi gửi form luôn, người dùng không phải chọn tay từng ngày

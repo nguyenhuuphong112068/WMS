@@ -1,4 +1,4 @@
-@include('pages.inventory.shared.assets')
+@include('pages.inventory.shared.assets', ['invImportScreen' => 'Nhập Chất Chuẩn'])
 @php $activeTab = \App\Support\PageTabs::active('inventory_standard', $activeTab ?? 'code'); @endphp
 
 @php

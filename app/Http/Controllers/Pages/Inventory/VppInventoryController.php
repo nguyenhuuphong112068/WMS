@@ -294,7 +294,6 @@ class VppInventoryController extends Controller
         return response()->json($series + [
             'category_code' => $category->code,
             'material_name' => $category->material_name,
-            'manufacturer_short_name' => $category->manufacturer_short_name,
             'unit' => $category->unit_short_name ?: $category->unit_name,
             'period' => $period + [
                 'label' => \Carbon\Carbon::parse($period['from'])->format('d/m/Y')
@@ -870,7 +869,7 @@ class VppInventoryController extends Controller
                 'category_id' => (int) $row->category_id,
                 'name' => $row->material_name ?: '—',
                 'sub' => trim(implode(' · ', array_filter([
-                    $row->manufacturer_short_name,
+                    $row->zone_note ?? null,
                     \App\Support\VppClassification::summary($row->classification),
                 ]))),
                 'remaining' => (float) $row->remaining,
@@ -952,7 +951,7 @@ class VppInventoryController extends Controller
                 $row->state = $row->app_status === 'quarantined' ? 'quarantine' : 'rejected';
                 $row->state_label = self::QUARANTINE_STATES[$row->app_status];
                 // Mã phiếu cách ly đứng đầu dòng phụ để biết hàng này đi theo phiếu nào
-                $row->manufacturer_short_name = trim('Phiếu '.$row->quarantine_code.($row->manufacturer_short_name ? ' · '.$row->manufacturer_short_name : ''));
+                $row->zone_note = 'Phiếu '.$row->quarantine_code;
 
                 return $row;
             });

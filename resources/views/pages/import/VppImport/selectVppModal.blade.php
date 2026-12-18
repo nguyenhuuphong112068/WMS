@@ -42,13 +42,6 @@
             ($deptClassifications ?? collect())->pluck('name', 'id')->all() + ['none' => 'Chưa phân loại'],
         ]);
 
-    $pickManufacturers = $categories
-        ->map(fn($c) => $c->manufacturer_name ?: $c->manufacturer_short_name)
-        ->filter()
-        ->unique()
-        ->sort(fn($a, $b) => strcasecmp($a, $b))
-        ->values();
-
     $pickStockOptions = [
         'has' => 'Còn hàng',
         'low' => 'Dưới ngưỡng tối thiểu',
@@ -76,21 +69,13 @@
                             <span class="input-group-text"><i class="fas fa-search"></i></span>
                         </div>
                         <input type="search" class="form-control imp-pick-search" autocomplete="off"
-                            placeholder="Tìm theo mã, tên VPP, nhà sản xuất, quy cách...">
+                            placeholder="Tìm theo mã, tên VPP, quy cách...">
                         <div class="input-group-append">
                             <button type="button" class="btn imp-pick-search-clear" title="Xoá nội dung tìm kiếm">
                                 <i class="fas fa-times"></i>
                             </button>
                         </div>
                     </div>
-
-                    <select class="form-control imp-pick-filter-select imp-pick-quick" data-filter="mfr"
-                        title="Lọc theo nhà sản xuất">
-                        <option value="">Nhà sản xuất: Tất cả</option>
-                        @foreach ($pickManufacturers as $mfrIndex => $mfrName)
-                            <option value="m{{ $mfrIndex }}">{{ $mfrName }}</option>
-                        @endforeach
-                    </select>
 
                     <select class="form-control imp-pick-filter-select imp-pick-quick" data-filter="stock"
                         data-match="token" title="Lọc theo tình trạng tồn của phòng">
@@ -136,7 +121,6 @@
                                 <th class="text-center" style="width: 52px">STT</th>
                                 <th data-sort="code" style="width: 120px">Mã <i class="fas fa-sort imp-pick-sort-icon"></i></th>
                                 <th data-sort="name" style="min-width: 190px">VPP <i class="fas fa-sort imp-pick-sort-icon"></i></th>
-                                <th data-sort="mfr" style="min-width: 150px">Nhà Sản Xuất <i class="fas fa-sort imp-pick-sort-icon"></i></th>
                                 <th style="min-width: 230px">Phân Loại</th>
                                 <th class="text-center" style="width: 76px">Đơn Vị</th>
                                 <th data-sort="stock" data-sort-type="num" class="text-right" style="width: 130px">
@@ -150,8 +134,6 @@
                                 @php
                                     $pickClass = \App\Support\VppClassification::decode($c->classification);
                                     $pickChips = \App\Support\VppClassification::chips($c->classification);
-                                    $pickMfr = $c->manufacturer_name ?: $c->manufacturer_short_name;
-                                    $pickMfrKey = $pickMfr ? 'm' . $pickManufacturers->search($pickMfr) : '';
                                     $pickUnit = $c->unit_short_name ?: $c->unit_name;
 
                                     $pickDefault = $categoryDefaults[$c->id] ?? [];
@@ -176,7 +158,6 @@
                                         . ($pickMax !== null ? ' · Tối đa: ' . $impNum($pickMax) : '');
                                 @endphp
                                 <tr class="imp-pick-row" data-id="{{ $c->id }}"
-                                    data-f-mfr="{{ $pickMfrKey }}"
                                     data-f-stock="{{ implode(' ', $pickTokens) }}"
                                     @foreach (array_keys($pickCriteria) as $criterionKey)
                                         data-f-{{ str_replace('_', '-', $criterionKey) }}="{{ $pickClass[$criterionKey] ?? '' }}"
@@ -185,25 +166,16 @@
                                     data-f-dept-class="{{ $c->classification_id ?: 'none' }}"
                                     data-s-code="{{ mb_strtolower((string) $c->code) }}"
                                     data-s-name="{{ mb_strtolower((string) $c->material_name) }}"
-                                    data-s-mfr="{{ mb_strtolower((string) $pickMfr) }}"
                                     data-s-stock="{{ $pickOnHand }}"
                                     data-search="{{ mb_strtolower(implode(' ', array_filter([
                                         $c->code,
                                         $c->material_name,
-                                        $c->manufacturer_name,
-                                        $c->manufacturer_short_name,
                                     ]))) }}">
                                     <td class="text-center md-sub imp-pick-stt">{{ $loop->iteration }}</td>
                                     <td><span class="md-tag">{{ $c->code ?: '—' }}</span></td>
                                     <td>
                                         <span class="imp-pick-name">{{ $c->material_name ?: '—' }}</span>
                                         <span class="imp-pick-current"><i class="fas fa-check mr-1"></i>Đang chọn</span>
-                                    </td>
-                                    <td>
-                                        <div class="md-sub">{{ $c->manufacturer_name ?: '—' }}</div>
-                                        @if ($c->manufacturer_short_name)
-                                            <span class="imp-pick-mfr-short">{{ $c->manufacturer_short_name }}</span>
-                                        @endif
                                     </td>
                                     <td>
                                         @if ($pickChips)
@@ -233,7 +205,7 @@
                                 </tr>
                             @endforeach
                             <tr class="imp-pick-none" @if ($categories->isNotEmpty()) style="display: none" @endif>
-                                <td colspan="8">
+                                <td colspan="7">
                                     @if ($categories->isEmpty())
                                         <i class="fas fa-box-open"></i>
                                         Phòng chưa khai VPP nào ở tab "VPP Của Phòng" nên chưa có gì để nhập.

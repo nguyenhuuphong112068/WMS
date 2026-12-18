@@ -1,4 +1,4 @@
-@include('pages.inventory.shared.assets')
+@include('pages.inventory.shared.assets', ['invImportScreen' => 'Nhập VPP'])
 @php $activeTab = \App\Support\PageTabs::active('inventory_vpp', $activeTab ?? 'code'); @endphp
 
 <style>
@@ -145,7 +145,6 @@
                                     <th class="text-center" style="width:45px">STT</th>
                                     <th style="width:150px">Mã Xuất Nhập</th>
                                     <th>VPP</th>
-                                    <th style="width:120px">Nhà Sản Xuất</th>
                                     <th style="width:150px">Vị Trí</th>
                                     <th class="text-center" style="width:70px">Đơn Vị</th>
                                     <th class="text-right" style="width:90px">Tồn Đầu Kỳ</th>
@@ -172,9 +171,6 @@
                                         </td>
                                         <td>
                                             <div class="font-weight-bold">{{ $row->material_name ?: '—' }}</div>
-                                        </td>
-                                        <td class="md-sub" title="{{ $row->manufacturer_name }}">
-                                            {{ $row->manufacturer_short_name ?: '—' }}
                                         </td>
                                         <td class="md-sub">
                                             @if ($row->location_code)
@@ -259,7 +255,6 @@
                                     <th class="text-center" style="width:45px">STT</th>
                                     <th style="width:130px">Mã VPP</th>
                                     <th>VPP</th>
-                                    <th style="width:120px">Nhà Sản Xuất</th>
                                     <th class="text-center" style="width:90px">Số Lô</th>
                                     <th class="text-center" style="width:70px">Đơn Vị</th>
                                     <th class="text-right" style="width:100px">Tồn Đầu Kỳ</th>
@@ -279,9 +274,6 @@
                                         <td><span class="md-tag">{{ $s->category_code ?: '—' }}</span></td>
                                         <td>
                                             <div class="font-weight-bold">{{ $s->material_name ?: '—' }}</div>
-                                        </td>
-                                        <td class="md-sub" title="{{ $s->manufacturer_name }}">
-                                            {{ $s->manufacturer_short_name ?: '—' }}
                                         </td>
                                         <td class="text-center">{{ $s->in_stock_count }}/{{ $s->code_count }}</td>
                                         <td class="text-center md-sub">{{ $s->unit ?: '—' }}</td>
@@ -381,7 +373,6 @@
                                     <th class="text-center" style="width:45px">STT</th>
                                     <th style="width:150px">Mã Xuất Nhập</th>
                                     <th>VPP</th>
-                                    <th style="width:120px">Nhà Sản Xuất</th>
                                     <th style="width:150px">Vị Trí</th>
                                     <th class="text-center" style="width:70px">Đơn Vị</th>
                                     <th class="text-right" style="width:95px">Tồn Cuối Kỳ</th>
@@ -402,9 +393,6 @@
                                         </td>
                                         <td>
                                             <div class="font-weight-bold">{{ $row->material_name ?: '—' }}</div>
-                                        </td>
-                                        <td class="md-sub" title="{{ $row->manufacturer_name }}">
-                                            {{ $row->manufacturer_short_name ?: '—' }}
                                         </td>
                                         <td class="md-sub">
                                             @if ($row->location_code)

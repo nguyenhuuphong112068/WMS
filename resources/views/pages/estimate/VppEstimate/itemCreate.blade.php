@@ -25,7 +25,6 @@
             ' · ',
             array_filter([
                 $c->code ?? null,
-                $c->manufacturer_short_name ?? ($c->manufacturer_name ?? null),
             ]),
         ),
     ];
@@ -192,7 +191,7 @@
                             <div class="emi-picker-title"><i class="fas fa-th-list mr-1"></i> Danh Mục VPP Của Phòng
                             </div>
                             <input type="text" class="form-control form-control-sm emi-picker-search"
-                                placeholder="Tìm theo mã, tên, hãng, quy cách...">
+                                placeholder="Tìm theo mã, tên, quy cách...">
                             <label class="emi-picker-low mb-0">
                                 <input type="checkbox" class="emi-picker-low-only"> Chỉ VPP dưới tồn tối thiểu
                             </label>
@@ -209,7 +208,6 @@
                                         </th>
                                         <th style="width:120px">Mã</th>
                                         <th>Tên VPP</th>
-                                        <th style="width:140px">Hãng</th>
                                         <th style="width:80px">Đơn Vị</th>
                                         <th class="text-right" style="width:100px">Tồn Hiện Tại</th>
                                         <th class="text-right" style="width:100px">Tồn Tối Thiểu</th>
@@ -228,8 +226,6 @@
                                                     implode(' ', [
                                                         $deptCategory->code,
                                                         $deptCategory->material_name,
-                                                        $deptCategory->manufacturer_name,
-                                                        $deptCategory->manufacturer_short_name,
                                                     ]),
                                                 ),
                                             );
@@ -250,8 +246,6 @@
                                                 <span class="badge badge-secondary emi-pick-added"
                                                     style="display:none">Đã có trong bảng</span>
                                             </td>
-                                            <td>{{ $deptCategory->manufacturer_short_name ?: $deptCategory->manufacturer_name }}
-                                            </td>
                                             <td>{{ $deptCategory->unit_short_name ?: $deptCategory->unit_name }}</td>
                                             <td
                                                 class="text-right {{ $pickLow ? 'text-danger font-weight-bold' : '' }}">
@@ -261,12 +255,12 @@
                                         </tr>
                                     @empty
                                         <tr>
-                                            <td colspan="8" class="text-center text-muted py-3">Phòng chưa khai vật
+                                            <td colspan="7" class="text-center text-muted py-3">Phòng chưa khai vật
                                                 tư nào trong danh mục.</td>
                                         </tr>
                                     @endforelse
                                     <tr class="emi-pick-none" style="display:none">
-                                        <td colspan="8" class="text-center text-muted py-3">Không tìm thấy VPP phù
+                                        <td colspan="7" class="text-center text-muted py-3">Không tìm thấy VPP phù
                                             hợp.</td>
                                     </tr>
                                 </tbody>

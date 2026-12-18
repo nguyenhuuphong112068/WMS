@@ -1418,7 +1418,6 @@ class VppExportController extends Controller
                 'id' => (int) $category->id,
                 'code' => $category->code,
                 'material_name' => $category->material_name,
-                'manufacturer_name' => $category->manufacturer_name ?: $category->manufacturer_short_name,
                 'classification_name' => \App\Support\VppClassification::summary($category->classification),
                 'unit' => $category->unit_short_name ?: $category->unit_name,
                 'remaining' => (float) $group->sum('remaining'),

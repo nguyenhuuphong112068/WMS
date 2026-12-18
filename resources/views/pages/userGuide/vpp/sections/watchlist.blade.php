@@ -17,9 +17,9 @@
 <h3>Các cột</h3>
 <ul>
     <li><b>Tổng Đề Nghị</b>, <b>Đã Cấp</b>, <b>Còn Phải Cấp</b> của mọi phòng.</li>
-    <li><b>Tồn Khả Dụng</b>: tồn các lô còn hạn của HC-Kho VPP, trừ phần đang giữ. <b>Tồn Tối Thiểu</b>: ngưỡng khai ở
-        <a href="#vat-tu-cua-phong">VPP Của Phòng</a> của kho.</li>
-    <li><b>Cần Mua = Còn Phải Cấp + Tồn Tối Thiểu - Tồn Khả Dụng</b> (không âm). Kho đủ hàng thì hiện dấu
+    <li><b>Tồn Khả Dụng</b>: tồn các lô còn hạn của HC-Kho VPP, trừ phần đang giữ.</li>
+    <li><b>Cần Mua = Còn Phải Cấp + Tồn Tối Thiểu - Tồn Khả Dụng</b> (không âm); Tồn Tối Thiểu là ngưỡng khai ở
+        <a href="#vat-tu-cua-phong">VPP Của Phòng</a> của kho. Kho đủ hàng thì hiện dấu
         <i class="fas fa-check text-success"></i>.</li>
     <li><b>Chi Tiết Phòng Ban</b>: mỗi phòng một chip ghi số đề nghị; rê chuột lên chip để xem mã phiếu và số còn phải cấp.</li>
     <li>VPP đang nằm trong một <b>phiếu mua hàng chưa xong</b> có nhãn mã phiếu cạnh tên (bấm để mở) và ổ khoá
@@ -46,5 +46,5 @@
 <div class="ug-callout">
     <i class="fas fa-file-excel"></i>
     <div><span class="btn btn-sm btn-outline-success ug-ui"><i class="fas fa-file-excel mr-1"></i> Xuất Excel</span> xuất bảng
-        tổng hợp của khoảng ngày đang lọc, mỗi phòng một cột số lượng.</div>
+        tổng hợp của khoảng ngày đang lọc: mỗi phòng một cột số lượng, rồi Tổng Đề Nghị, Cần Mua, Phiếu Mua Hàng Đang Mở.</div>
 </div>

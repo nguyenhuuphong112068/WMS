@@ -581,7 +581,7 @@ class VppStocktakeController extends Controller
             'items' => $items->map(fn ($row) => [
                 'code' => $row->code,
                 'material_name' => $row->material_name ?: '—',
-                'sub' => (string) $row->manufacturer_short_name,
+                'sub' => '',
                 'location_code' => $row->location_code ?: '—',
                 'location_zone_type' => $row->location_zone_type ?? null,
                 'unit' => $row->unit,

@@ -76,7 +76,6 @@
                 <th style="width: 85px">Đã Cấp</th>
                 <th style="width: 95px">Còn Phải Cấp</th>
                 <th style="width: 95px" title="Tồn các lô còn hạn của kho, trừ phần đang giữ">Tồn Khả Dụng</th>
-                <th style="width: 90px" title="Ngưỡng tồn tối thiểu khai ở VPP Của Phòng của kho">Tồn Tối Thiểu</th>
                 <th style="width: 90px" title="Còn phải cấp + Tồn tối thiểu - Tồn khả dụng (không âm)">Cần Mua</th>
                 <th style="min-width: 220px">Chi Tiết Phòng Ban</th>
             </tr>
@@ -119,7 +118,6 @@
                     <td class="text-right align-middle text-success">{{ $row->issued > 0 ? $estNum($row->issued) : '—' }}</td>
                     <td class="text-right align-middle">{{ $row->open > 0 ? $estNum($row->open) : '—' }}</td>
                     <td class="text-right align-middle">{{ $estNum($row->stock) }}</td>
-                    <td class="text-right align-middle text-muted">{{ $row->min_stock > 0 ? $estNum($row->min_stock) : '—' }}</td>
                     <td class="text-right align-middle">
                         @if ($row->buy > 0)
                             <span class="vsum-buy">{{ $estNum($row->buy) }}</span>
@@ -140,7 +138,7 @@
                 </tr>
             @empty
                 <tr>
-                    <td colspan="{{ $vsCanCreate ? 12 : 11 }}" class="text-center text-muted py-4">
+                    <td colspan="{{ $vsCanCreate ? 11 : 10 }}" class="text-center text-muted py-4">
                         Không có đề nghị cấp phát VPP nào được duyệt từ {{ $vsFrom->format('d/m/Y') }} đến {{ $vsTo->format('d/m/Y') }}.
                     </td>
                 </tr>

@@ -19,7 +19,7 @@
                                 <option value="">-- Chọn VPP phòng đang dùng --</option>
                                 @foreach ($categories as $c)
                                     <option value="{{ $c->id }}">
-                                        {{ $c->code }} - {{ $c->material_name }} — {{ $c->manufacturer_short_name ?: $c->manufacturer_name }}
+                                        {{ $c->code }} - {{ $c->material_name }}
                                     </option>
                                 @endforeach
                             </select>

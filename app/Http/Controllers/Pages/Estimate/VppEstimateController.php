@@ -112,6 +112,8 @@ class VppEstimateController extends Controller
             'extras' => [],
             // Mua hàng VPP không có Ngày mong muốn / Ngày hẹn đáp ứng (bỏ 18/11/2026)
             'no_dates' => true,
+            // VPP không theo dõi nhà sản xuất (bỏ 18/12/2026)
+            'no_manufacturer' => true,
         ];
     }
 
@@ -583,7 +585,7 @@ class VppEstimateController extends Controller
 
     /**
      * XUẤT EXCEL TAB "TỔNG HỢP ĐỀ NGHỊ" - một dòng mỗi VPP, mỗi phòng đề nghị một cột số lượng, kèm
-     * Tổng đề nghị / Đã cấp / Còn phải cấp / Tồn khả dụng / Tồn tối thiểu / Cần mua theo khoảng ngày
+     * Tổng đề nghị / Cần mua theo khoảng ngày
      * duyệt đang lọc. Cách tính: App\Support\VppRequestSummary.
      */
     public function summaryExport(Request $request)
@@ -611,7 +613,7 @@ class VppEstimateController extends Controller
         $headers = array_merge(
             ['STT', 'Mã VPP', 'Tên VPP', 'ĐVT'],
             $departments->map(fn ($d) => $d->short)->all(),
-            ['Tổng Đề Nghị', 'Đã Cấp', 'Còn Phải Cấp', 'Tồn Khả Dụng', 'Tồn Tối Thiểu', 'Cần Mua', 'Phiếu Mua Hàng Đang Mở']
+            ['Tổng Đề Nghị', 'Cần Mua', 'Phiếu Mua Hàng Đang Mở']
         );
         $colCount = count($headers);
         $lastCol = \PhpOffice\PhpSpreadsheet\Cell\Coordinate::stringFromColumnIndex($colCount);
@@ -636,7 +638,7 @@ class VppEstimateController extends Controller
                 $values[] = isset($byDept[$d->id]) ? $byDept[$d->id]->requested : null;
             }
 
-            array_push($values, $row->requested, $row->issued, $row->open, $row->stock, $row->min_stock, $row->buy,
+            array_push($values, $row->requested, $row->buy,
                 collect($row->purchasing)->map(fn ($ref) => $ref['code'].' ('.$ref['status'].')')->implode(', '));
             $sheet->fromArray($values, null, 'A'.$r, true);
             $r++;

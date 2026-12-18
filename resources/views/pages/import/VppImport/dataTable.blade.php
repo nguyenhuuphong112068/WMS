@@ -139,10 +139,6 @@
                                         </td>
                                         <td>
                                             <div class="font-weight-bold">{{ $row->material_name ?: '—' }}</div>
-                                            <div class="md-sub small text-muted">
-                                                NSX:
-                                                {{ $row->manufacturer_short_name ?: ($row->manufacturer_name ?: '—') }}
-                                            </div>
                                         </td>
                                         <td class="text-right">
                                             <span class="imp-amount">{{ $impNum($row->amount) }}</span>

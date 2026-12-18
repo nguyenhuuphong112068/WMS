@@ -19,7 +19,7 @@
             </tr>
             <tr>
                 <td>Tồn theo mã VPP</td>
-                <td style="font-weight: 400">Gộp các lô theo VPP: <b>Tổng Tồn VPP</b>, hạn gần nhất, nhà sản xuất. Lọc được theo
+                <td style="font-weight: 400">Gộp các lô theo VPP: <b>Tổng Tồn VPP</b>, hạn gần nhất. Lọc được theo
                     nhóm mua hàng / phân loại của phòng.</td>
             </tr>
             <tr>

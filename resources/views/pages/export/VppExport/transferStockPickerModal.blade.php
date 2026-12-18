@@ -26,7 +26,7 @@
                                 <span class="input-group-text bg-white"><i class="fas fa-search text-muted"></i></span>
                             </div>
                             <input type="text" id="matStockSearchInput" class="form-control"
-                                placeholder="Tìm theo mã VPP, tên VPP, quy cách, nhà sản xuất...">
+                                placeholder="Tìm theo mã VPP, tên VPP, quy cách...">
                         </div>
                     </div>
                     <div class="col-md-4">
@@ -49,7 +49,6 @@
                                 <th style="width: 45px">STT</th>
                                 <th style="width: 110px">Mã VPP</th>
                                 <th style="min-width: 220px">Tên VPP</th>
-                                <th style="min-width: 160px">Nhà Sản Xuất</th>
                                 <th style="min-width: 140px">Phân Loại</th>
                                 <th style="width: 170px" class="text-right">Tồn Kho Phòng Nguồn</th>
                                 <th style="width: 80px" class="text-center">ĐVT</th>
@@ -57,7 +56,7 @@
                         </thead>
                         <tbody id="matStockPickerBody">
                             <tr>
-                                <td colspan="9" class="text-center text-muted py-4">Chọn phòng ban đang giữ VPP để xem danh mục.</td>
+                                <td colspan="7" class="text-center text-muted py-4">Chọn phòng ban đang giữ VPP để xem danh mục.</td>
                             </tr>
                         </tbody>
                     </table>
@@ -105,8 +104,7 @@
 
             $('#matStockPickerBody tr.mat-stock-row').each(function () {
                 var haystack = [
-                    $(this).data('code'), $(this).data('name'),
-                    $(this).data('manufacturer-name')
+                    $(this).data('code'), $(this).data('name')
                 ].join(' ').toLowerCase();
                 var stock = parseFloat($(this).data('stock')) || 0;
 
@@ -124,7 +122,7 @@
             var $body = $('#matStockPickerBody').empty();
 
             if (!rows.length) {
-                $body.append('<tr><td colspan="8" class="text-center text-muted py-4">' +
+                $body.append('<tr><td colspan="7" class="text-center text-muted py-4">' +
                     'Phòng ban này chưa khai VPP nào trong <b>Danh Mục &rarr; VPP Của Phòng</b>.</td></tr>');
                 $('#matStockVisibleCount').text('0 VPP');
 
@@ -144,13 +142,11 @@
                         ' data-category-id="' + row.id + '"' +
                         ' data-code="' + esc(row.code) + '"' +
                         ' data-name="' + esc(row.material_name) + '"' +
-                        ' data-manufacturer-name="' + esc(row.manufacturer_name) + '"' +
                         ' data-stock="' + row.remaining + '">' +
                         '<td class="text-center align-middle"><input type="checkbox" class="mat-stock-checkbox pick-check" value="' + row.id + '"></td>' +
                         '<td class="text-center align-middle text-muted">' + (index + 1) + '</td>' +
                         '<td class="align-middle"><span class="badge badge-secondary px-2 py-1" style="font-size: 0.82rem;">' + (esc(row.code) || '—') + '</span></td>' +
                         '<td class="align-middle font-weight-bold text-dark">' + esc(row.material_name) + '</td>' +
-                        '<td class="align-middle">' + (esc(row.manufacturer_name) || '—') + '</td>' +
                         '<td class="align-middle">' + (esc(row.classification_name) || '—') + '</td>' +
                         '<td class="text-right align-middle">' + stockCell + '</td>' +
                         '<td class="text-center align-middle">' + (esc(unit) || '—') + '</td>' +
@@ -184,7 +180,7 @@
             $('#matStockCheckAll').prop('checked', false);
             $('#matStockSearchInput').val('');
             $('#matStockFilter').val('all');
-            $('#matStockPickerBody').html('<tr><td colspan="8" class="text-center text-muted py-4">' +
+            $('#matStockPickerBody').html('<tr><td colspan="7" class="text-center text-muted py-4">' +
                 '<i class="fas fa-spinner fa-spin mr-1"></i> Đang tải danh mục VPP của phòng...</td></tr>');
             updateSelectedCount();
             $('#matStockPickerModal').modal('show');
@@ -192,7 +188,7 @@
             $.get(stockUrl, { department_id: departmentId })
                 .done(function (res) {
                     if (!res.ok) {
-                        $('#matStockPickerBody').html('<tr><td colspan="9" class="text-center text-danger py-4">' +
+                        $('#matStockPickerBody').html('<tr><td colspan="7" class="text-center text-danger py-4">' +
                             esc(res.message) + '</td></tr>');
 
                         return;
@@ -201,7 +197,7 @@
                     renderRows(res.rows || []);
                 })
                 .fail(function () {
-                    $('#matStockPickerBody').html('<tr><td colspan="9" class="text-center text-danger py-4">' +
+                    $('#matStockPickerBody').html('<tr><td colspan="7" class="text-center text-danger py-4">' +
                         'Không tải được danh mục VPP của phòng, vui lòng thử lại.</td></tr>');
                 });
         });

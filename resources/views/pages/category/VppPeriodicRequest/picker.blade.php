@@ -54,7 +54,7 @@
                             <span class="input-group-text"><i class="fas fa-search"></i></span>
                         </div>
                         <input type="search" class="form-control pr-picker-search"
-                            placeholder="Tìm nhanh theo mã, tên VPP, nhà sản xuất, thông tin kỹ thuật...">
+                            placeholder="Tìm nhanh theo mã, tên VPP, thông tin kỹ thuật...">
                         <div class="input-group-append">
                             <button type="button" class="btn btn-outline-secondary pr-picker-search-clear" title="Xoá nội dung tìm kiếm">
                                 <i class="fas fa-times"></i>
@@ -93,7 +93,6 @@
                                 <th class="text-center" style="width: 50px">STT</th>
                                 <th style="width: 110px">Mã VPP</th>
                                 <th style="min-width: 220px">Tên VPP</th>
-                                <th style="min-width: 160px">Nhà Sản Xuất</th>
                                 <th class="text-center" style="width: 80px">Đơn Vị</th>
                             </tr>
                         </thead>
@@ -111,8 +110,6 @@
                                     data-search="{{ mb_strtolower(implode(' ', array_filter([
                                         $category->code,
                                         $category->material_name,
-                                        $category->manufacturer_name,
-                                        $category->manufacturer_short_name,
                                     ]))) }}">
                                     <td class="text-center">
                                         <input type="checkbox" class="pr-picker-check" value="{{ $category->id }}">
@@ -123,12 +120,11 @@
                                         <span class="font-weight-bold">{{ $category->material_name ?: '—' }}</span>
                                         <span class="badge badge-success pr-picker-added">Đã có trong danh sách</span>
                                     </td>
-                                    <td class="md-sub">{{ $category->manufacturer_name ?: '—' }}</td>
                                     <td class="text-center">{{ $category->unit_short_name ?: '—' }}</td>
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="6" class="text-center md-empty py-4">
+                                    <td colspan="5" class="text-center md-empty py-4">
                                         {{ $isExternal
                                             ? 'Danh mục công ty chưa có VPP nào đã duyệt.'
                                             : 'Phòng chưa khai VPP nào ở tab "VPP Của Phòng".' }}
