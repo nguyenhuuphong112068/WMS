@@ -95,6 +95,7 @@
                         <th style="width: 100px">Mã Vật Tư</th>
                         <th style="width: 170px">Tên Vật Tư</th>
                         <th style="width: 150px">Nhà Sản Xuất</th>
+                        <th style="width: 120px">Part Number</th>
                         <th>Thông Tin Kỹ Thuật</th>
                         <th style="width: 130px">Phân Loại</th>
                         <th class="text-center" style="width: 65px">Đơn Vị</th>
@@ -123,6 +124,7 @@
                                     <span class="md-empty">—</span>
                                 @endif
                             </td>
+                            <td class="md-sub">{{ $row->category_part_number ?: '—' }}</td>
                             <td class="md-sub">{{ $row->category_technical_specification ?: '—' }}</td>
                             <td>
                                 @php $dmPriceChips = \App\Support\MaterialClassification::departmentChips($row); @endphp

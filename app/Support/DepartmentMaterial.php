@@ -204,6 +204,7 @@ class DepartmentMaterial
                 self::TABLE.'.*',
                 'material_categories.code as category_code',
                 'material_categories.technical_specification as category_technical_specification',
+                'material_categories.part_number as category_part_number',
                 'material_categories.classification as category_classification',
                 'material_categories.purchasing_department as category_purchasing_department',
                 'material_names.name as material_name',

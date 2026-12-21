@@ -45,5 +45,6 @@
 <div class="ug-callout">
     <i class="fas fa-info-circle"></i>
     <div>Tab làm việc trên <b>phòng ban đang chọn</b>. Không có bước duyệt; muốn ngừng dùng thì Khoá (bắt buộc ghi lý do).
-        Cột <b>Phòng Ban Đang Dùng</b> ở tab Danh mục công ty đọc từ chính các dòng khai ở đây.</div>
+        Cột <b>Phòng Ban Đang Dùng</b> ở tab Danh mục công ty đọc từ chính các dòng khai ở đây.
+        Cột <b>Part Number</b> và <b>Thông Tin Kỹ Thuật</b> lấy từ danh mục công ty (chỉ xem, sửa ở tab Danh mục vật tư công ty).</div>
 </div>
