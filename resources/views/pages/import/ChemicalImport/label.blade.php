@@ -15,6 +15,10 @@
 |
 | Số lượng nhãn cần in chọn trên thanh công cụ (pages.import.shared.labelToolbar) và
 | mỗi lần in được ghi vào audit log qua pages.import.chemicalImport.labelPrinted.
+|
+| In một hoặc GỘP nhiều mã xuất nhập: $items = [['import', 'qr', 'copies'], ...], mỗi mã một
+| khối .lbl-item (thanh công cụ chế độ $batch), có nút đổi sang Nhãn phụ cùng các mã. Giá trị
+| phụ thuộc từng mã (cỡ chữ tên / mã, cỡ ô QR) đặt inline / biến CSS trên từng .label.
 --}}
 
 @php
@@ -24,44 +28,26 @@
     $lblWidth = $label['width_mm'];
     $lblHeight = $label['height_mm'];
 
-    // Cột safety_warning lưu mảng mã dạng JSON (giống classification), in ra thành chữ nối bằng " - "
-    $lblWarningCodes = json_decode($import->safety_warning ?? '', true);
-    $lblWarningCodes = is_array($lblWarningCodes) ? $lblWarningCodes : [];
     $lblSafetyWarnings = \App\Support\ChemicalCompatibility::labels();
-    $lblWarningText = implode(' - ', array_map(fn ($code) => $lblSafetyWarnings[$code] ?? $code, $lblWarningCodes));
-    // Nhãn cảnh báo theo Sơ đồ lưu trữ GHS dài hơn bộ mã cũ: nhiều cảnh báo thì thu nhỏ chữ cho khỏi tràn dải
-    $lblWarningLength = mb_strlen($lblWarningText);
-    $lblWarningSize = $lblWarningLength > 110 ? 1.7 : ($lblWarningLength > 75 ? 2.0 : ($lblWarningLength > 45 ? 2.3 : 2.6));
 
-    // Tên hoá chất (chiếm trọn bề ngang nhãn) dài thì thu nhỏ chữ cho vừa thay vì tràn ra khỏi ô
-    $lblName = $import->chem_name ?: '';
-    $lblNameSize = mb_strlen($lblName) > 50 ? 2.4 : (mb_strlen($lblName) > 34 ? 2.9 : 3.5);
-
-    // Mã xuất nhập nằm dưới QR, trong ô hẹp bằng bề rộng ô QR: giữ trên 1 dòng, mã dài thì thu nhỏ chữ
-    $lblCodeLength = mb_strlen((string) $import->code);
-    $lblCodeSize = $lblCodeLength > 17 ? 1.25 : ($lblCodeLength > 14 ? 1.45 : 1.7);
-
-    // $qrSize = cạnh phần MÃ QR (mm), chưa tính vùng trắng. Bề rộng ảnh SVG phải cộng
-    // thêm viền để phần mã in ra đúng $qrSize mm dù QR bao nhiêu module.
+    // $qrSize = cạnh phần MÃ QR (mm), chưa tính vùng trắng - cùng cho mọi nhãn
     $qrSize = $label['qr_size_mm'] ?? 12;
-    $qrModules = $qr['modules'] ?? 0;
-    $qrBorder = $qr['border'] ?? 0;
-    $qrBoxMm = $qrModules ? round($qrSize * ($qrModules + 2 * $qrBorder) / $qrModules, 2) : $qrSize;
     $qrLogoMm = round($qrSize * 0.2, 2);     // logo Stella ~20% cạnh mã (an toàn với ECC Q)
-    $qrCellMm = round($qrBoxMm + 2, 1);      // ô chứa QR: ảnh QR + lề 1mm mỗi bên (dòng mã nằm dưới)
 
     // Giá trị dài (người nhập) thì thu nhỏ chữ, cho xuống 2 dòng thay vì bị cắt
     $lblValSize = function ($value) {
         $n = mb_strlen(trim((string) $value));
         return $n > 30 ? 1.7 : ($n > 22 ? 1.9 : ($n > 16 ? 2.2 : 2.5));
     };
+
+    $lblFirst = $items->first()['import'];
 @endphp
 <!DOCTYPE html>
 <html lang="vi">
 
 <head>
     <meta charset="utf-8">
-    <title>Nhãn lô hoá chất - {{ $import->code }}</title>
+    <title>Nhãn lô hoá chất - {{ $items->count() > 1 ? $items->count() . ' mã' : $lblFirst->code }}</title>
     <link rel="icon" type="image/png" href="{{ asset('img/iconstella.svg') }}">
 
     <style>
@@ -130,7 +116,6 @@
             flex: 1;
             align-items: center;
             text-align: center;
-            font-size: {{ $lblNameSize }}mm;
             font-weight: 700;
             line-height: 1.15;
         }
@@ -208,7 +193,7 @@
         }
 
         .qr {
-            width: {{ $qrCellMm }}mm;
+            width: var(--qr-cell);
             flex: none;
             display: flex;
             flex-direction: column;
@@ -219,8 +204,8 @@
         /* Ảnh QR + logo Stella chồng chính giữa */
         .qr-wrap {
             position: relative;
-            width: {{ $qrBoxMm }}mm;
-            height: {{ $qrBoxMm }}mm;
+            width: var(--qr-box);
+            height: var(--qr-box);
         }
 
         .qr-wrap svg {
@@ -249,7 +234,6 @@
         .qr-code {
             width: 100%;
             text-align: center;
-            font-size: {{ $lblCodeSize }}mm;
             font-weight: 700;
             margin-top: 0.4mm;
             white-space: nowrap;
@@ -293,9 +277,13 @@
 <body>
 
     @include('pages.import.shared.labelToolbar', [
-        'importId' => $import->id,
+        'batch' => true,
+        'typeSwitch' => [
+            ['label' => 'Nhãn lô', 'url' => route('pages.import.chemicalImport.label', ['ids' => $ids]), 'active' => true],
+            ['label' => 'Nhãn phụ', 'url' => route('pages.import.chemicalImport.subLabel', ['ids' => $ids]), 'active' => false],
+        ],
         'logUrl' => route('pages.import.chemicalImport.labelPrinted'),
-        'backUrl' => route('pages.import.chemicalImport.list'),
+        'backUrl' => route('pages.import.chemicalImport.list', ['tab' => 'book']),
         'maxCopies' => $maxCopies,
         'lblWidth' => $lblWidth,
         'lblHeight' => $lblHeight,
@@ -303,65 +291,96 @@
         'printerNote' => 'Chọn máy in nhãn Zebra ZD421.',
     ])
 
-    {{-- Bọc để thanh công cụ nhân bản nhãn ra đúng số lượng người dùng chọn --}}
-    <div id="labelStack">
-        <div class="label">
+    {{-- Mỗi mã xuất nhập một khối; thanh công cụ dựng đầu khối (số nhãn, bỏ mã) và nhân bản khi in --}}
+    <div id="labelItems">
+        @foreach ($items as $lblItem)
+            @php
+                $import = $lblItem['import'];
+                $qr = $lblItem['qr'];
 
-            <div class="row form-no">
-                <div class="cell">{{ $label['form_no'] }}</div>
-            </div>
+                // Cột safety_warning lưu mảng mã dạng JSON (giống classification), in ra thành chữ nối bằng " - "
+                $lblWarningCodes = json_decode($import->safety_warning ?? '', true);
+                $lblWarningCodes = is_array($lblWarningCodes) ? $lblWarningCodes : [];
+                $lblWarningText = implode(' - ', array_map(fn ($code) => $lblSafetyWarnings[$code] ?? $code, $lblWarningCodes));
+                // Nhãn cảnh báo theo Sơ đồ lưu trữ GHS dài hơn bộ mã cũ: nhiều cảnh báo thì thu nhỏ chữ cho khỏi tràn dải
+                $lblWarningLength = mb_strlen($lblWarningText);
+                $lblWarningSize = $lblWarningLength > 110 ? 1.7 : ($lblWarningLength > 75 ? 2.0 : ($lblWarningLength > 45 ? 2.3 : 2.6));
 
-            <div class="row" style="height: 8mm">
-                <div class="cell name">{{ $lblName ?: '—' }}</div>
-            </div>
+                // Tên hoá chất (chiếm trọn bề ngang nhãn) dài thì thu nhỏ chữ cho vừa thay vì tràn ra khỏi ô
+                $lblName = $import->chem_name ?: '';
+                $lblNameSize = mb_strlen($lblName) > 50 ? 2.4 : (mb_strlen($lblName) > 34 ? 2.9 : 3.5);
 
-            <div class="row">
-                <div class="cell warning" style="flex: 1; font-size: {{ $lblWarningSize }}mm">{{ $lblWarningText }}</div>
-            </div>
+                // Mã xuất nhập nằm dưới QR, trong ô hẹp bằng bề rộng ô QR: giữ trên 1 dòng, mã dài thì thu nhỏ chữ
+                $lblCodeLength = mb_strlen((string) $import->code);
+                $lblCodeSize = $lblCodeLength > 17 ? 1.25 : ($lblCodeLength > 14 ? 1.45 : 1.7);
 
-            <div class="row bottom">
-                <div class="info">
-                    <div class="line">
-                        <div class="cell"><span class="caption">Ngày Nhập</span></div>
-                        <div class="cell">
-                            <span class="value">{{ $lblDate($import->imported_date) }}</span>
-                        </div>
+                // Bề rộng ảnh SVG phải cộng thêm viền để phần mã in ra đúng $qrSize mm dù QR bao nhiêu module
+                $qrModules = $qr['modules'] ?? 0;
+                $qrBorder = $qr['border'] ?? 0;
+                $qrBoxMm = $qrModules ? round($qrSize * ($qrModules + 2 * $qrBorder) / $qrModules, 2) : $qrSize;
+                $qrCellMm = round($qrBoxMm + 2, 1);      // ô chứa QR: ảnh QR + lề 1mm mỗi bên (dòng mã nằm dưới)
+            @endphp
+            <div class="lbl-item" data-id="{{ $import->id }}" data-code="{{ $import->code }}"
+                data-name="{{ $lblName }}" data-copies="{{ $lblItem['copies'] }}">
+                <div class="label" style="--qr-box: {{ $qrBoxMm }}mm; --qr-cell: {{ $qrCellMm }}mm">
+
+                    <div class="row form-no">
+                        <div class="cell">{{ $label['form_no'] }}</div>
                     </div>
-                    <div class="line">
-                        <div class="cell"><span class="caption">Hạn Dùng NSX</span></div>
-                        <div class="cell">
-                            <span class="value">{{ $lblDate($import->expired_date) }}</span>
-                        </div>
+
+                    <div class="row" style="height: 8mm">
+                        <div class="cell name" style="font-size: {{ $lblNameSize }}mm">{{ $lblName ?: '—' }}</div>
                     </div>
-                    <div class="line">
-                        <div class="cell"><span class="caption">Người Nhập</span></div>
-                        <div class="cell">
-                            <span class="value" style="font-size: {{ $lblValSize($import->imported_by) }}mm">{{ $import->imported_by }}</span>
-                        </div>
+
+                    <div class="row">
+                        <div class="cell warning" style="flex: 1; font-size: {{ $lblWarningSize }}mm">{{ $lblWarningText }}</div>
                     </div>
-                    <div class="line">
-                        <div class="cell"><span class="caption">Vị Trí</span></div>
-                        <div class="cell">
-                            <span class="value" style="font-size: {{ $lblValSize($import->location_code) }}mm">{{ $import->location_code ?: '—' }}</span>
+
+                    <div class="row bottom">
+                        <div class="info">
+                            <div class="line">
+                                <div class="cell"><span class="caption">Ngày Nhập</span></div>
+                                <div class="cell">
+                                    <span class="value">{{ $lblDate($import->imported_date) }}</span>
+                                </div>
+                            </div>
+                            <div class="line">
+                                <div class="cell"><span class="caption">Hạn Dùng NSX</span></div>
+                                <div class="cell">
+                                    <span class="value">{{ $lblDate($import->expired_date) }}</span>
+                                </div>
+                            </div>
+                            <div class="line">
+                                <div class="cell"><span class="caption">Người Nhập</span></div>
+                                <div class="cell">
+                                    <span class="value" style="font-size: {{ $lblValSize($import->imported_by) }}mm">{{ $import->imported_by }}</span>
+                                </div>
+                            </div>
+                            <div class="line">
+                                <div class="cell"><span class="caption">Vị Trí</span></div>
+                                <div class="cell">
+                                    <span class="value" style="font-size: {{ $lblValSize($import->location_code) }}mm">{{ $import->location_code ?: '—' }}</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="qr">
+                            @if (!empty($qr['svg']))
+                                <div class="qr-wrap">
+                                    {!! $qr['svg'] !!}
+                                    <span class="qr-logo-box">
+                                        @include('pages.import.shared.labelLogo')
+                                    </span>
+                                </div>
+                            @else
+                                <span class="qr-empty">Mã "{{ $import->code }}" không tạo được QR</span>
+                            @endif
+                            <div class="qr-code" style="font-size: {{ $lblCodeSize }}mm">{{ $import->code }}</div>
                         </div>
                     </div>
                 </div>
-
-                <div class="qr">
-                    @if (!empty($qr['svg']))
-                        <div class="qr-wrap">
-                            {!! $qr['svg'] !!}
-                            <span class="qr-logo-box">
-                                @include('pages.import.shared.labelLogo')
-                            </span>
-                        </div>
-                    @else
-                        <span class="qr-empty">Mã "{{ $import->code }}" không tạo được QR</span>
-                    @endif
-                    <div class="qr-code">{{ $import->code }}</div>
-                </div>
             </div>
-        </div>
+        @endforeach
     </div>
 
 </body>

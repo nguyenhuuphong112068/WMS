@@ -3,6 +3,8 @@
 
 @php
     $impToday = \Carbon\Carbon::today();
+    // Ô tick in nhãn gộp: chỉ phòng bật "In nhãn" + người có quyền in nhãn
+    $impLabelPick = \App\Support\LabelPrint::enabled() && user_can('import_chemical_label');
 @endphp
 
 <div class="content-wrapper">
@@ -58,11 +60,25 @@
 
                 @include('pages.shared.classificationFilter', ['clsTarget' => 'mdTable'])
 
+                @if ($impLabelPick)
+                    @include('pages.import.shared.labelBatch', [
+                        'lbButtons' => [
+                            ['label' => 'In nhãn lô', 'icon' => 'fas fa-tag', 'url' => route($impRoute . 'label')],
+                            ['label' => 'In nhãn phụ', 'icon' => 'fas fa-tags', 'url' => route($impRoute . 'subLabel')],
+                        ],
+                    ])
+                @endif
+
                 <div class="table-responsive">
                     <table id="mdTable" class="table table-bordered table-hover w-100" data-server-paged>
                         <thead>
                             <tr>
-                                <th class="text-center" style="width: 60px">STT</th>
+                                <th class="text-center" style="width: 60px">
+                                    @if ($impLabelPick)
+                                        <input type="checkbox" class="lbl-pick-all lbl-pick-cell mx-auto" title="Chọn / bỏ chọn mọi dòng để in nhãn">
+                                    @endif
+                                    STT
+                                </th>
                                 <th style="width: 130px">Mã Xuất Nhập</th>
                                 <th>Hoá Chất</th>
                                 <th style="width: 130px">Loại Nhập</th>
@@ -99,7 +115,12 @@
                                 @endphp
                                 {{-- data-classification để bộ lọc Phụ lục / Nhóm hoá chất nhận ra dòng này --}}
                                 <tr data-classification="{{ $impCls($row->category_id) }}">
-                                    <td class="text-center">{{ $datas->firstItem() + $loop->index }}</td>
+                                    <td class="text-center">
+                                        @if ($impLabelPick)
+                                            <input type="checkbox" class="lbl-pick lbl-pick-cell mx-auto" value="{{ $row->id }}" title="Chọn để in nhãn cùng các mã khác">
+                                        @endif
+                                        {{ $datas->firstItem() + $loop->index }}
+                                    </td>
                                     <td>
                                         <span class="imp-code"
                                             style="--chip: {{ $rowCodeBadge['bg'] }}; --chip-text: {{ $rowCodeBadge['text'] }}">{{ $row->code }}</span>
@@ -115,6 +136,9 @@
                                         </div>
                                         <div class="md-sub">
                                             <span class="md-tag">{{ $row->category_code ?: '—' }}</span>
+                                            @if ($row->manufacturer_code)
+                                                <span class="md-tag ml-1" title="Code nhà sản xuất">NSX: {{ $row->manufacturer_code }}</span>
+                                            @endif
                                             @if ($row->is_microbiological_chemicals)
                                                 <span class="imp-flag ml-1">Vi sinh</span>
                                             @endif
@@ -213,6 +237,7 @@
                                                             'is_microbiological_chemicals' => $row->is_microbiological_chemicals,
                                                             'batch_no' => $row->batch_no,
                                                             'supplier_id' => $row->supplier_id,
+                                                            'manufacturer_code' => $row->manufacturer_code,
                                                             'location_id' => $row->location_id,
                                                             'location_id_text' => \App\Support\CategoryLookup::locationLabel($row, 'location_code'),
                                                             'location_id_zone' => $row->location_zone_type,

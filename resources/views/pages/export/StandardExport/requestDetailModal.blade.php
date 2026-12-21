@@ -320,6 +320,9 @@
                 </div>
 
                 <div class="modal-footer py-2">
+                    <a href="{{ route('pages.export.standardExport.requestExport', ['id' => $req->id]) }}" class="btn btn-outline-success mr-auto">
+                        <i class="fas fa-file-excel mr-1"></i> Xuất Excel
+                    </a>
                     <button type="button" class="btn btn-secondary" data-dismiss="modal">Đóng</button>
                     @if ($req->status === 'draft' && user_can('export_standard_request'))
                         <button type="button" class="btn btn-warning" data-dismiss="modal" data-toggle="modal" data-target="#requestEditModal_{{ $req->id }}">

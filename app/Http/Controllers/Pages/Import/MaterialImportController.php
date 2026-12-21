@@ -285,8 +285,9 @@ class MaterialImportController extends Controller
     /**
      * Trang in nhãn dán lô vật tư (mã QR). Mở tab mới, chọn số lượng nhãn rồi bấm In.
      *
-     * Số lượng nhãn chọn ngay trên trang in (nhân bản nhãn bằng JS) nên không nạp lại
-     * trang; lúc bấm In, trang gọi labelPrinted() để ghi audit log.
+     * In một mã (?id=, nút in ở từng dòng) hoặc GỘP nhiều mã (?ids=1,2,3 - tick chọn ở Sổ
+     * nhập). Mỗi mã một khối, số nhãn riêng, mặc định 1 nhãn: nhập "Số lần nhập" = N tạo N lô
+     * (N mã) nên tick cả N lô là đủ N nhãn. Lúc bấm In, trang gọi labelPrinted() để ghi audit log.
      */
     public function label(Request $request)
     {
@@ -296,8 +297,9 @@ class MaterialImportController extends Controller
         }
 
         $departmentId = $this->departmentId();
+        $ids = \App\Support\LabelPrint::ids($request);
 
-        $row = DB::table(self::TABLE)
+        $rows = DB::table(self::TABLE)
             ->leftJoin('material_categories', self::TABLE.'.category_id', '=', 'material_categories.id')
             ->leftJoin('material_names', 'material_categories.material_names_id', '=', 'material_names.id')
             ->tap(fn ($query) => DepartmentMaterial::joinUnit($query, $departmentId, self::TABLE.'.category_id'))
@@ -309,20 +311,28 @@ class MaterialImportController extends Controller
                 'units.short_name as unit_short_name',
                 'locations.code as location_code'
             )
-            ->where(self::TABLE.'.id', $request->id)
+            ->whereIn(self::TABLE.'.id', $ids)
             ->where(self::TABLE.'.department_id', $departmentId)
-            ->first();
+            ->get()
+            ->keyBy('id');
 
-        if (! $row) {
+        // Giữ đúng thứ tự người dùng chọn ở Sổ nhập
+        $items = collect($ids)->map(fn ($id) => $rows->get($id))->filter()->values();
+
+        if ($items->isEmpty()) {
             abort(404, 'Không tìm thấy phiếu nhập vật tư.');
         }
 
         return view('pages.import.MaterialImport.label', [
-            'import' => $row,
+            'items' => $items->map(fn ($row) => [
+                'import' => $row,
+                // ECC Q (25%): chịu được logo Stella đè giữa mã. border 1 module: vùng
+                // trắng tối thiểu để QR gọn trong góc 1/4 nhãn.
+                'qr' => QrCode::render($row->code, 'Q', 1),
+                // Mỗi lô (mỗi mã xuất nhập) mặc định 1 nhãn
+                'copies' => 1,
+            ]),
             'label' => config('material.label'),
-            // ECC Q (25%): chịu được logo Stella đè giữa mã. border 1 module: vùng
-            // trắng tối thiểu để QR gọn trong góc 1/4 nhãn.
-            'qr' => QrCode::render($row->code, 'Q', 1),
             'maxCopies' => self::LABEL_MAX_COPIES,
         ]);
     }
@@ -330,8 +340,9 @@ class MaterialImportController extends Controller
     /**
      * GHI AUDIT LOG MỖI LẦN IN NHÃN VẬT TƯ.
      *
-     * Trang in gọi vào đây ngay trước khi mở hộp thoại In, kể cả khi người dùng bấm
-     * Ctrl+P thay vì nút In nhãn. Chỉ ghi nhật ký, không đụng vào dữ liệu phiếu nhập.
+     * Trang in gọi vào đây ngay trước khi gửi máy in / mở hộp thoại In, kể cả khi người
+     * dùng bấm Ctrl+P thay vì nút In nhãn. Chỉ ghi nhật ký, không đụng vào dữ liệu phiếu nhập.
+     * In gộp nhiều mã thì mỗi mã MỘT dòng nhật ký (items[i][id], items[i][copies]).
      *
      * Nhật ký lưu: in nhãn của vật tư nào (tên + mã xuất nhập), bao nhiêu nhãn và thời
      * điểm in - thời điểm chính là audittriallog.created_at, ghi thêm vào phần mô tả
@@ -345,37 +356,43 @@ class MaterialImportController extends Controller
         }
 
         $departmentId = $this->departmentId();
-        $copies = max(1, min(self::LABEL_MAX_COPIES, (int) $request->input('copies', 1)));
+        $copies = \App\Support\LabelPrint::logItems($request, self::LABEL_MAX_COPIES);
 
-        $row = DB::table(self::TABLE)
+        $rows = DB::table(self::TABLE)
             ->leftJoin('material_categories', self::TABLE.'.category_id', '=', 'material_categories.id')
             ->leftJoin('material_names', 'material_categories.material_names_id', '=', 'material_names.id')
             ->select(self::TABLE.'.id', self::TABLE.'.code', 'material_names.name as material_name')
-            ->where(self::TABLE.'.id', $request->id)
+            ->whereIn(self::TABLE.'.id', array_keys($copies))
             // Chỉ ghi nhận in nhãn của lô thuộc phòng ban đang chọn
             ->where(self::TABLE.'.department_id', $departmentId)
-            ->first();
+            ->get()
+            ->keyBy('id');
 
-        if (! $row) {
+        // Thiếu một lô nào thì không ghi lô nào, để trang in không in khi nhật ký chưa đủ
+        if (! $copies || $rows->count() !== count($copies)) {
             return response()->json(['ok' => false, 'message' => 'Không tìm thấy phiếu nhập vật tư cần in nhãn.'], 404);
         }
 
         $printedAt = now();
 
-        AuditTrialController::log(
-            'In nhãn',
-            self::TABLE,
-            $row->id,
-            'NA',
-            'In nhãn vật tư: '.($row->material_name ?: '(chưa có tên)')
-                .' | Mã xuất nhập: '.$row->code
-                .' | Số lượng nhãn: '.$copies
-                .' | Thời điểm in: '.$printedAt->format('d/m/Y H:i:s')
-        );
+        foreach ($copies as $id => $n) {
+            $row = $rows->get($id);
+
+            AuditTrialController::log(
+                'In nhãn',
+                self::TABLE,
+                $row->id,
+                'NA',
+                'In nhãn vật tư: '.($row->material_name ?: '(chưa có tên)')
+                    .' | Mã xuất nhập: '.$row->code
+                    .' | Số lượng nhãn: '.$n
+                    .' | Thời điểm in: '.$printedAt->format('d/m/Y H:i:s')
+            );
+        }
 
         return response()->json([
             'ok' => true,
-            'copies' => $copies,
+            'copies' => array_sum($copies),
             'printedAt' => $printedAt->format('d/m/Y H:i:s'),
         ]);
     }

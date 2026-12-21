@@ -3,6 +3,8 @@
 
 @php
     $impToday = \Carbon\Carbon::today();
+    // Ô tick in nhãn gộp: chỉ phòng bật "In nhãn" + người có quyền in nhãn
+    $impLabelPick = \App\Support\LabelPrint::enabled() && user_can('import_material_label');
 @endphp
 
 <div class="content-wrapper">
@@ -49,11 +51,24 @@
                     ],
                 ])
 
+                @if ($impLabelPick)
+                    @include('pages.import.shared.labelBatch', [
+                        'lbButtons' => [
+                            ['label' => 'In nhãn', 'icon' => 'fas fa-qrcode', 'url' => route($impRoute . 'label')],
+                        ],
+                    ])
+                @endif
+
                 <div class="table-responsive">
                     <table id="mdTable" class="table table-bordered table-hover w-100" data-server-paged>
                         <thead>
                             <tr>
-                                <th class="text-center" style="width: 45px">STT</th>
+                                <th class="text-center" style="width: 45px">
+                                    @if ($impLabelPick)
+                                        <input type="checkbox" class="lbl-pick-all lbl-pick-cell mx-auto" title="Chọn / bỏ chọn mọi dòng để in nhãn">
+                                    @endif
+                                    STT
+                                </th>
                                 <th style="width: 165px">Mã Xuất Nhập</th>
                                 <th>Vật Tư</th>
                                 <th style="width: 130px">Loại Nhập</th>

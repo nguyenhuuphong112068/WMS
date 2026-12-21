@@ -60,7 +60,7 @@ class PermissionMatrix
     /** Thứ tự dòng nhóm con trong một card module */
     private const SUB_GROUP_ORDER = [
         'Vật Tư', 'VPP', 'Hoá Chất', 'Chất Chuẩn', 'Dùng Chung',
-        'Trình Ký Liên Phòng Ban', 'Trình Ký Liên Phòng Ban VPP', 'Khởi Tạo Dữ Liệu', 'Phân Quyền', 'Lịch Sử & Audit Trail',
+        'Trình Ký Liên Phòng Ban', 'Trình Ký Liên Phòng Ban VPP', 'Phân Quyền', 'Lịch Sử & Audit Trail',
     ];
 
     /**
@@ -351,7 +351,6 @@ class PermissionMatrix
             // Màn Trình Ký Đề Nghị Liên Phòng Ban có bộ quyền riêng (materData_transferSign_*)
             str_contains($name, '_transferSign_') => 'Trình Ký Liên Phòng Ban',
             str_contains($name, '_vppTransferSign_') => 'Trình Ký Liên Phòng Ban VPP',
-            str_contains($name, '_initialData_') => 'Khởi Tạo Dữ Liệu',
             str_contains($name, '_material_') => 'Vật Tư',
             str_contains($name, '_vpp_') => 'VPP',
             str_contains($name, '_chemical_') => 'Hoá Chất',

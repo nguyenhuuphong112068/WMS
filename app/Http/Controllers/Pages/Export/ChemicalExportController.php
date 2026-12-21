@@ -2376,6 +2376,8 @@ class ChemicalExportController extends Controller
                 'internal_expired_date' => $fullTransfer ? null : $sourceImport->internal_expired_date,
                 'is_microbiological_chemicals' => $sourceImport->is_microbiological_chemicals,
                 'supplier_id' => $sourceImport->supplier_id,
+                // Code NSX (bắt buộc ở Nhập Hoá Chất) đi theo lô
+                'manufacturer_code' => $sourceImport->manufacturer_code ?? null,
                 'imported_date' => $receivedAt->format('Y-m-d'),
                 'imported_by' => $this->actor(),
                 'location_id' => $destLocationId,
@@ -2409,6 +2411,7 @@ class ChemicalExportController extends Controller
                 'internal_expired_date' => $fullTransfer ? null : $sourceImport->internal_expired_date,
                 'is_microbiological_chemicals' => $sourceImport->is_microbiological_chemicals,
                 'supplier_id' => $sourceImport->supplier_id,
+                'manufacturer_code' => $sourceImport->manufacturer_code ?? null,
                 'location_id' => $destLocationId,
                 'note' => 'Nhận chuyển liên phòng ban từ '.$bDeptName.', mã gốc '.$sourceImport->code.'.',
                 'status_id' => 1,

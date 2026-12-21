@@ -33,14 +33,6 @@ class ZoneType
         'rejected' => 'Loại Bỏ/Chờ Huỷ',
     ];
 
-    /**
-     * Tên cũ của phân loại (trước khi đổi tên) - bộ nạp file Khởi Tạo Dữ Liệu vẫn hiểu khi
-     * file Excel điền theo tên cũ. 06/11/2026: "Chờ Quyết Định" -> "Cách Ly Chờ Quyết Định".
-     */
-    public const LEGACY_LABELS = [
-        'Chờ Quyết Định' => 'pending',
-    ];
-
     /** Màu mặc định của từng phân loại, dùng khi mục định khu chưa chọn màu riêng. */
     public const DEFAULT_COLORS = [
         'reserve' => '#3B82F6',

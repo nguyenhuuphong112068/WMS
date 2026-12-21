@@ -15,6 +15,8 @@
                      tính tồn dự kiến (checkImpThreshold), tránh cộng trùng số lượng cũ --}}
                 <input type="hidden" name="original_category_id" value="{{ old('original_category_id') }}">
                 <input type="hidden" name="original_amount" value="{{ old('original_amount') }}">
+                {{-- Code NSX đang lưu của phiếu: vẫn chọn lại được dù Code đó đã bị sửa ở DM Hoá Chất Công Ty --}}
+                <input type="hidden" name="original_manufacturer_code" value="{{ old('original_manufacturer_code') }}">
                 <div class="modal-body">
 
                     <div class="form-row">
@@ -35,6 +37,10 @@
                                 <span class="md-error">{{ $bag->first('category_id') }}</span>
                             @endif
                             <small class="md-sub">Chỉ đổi được sang hoá chất phòng đã khai ở tab <b>Hoá Chất Của Phòng</b>. Đổi sang hoá chất khác thì mã xuất nhập sẽ được cấp lại theo hoá chất mới.</small>
+                        </div>
+
+                        <div class="form-group col-md-4">
+                            @include('pages.import.ChemicalImport.portalCodeField')
                         </div>
 
                         <div class="form-group col-md-4">

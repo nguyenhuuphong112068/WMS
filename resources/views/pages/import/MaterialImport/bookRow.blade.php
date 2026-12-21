@@ -4,7 +4,7 @@
 | Tách riêng để confirmCheck() render lại đúng dòng vừa kiểm tra rồi trả về cho modal Xác
 | nhận kiểm tra (gửi ngầm) thay vào bảng, không phải tải lại cả trang.
 |
-| Biến vào: $row, $stt, $attachments (gom theo material_import_id), $historyCounts,
+| Biến vào: $row, $stt, ($impLabelPick - ô tick in nhãn gộp, thiếu thì tự tính), $attachments (gom theo material_import_id), $historyCounts,
 |           $impNum, $impDate, $impToday, $impRoute
 --}}
 @php
@@ -23,7 +23,12 @@
     $rowCodeBadge = \App\Support\ZoneType::badge($row->location_id, $row->location_zone_type ?? null, $row->location_color ?? null);
 @endphp
 <tr data-import-id="{{ $row->id }}">
-    <td class="text-center">{{ $stt }}</td>
+    <td class="text-center">
+        @if ($impLabelPick ?? (\App\Support\LabelPrint::enabled() && user_can('import_material_label')))
+            <input type="checkbox" class="lbl-pick lbl-pick-cell mx-auto" value="{{ $row->id }}" title="Chọn để in nhãn cùng các mã khác">
+        @endif
+        {{ $stt }}
+    </td>
     <td>
         <div class="imp-code font-weight-bold"
             style="--chip: {{ $rowCodeBadge['bg'] }}; --chip-text: {{ $rowCodeBadge['text'] }}">{{ $row->code }}</div>
@@ -138,13 +143,13 @@
 
             {{-- Chỉ phòng bật "In nhãn" (Dữ Liệu Gốc > Phòng Ban) mới in nhãn --}}
             @if (\App\Support\LabelPrint::enabled())
-                <a class="btn btn-sm btn-outline-secondary" target="_blank"
-                    title="In nhãn dán lô vật tư (mã QR) - chọn được số lượng nhãn cần in"
-                    @perm('import_material_label')
+                @perm('import_material_label')
+                    <a class="btn btn-sm btn-outline-secondary" target="_blank"
+                        title="In nhãn dán lô vật tư (mã QR) - chọn được số lượng nhãn cần in"
                         href="{{ route($impRoute . 'label', ['id' => $row->id]) }}">
                         <i class="fas fa-qrcode"></i>
                     </a>
-                    @endperm
+                @endperm
             @endif
         </div>
     </td>

@@ -111,6 +111,8 @@ Route::prefix('/export')
             Route::post('requestUnuse', 'requestUnuse')->name('requestUnuse');
             Route::post('requestDestroy', 'requestDestroy')->name('requestDestroy');
             Route::get('getIssuedStandards', 'getIssuedStandards')->name('getIssuedStandards');
+            // Xuất Excel một phiếu đề nghị cấp phát chuẩn nội bộ (nút ở modal chi tiết phiếu)
+            Route::get('requestExport', 'requestExport')->name('requestExport');
             Route::get('getCategoryInfo', 'getCategoryInfo')->name('getCategoryInfo');
 
             // Đề nghị cấp phát chuẩn LIÊN PHÒNG BAN: A đề nghị -> B cấp phát (trừ tồn B) -> A nhận (tạo tồn A)

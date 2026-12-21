@@ -117,23 +117,6 @@ return [
             'route' => 'pages.materData.consumptionObject.list', 'perm' => md_perm('consumptionObject', 'view'),
             'keywords' => 'thiet bi cal dong bo tan suat'],
     ],
-    'Quản trị' => [
-        ['id' => 'khoi-tao-du-lieu', 'file' => 'initialData', 'title' => 'Khởi Tạo Dữ Liệu', 'icon' => 'fas fa-file-import',
-            'route' => 'pages.materData.initialData.list', 'perm' => 'materData_initialData_upload',
-            'keywords' => 'excel file mau nap ton dau ky dinh kem upload theo doi tien do',
-            // Mở việc đầu tiên đã có file nộp (giai đoạn 2 - 4) kèm lịch sử nộp, để ảnh có nút Xem / Tải;
-            // chưa có file nào thì mở tab Giai đoạn 3
-            'shots' => [['name' => 'khoi-tao-du-lieu', 'clip' => '.content-wrapper', 'maxHeight' => 1100,
-                'js' => "(() => { var \$b = $('.btn-idt-preview').filter(function () { return !$(this).closest('#idtStage1').length; }).first();"
-                    ." if (!\$b.length) { $('.idt-stage-tabs a[href=\"#idtStage3\"]').tab('show'); return; }"
-                    ." var \$g = \$b.closest('.idt-group'); $('.idt-stage-tabs a[href=\"#' + \$b.closest('.tab-pane').attr('id') + '\"]').tab('show');"
-                    ." $('.idt-company-filter .btn').filter(function () { return $(this).data('company') === \$g.data('company'); }).click();"
-                    ." $('#idtSearch').val(String(\$g.data('name')).split(' - ')[0]).trigger('input');"
-                    ." \$b.closest('.idt-task').find('.btn-idt-history').click(); })()"]],
-            // Hộp thoại Xem file: dùng file Giai đoạn 1 (tổ chức) để ảnh không chứa thông tin cá nhân người dùng
-            'extraShots' => [['name' => 'khoi-tao-du-lieu-xem', 'url' => '/materData/initialData', 'clip' => '.modal.show .modal-content', 'pad' => 0, 'afterJs' => 2500,
-                'js' => "$('.idt-stage-tabs a[href=\"#idtStage1\"]').tab('show'); $('#idtStage1 .btn-idt-preview').first().click()"]]],
-    ],
     'Hỗ trợ' => [
         ['id' => 'loi-thuong-gap', 'file' => 'faq', 'title' => 'Lỗi Thường Gặp', 'icon' => 'fas fa-question-circle'],
     ],

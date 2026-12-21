@@ -17,6 +17,9 @@
 </div>
 <p>Lưu tạm xong hệ thống mở tab <b>Chưa gửi</b>, gửi đề nghị xong mở tab <b>Chờ xử lý</b>. Phiếu vừa cấp / từ chối xong mục cuối trong
     modal chi tiết thì số đếm chuyển sang tab <b>Đã xử lý</b> ngay, dòng của phiếu chuyển tab ở lần tải trang sau.</p>
+<p>Ở mọi trạng thái, bấm <span class="btn btn-sm btn-outline-success ug-ui"><i class="fas fa-file-excel mr-1"></i> Xuất Excel</span>
+    ở chân modal chi tiết phiếu để tải file .xlsx gồm thông tin phiếu và các dòng đề nghị (chất chuẩn, SL đề nghị / cấp phát, mã ống,
+    sản phẩm, chỉ tiêu, KNV, trạng thái, người / ngày cấp).</p>
 
 <h3>Tổ lập đề nghị</h3>
 <ol class="ug-steps">
@@ -29,7 +32,7 @@
         trùng tên. Hoặc bấm <span class="btn btn-sm btn-outline-info ug-ui"><i class="fas fa-boxes-stacked mr-1"></i> Danh mục chuẩn tồn của phòng</span>
         để tick nhiều chuẩn cùng lúc, hoặc bấm <span class="btn btn-sm btn-outline-success ug-ui"><i class="fas fa-box-open mr-1"></i> Theo sản phẩm - chỉ tiêu</span>
         để thêm các chất chuẩn của một gói đã khai ở <a href="#theo-san-pham">Danh sách chất chuẩn theo sản phẩm</a>:
-        chọn gói, bỏ tick chất chuẩn không cần rồi bấm <b>Thêm Vào Đề Nghị</b>. Mỗi chất chuẩn thành một dòng, điền sẵn
+        chọn gói, xem cột <b>Tồn</b> (tồn của phòng và số ống còn), bỏ tick chất chuẩn không cần rồi bấm <b>Thêm Vào Đề Nghị</b>. Mỗi chất chuẩn thành một dòng, điền sẵn
         <b>Số Lượng ĐN</b> theo lượng gợi ý, <b>Tên Sản Phẩm</b> và <b>Chỉ Tiêu</b> theo gói; Quy cách, Nhà sản xuất, ĐVT tự nạp như khi
         chọn tay. Dòng đã có cùng chất chuẩn và cùng tên sản phẩm thì bỏ qua. Nút này có cả trong hộp thoại Điều chỉnh đề nghị.
         @include('pages.userGuide.shared.shot', ['src' => 'img/userGuide/standard/de-nghi-noi-bo-theo-san-pham.png', 'caption' => 'Chọn gói Sản phẩm - Chỉ tiêu, tick các chất chuẩn cần đề nghị'])

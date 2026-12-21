@@ -59,6 +59,7 @@ class ChemicalImportController extends Controller
         'is_microbiological_chemicals' => 'Hoá chất vi sinh',
         'batch_no' => 'Số lô',
         'supplier_id' => 'Nhà cung cấp',
+        'manufacturer_code' => 'Code NSX',
         'location_id' => 'Vị trí lưu trữ',
         'note' => 'Ghi chú',
     ];
@@ -170,6 +171,13 @@ class ChemicalImportController extends Controller
             ]];
         })->toArray();
 
+        // Code NSX đã khai báo Cổng TTQG ở DM Hoá Chất Công Ty: [category_id => [code, ...]] -
+        // ô Code NSX (bắt buộc) của modal Nhập / Điều chỉnh chỉ cho chọn trong danh sách này
+        $portalCodes = collect(\App\Support\ChemicalPortalDeclaration::summary($categories->pluck('id')->all()))
+            ->map(fn ($info) => $info['codes'])
+            ->filter()
+            ->all();
+
         $attachments = DB::table(self::ATTACHMENT_TABLE)
             ->whereIn('chemical_import_id', $datas->pluck('id'))
             ->orderBy('id', 'asc')
@@ -184,6 +192,7 @@ class ChemicalImportController extends Controller
             'datas' => $datas,
             'categories' => $categories,
             'categoryDefaults' => $categoryDefaults,
+            'portalCodes' => $portalCodes,
             'attachments' => $attachments,
             // Nhóm NĐ 24/2026 suy tự động theo mã danh mục (thay cột classification đã bỏ)
             'classificationCodes' => \App\Support\ChemicalClassification::codesByCategory(),
@@ -240,7 +249,11 @@ class ChemicalImportController extends Controller
         return $this->labelPage($request, 'pages.import.ChemicalImport.subLabel', config('chemical.sub_label'));
     }
 
-    /** Trang in nhãn lô / nhãn phụ của một phiếu nhập. $label = khổ nhãn khai ở config/chemical.php. */
+    /**
+     * Trang in nhãn lô / nhãn phụ của một phiếu nhập (?id=) hoặc GỘP nhiều phiếu (?ids=1,2,3 -
+     * tick chọn ở Sổ nhập). $label = khổ nhãn khai ở config/chemical.php. Mỗi mã một khối, số
+     * nhãn riêng, mặc định 1 nhãn mỗi lô (mỗi mã xuất nhập).
+     */
     private function labelPage(Request $request, string $view, array $label)
     {
         // Chỉ phòng bật "In nhãn" (Dữ Liệu Gốc > Phòng Ban) mới in nhãn
@@ -248,7 +261,9 @@ class ChemicalImportController extends Controller
             abort(403, \App\Support\LabelPrint::MESSAGE);
         }
 
-        $row = DB::table(self::TABLE)
+        $ids = \App\Support\LabelPrint::ids($request);
+
+        $rows = DB::table(self::TABLE)
             ->leftJoin('chemical_categories', self::TABLE.'.category_id', '=', 'chemical_categories.id')
             ->leftJoin('chem_names', 'chemical_categories.chem_names_id', '=', 'chem_names.id')
             ->tap(fn ($query) => DepartmentChemical::joinUnit($query, $this->departmentId(), self::TABLE.'.category_id'))
@@ -263,21 +278,30 @@ class ChemicalImportController extends Controller
                 'locations.code as location_code',
                 'locations.zone_type as location_zone_type'
             )
-            ->where(self::TABLE.'.id', $request->id)
+            ->whereIn(self::TABLE.'.id', $ids)
             // Chỉ in được nhãn lô của phòng ban đang chọn
             ->where(self::TABLE.'.department_id', $this->departmentId())
-            ->first();
+            ->get()
+            ->keyBy('id');
 
-        if (! $row) {
+        // Giữ đúng thứ tự người dùng chọn ở Sổ nhập
+        $items = collect($ids)->map(fn ($id) => $rows->get($id))->filter()->values();
+
+        if ($items->isEmpty()) {
             abort(404, 'Không tìm thấy phiếu nhập cần in nhãn.');
         }
 
         return view($view, [
-            'import' => $row,
+            'items' => $items->map(fn ($row) => [
+                'import' => $row,
+                // ECC Q (25%): chịu được logo Stella đè giữa mã. border 1 module: vùng trắng tối
+                // thiểu để QR gọn trong góc nhãn.
+                'qr' => QrCode::render($row->code, 'Q', 1),
+                // Mỗi lô (mỗi mã xuất nhập) mặc định 1 nhãn
+                'copies' => 1,
+            ]),
+            'ids' => $items->pluck('id')->implode(','),
             'label' => $label,
-            // ECC Q (25%): chịu được logo Stella đè giữa mã. border 1 module: vùng trắng tối
-            // thiểu để QR gọn trong góc nhãn.
-            'qr' => QrCode::render($row->code, 'Q', 1),
             'maxCopies' => self::LABEL_MAX_COPIES,
         ]);
     }
@@ -285,8 +309,9 @@ class ChemicalImportController extends Controller
     /**
      * GHI AUDIT LOG MỖI LẦN IN NHÃN HOÁ CHẤT.
      *
-     * Trang in gọi vào đây ngay trước khi mở hộp thoại In, kể cả khi người dùng bấm
-     * Ctrl+P thay vì nút In nhãn. Chỉ ghi nhật ký, không đụng vào dữ liệu phiếu nhập.
+     * Trang in gọi vào đây ngay trước khi gửi máy in / mở hộp thoại In, kể cả khi người
+     * dùng bấm Ctrl+P thay vì nút In nhãn. Chỉ ghi nhật ký, không đụng vào dữ liệu phiếu nhập.
+     * In gộp nhiều mã thì mỗi mã MỘT dòng nhật ký (items[i][id], items[i][copies]).
      *
      * Nhãn phụ gọi kèm ?type=sub, nhật ký ghi rõ "In nhãn phụ".
      *
@@ -302,38 +327,44 @@ class ChemicalImportController extends Controller
         }
 
         $departmentId = $this->departmentId();
-        $copies = max(1, min(self::LABEL_MAX_COPIES, (int) $request->input('copies', 1)));
+        $copies = \App\Support\LabelPrint::logItems($request, self::LABEL_MAX_COPIES);
 
-        $row = DB::table(self::TABLE)
+        $rows = DB::table(self::TABLE)
             ->leftJoin('chemical_categories', self::TABLE.'.category_id', '=', 'chemical_categories.id')
             ->leftJoin('chem_names', 'chemical_categories.chem_names_id', '=', 'chem_names.id')
             ->select(self::TABLE.'.id', self::TABLE.'.code', 'chem_names.name as chem_name')
-            ->where(self::TABLE.'.id', $request->id)
+            ->whereIn(self::TABLE.'.id', array_keys($copies))
             // Chỉ ghi nhận in nhãn của lô thuộc phòng ban đang chọn
             ->where(self::TABLE.'.department_id', $departmentId)
-            ->first();
+            ->get()
+            ->keyBy('id');
 
-        if (! $row) {
+        // Thiếu một lô nào thì không ghi lô nào, để trang in không in khi nhật ký chưa đủ
+        if (! $copies || $rows->count() !== count($copies)) {
             return response()->json(['ok' => false, 'message' => 'Không tìm thấy phiếu nhập cần in nhãn.'], 404);
         }
 
         $printedAt = now();
 
-        AuditTrialController::log(
-            'In nhãn',
-            self::TABLE,
-            $row->id,
-            'NA',
-            ($request->query('type') === 'sub' ? 'In nhãn phụ hoá chất: ' : 'In nhãn hoá chất: ')
-                .($row->chem_name ?: '(chưa có tên)')
-                .' | Mã xuất nhập: '.$row->code
-                .' | Số lượng nhãn: '.$copies
-                .' | Thời điểm in: '.$printedAt->format('d/m/Y H:i:s')
-        );
+        foreach ($copies as $id => $n) {
+            $row = $rows->get($id);
+
+            AuditTrialController::log(
+                'In nhãn',
+                self::TABLE,
+                $row->id,
+                'NA',
+                ($request->query('type') === 'sub' ? 'In nhãn phụ hoá chất: ' : 'In nhãn hoá chất: ')
+                    .($row->chem_name ?: '(chưa có tên)')
+                    .' | Mã xuất nhập: '.$row->code
+                    .' | Số lượng nhãn: '.$n
+                    .' | Thời điểm in: '.$printedAt->format('d/m/Y H:i:s')
+            );
+        }
 
         return response()->json([
             'ok' => true,
-            'copies' => $copies,
+            'copies' => array_sum($copies),
             'printedAt' => $printedAt->format('d/m/Y H:i:s'),
         ]);
     }
@@ -744,7 +775,7 @@ class ChemicalImportController extends Controller
         $importedDate = $current->imported_date ? \Carbon\Carbon::parse($current->imported_date)->format('Y-m-d') : null;
 
         // Phiếu chưa kiểm tra thì định khu vẫn bị giới hạn trong khu Biệt Trữ/Chờ kiểm tra
-        $rules = $this->rules($departmentId, $importedDate, false, (bool) $current->is_checked) + [
+        $rules = $this->rules($departmentId, $importedDate, false, (bool) $current->is_checked, $current) + [
             'reason' => ['required', 'max:500'],
         ];
 
@@ -1036,6 +1067,7 @@ class ChemicalImportController extends Controller
                     'Hạn sử dụng' => $date($row->expired_date),
                     'Hạn nội bộ' => $date($row->internal_expired_date),
                     'Nhà cung cấp' => $row->supplier_name ?: '—',
+                    'Code NSX' => $row->manufacturer_code ?: '—',
                     'Vị trí lưu trữ' => $row->location_code ?: '—',
                     'Hoá đơn' => $row->invoice_number ? $row->invoice_number.' ('.$date($row->invoice_date).')' : '—',
                     'Hoá chất vi sinh' => $row->is_microbiological_chemicals ? 'Có' : 'Không',
@@ -1174,6 +1206,7 @@ class ChemicalImportController extends Controller
             'is_microbiological_chemicals' => $row->is_microbiological_chemicals,
             'batch_no' => $row->batch_no,
             'supplier_id' => $row->supplier_id,
+            'manufacturer_code' => $row->manufacturer_code,
             'location_id' => $row->location_id,
             'note' => $row->note,
             'status_id' => $row->status_id,
@@ -1371,7 +1404,11 @@ class ChemicalImportController extends Controller
      * Phiếu CHƯA kiểm tra chỉ được định khu vào vị trí zone_type = 'quarantine' (Biệt
      * Trữ/Chờ kiểm tra); vị trí lưu trữ thật chỉ định khu ở bước Xác nhận kiểm tra.
      */
-    private function rules(int $departmentId, ?string $importedDate = null, bool $isCreate = false, bool $isChecked = false): array
+    /**
+     * $current: phiếu đang điều chỉnh (null khi tạo mới) - giữ nguyên Code NSX đã lưu thì vẫn nhận
+     * dù Code đó sau này bị sửa ở DM Hoá Chất Công Ty.
+     */
+    private function rules(int $departmentId, ?string $importedDate = null, bool $isCreate = false, bool $isChecked = false, ?object $current = null): array
     {
         $locationRule = Rule::exists('locations', 'id')
             ->where(fn ($q) => \App\Support\LocationShare::scope($q, $departmentId, ''))
@@ -1396,6 +1433,8 @@ class ChemicalImportController extends Controller
             'expired_date' => ['nullable', 'date', 'after_or_equal:'.($importedDate ?: now()->format('Y-m-d'))],
             'batch_no' => ['nullable', 'max:100'],
             'supplier_id' => ['nullable', 'exists:suppliers,id'],
+            // Code NSX bắt buộc, chỉ nhận Code đã khai báo Cổng TTQG của đúng mã danh mục đang chọn
+            'manufacturer_code' => ['required', 'max:100', $this->manufacturerCodeRule($current)],
             // Chỉ nhận vị trí thuộc ĐÚNG phòng ban đang chọn và còn hiệu lực:
             // exists:locations,id không thôi thì sửa request là gán được vị trí của phòng khác
             'location_id' => ['nullable', $locationRule],
@@ -1411,6 +1450,43 @@ class ChemicalImportController extends Controller
         return $rules;
     }
 
+    /**
+     * Code NSX phải nằm trong các Code đã khai báo Cổng TTQG (chemical_portal_declarations) của mã
+     * danh mục đang chọn. Điều chỉnh phiếu mà giữ nguyên hoá chất + Code đang lưu thì vẫn nhận.
+     */
+    private function manufacturerCodeRule(?object $current): \Closure
+    {
+        return function ($attribute, $value, $fail) use ($current) {
+            $categoryId = (int) request('category_id');
+            $code = mb_strtolower(trim((string) $value));
+
+            if (! $categoryId || $code === '') {
+                return;
+            }
+
+            if ($current && (int) $current->category_id === $categoryId
+                && mb_strtolower(trim((string) $current->manufacturer_code)) === $code) {
+                return;
+            }
+
+            $codes = \App\Support\ChemicalPortalDeclaration::summary([$categoryId])[$categoryId]['codes'] ?? [];
+
+            if (! $codes) {
+                $fail('Hoá chất này chưa khai báo Code NSX ở Danh Mục Hoá Chất Công Ty (cột Khai Báo Cổng TT Quốc Gia) nên chưa nhập được.');
+
+                return;
+            }
+
+            foreach ($codes as $declared) {
+                if (mb_strtolower($declared) === $code) {
+                    return;
+                }
+            }
+
+            $fail('Code NSX "'.trim((string) $value).'" chưa khai báo cho hoá chất này ở Danh Mục Hoá Chất Công Ty.');
+        };
+    }
+
     private function payload(Request $request): array
     {
         return [
@@ -1422,6 +1498,7 @@ class ChemicalImportController extends Controller
             'is_microbiological_chemicals' => $request->boolean('is_microbiological_chemicals'),
             'batch_no' => $this->nullIfBlank($request->batch_no),
             'supplier_id' => $request->supplier_id ? (int) $request->supplier_id : null,
+            'manufacturer_code' => $this->nullIfBlank($request->manufacturer_code),
             'location_id' => $request->location_id ? (int) $request->location_id : null,
             'note' => $this->nullIfBlank($request->note),
         ];
@@ -1451,6 +1528,8 @@ class ChemicalImportController extends Controller
             'expired_date.after_or_equal' => 'Hạn sử dụng phải từ ngày nhập trở đi.',
             'batch_no.max' => 'Số lô tối đa 100 ký tự.',
             'supplier_id.exists' => 'Nhà cung cấp được chọn không tồn tại.',
+            'manufacturer_code.required' => 'Vui lòng chọn Code NSX (đã khai báo ở Danh Mục Hoá Chất Công Ty).',
+            'manufacturer_code.max' => 'Code NSX tối đa 100 ký tự.',
             'note.max' => 'Ghi chú tối đa 500 ký tự.',
             'attachments.*.max' => 'Mỗi file đính kèm không được vượt quá 10MB.',
         ];

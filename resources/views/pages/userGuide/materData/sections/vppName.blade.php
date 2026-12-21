@@ -12,6 +12,5 @@
 <div class="ug-callout">
     <i class="fas fa-info-circle"></i>
     <div>Tên mới ở trạng thái <span class="ug-chip is-warn">Chờ duyệt</span>, chỉ chọn được ở Danh Mục VPP sau khi được duyệt.
-        Sửa một tên đã duyệt sẽ đưa tên đó về chờ duyệt lại. Có thể nạp nhiều tên một lần qua
-        <a href="#khoi-tao-du-lieu">Khởi Tạo Dữ Liệu</a> (sheet <b>37. Tên VPP</b>).</div>
+        Sửa một tên đã duyệt sẽ đưa tên đó về chờ duyệt lại.</div>
 </div>

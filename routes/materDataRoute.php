@@ -18,7 +18,6 @@ use App\Http\Controllers\Pages\MaterData\ConsumptionObjectController;
 use App\Http\Controllers\Pages\MaterData\DepartmentClassificationController;
 use App\Http\Controllers\Pages\MaterData\DepartmentController;
 use App\Http\Controllers\Pages\MaterData\GroupController;
-use App\Http\Controllers\Pages\MaterData\InitialDataController;
 use App\Http\Controllers\Pages\MaterData\MaterialNameController;
 use App\Http\Controllers\Pages\MaterData\VppNameController;
 use App\Http\Controllers\Pages\MaterData\MaterialSignFlowController;
@@ -261,20 +260,5 @@ Route::prefix('/materData')
             Route::post('deActive', 'deActive')->name('deActive');
             Route::post('approve', 'approve')->name('approve');
             Route::post('reject', 'reject')->name('reject');
-        });
-
-        // Khởi Tạo Dữ Liệu: Admin tải file Excel mẫu; phòng ban đính kèm file đã điền. Admin tổng hợp, làm sạch rồi nạp bằng lệnh wms:initial-data
-        Route::prefix('/initialData')->name('initialData.')->controller(InitialDataController::class)->group(function () {
-            Route::get('', 'index')->name('list');
-            Route::get('template', 'template')->name('template');
-            // Phòng ban đính kèm file đã điền - chỉ lưu file cho Admin xem, không ghi DB nghiệp vụ
-            Route::post('upload', 'upload')->name('upload');
-            Route::get('download/{id}', 'download')->whereNumber('id')->name('download');
-            Route::get('preview/{id}', 'preview')->whereNumber('id')->name('preview');
-            Route::post('review', 'review')->name('review');
-            // Chỉ Admin (kiểm cứng trong controller, không qua bảng quyền)
-            Route::post('delete', 'destroy')->name('delete');
-            Route::post('skip', 'skip')->name('skip');
-            Route::post('deadline', 'deadline')->name('deadline');
         });
     });

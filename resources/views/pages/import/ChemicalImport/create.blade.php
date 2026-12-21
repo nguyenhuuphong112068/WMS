@@ -15,7 +15,7 @@
                 <div class="modal-body">
 
                     <div class="form-row">
-                        <div class="form-group col-md-12">
+                        <div class="form-group col-md-8">
                             <label>Hoá Chất <span class="text-danger">*</span></label>
                             <div class="d-flex align-items-center">
                                 <button type="button" class="btn btn-outline-info mr-2" style="flex-shrink: 0;" data-toggle="modal" data-target="#selectChemicalModal" title="Mở danh mục hoá chất phòng đang dùng để chọn">
@@ -39,6 +39,10 @@
                                 <span class="md-error d-block mt-1">{{ $bag->first('category_id') }}</span>
                             @endif
                             <small class="md-sub">Chỉ hiện hoá chất phòng đã khai ở tab <b>Hoá Chất Của Phòng</b>. Chất chưa khai thì không nhập vào kho được. Mã xuất nhập (HC + mã phòng ban + chuỗi ngẫu nhiên) được cấp tự động khi bấm Lưu.</small>
+                        </div>
+
+                        <div class="form-group col-md-4">
+                            @include('pages.import.ChemicalImport.portalCodeField')
                         </div>
 
                         <div class="col-md-12 mb-3 chem-info-box-wrap" style="display: none;">

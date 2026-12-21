@@ -39,16 +39,6 @@
     </div>
 </div>
 
-<div class="ug-callout">
-    <i class="fas fa-lightbulb"></i>
-    <div>
-        Hệ thống mới triển khai, cần nạp số lượng lớn? Quản trị viên có thể dùng
-        <a href="#khoi-tao-du-lieu">Khởi Tạo Dữ Liệu</a>: gửi file Excel mẫu theo từng giai đoạn cho các phòng ban điền
-        dữ liệu gốc, danh mục và tồn đầu kỳ (định khu tạo trên phần mềm trước), phòng ban đính kèm file đã điền, Admin tổng hợp rồi nạp một lần
-        thay vì nhập tay từng màn hình.
-    </div>
-</div>
-
 <h3>Ba nhóm màn hình theo cách hoạt động</h3>
 <ul>
     <li><span class="ug-chip is-warn">Có bước duyệt</span> - bản ghi mới thêm hoặc vừa sửa ở trạng thái

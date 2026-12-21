@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\DB;
  * hiệu lực khi có cả quyền nhóm (user_permission_names), nên mọi chỗ kiểm tra dùng quyền con: menu trái, nút
  * Thêm / Sửa / Duyệt / Từ chối / Khoá, bảng chờ duyệt ở Trang chủ, Cấu trúc kho.
  *
- * Màn có bộ quyền riêng (Trình Ký Liên Phòng Ban, Khởi Tạo Dữ Liệu) không nằm ở đây.
+ * Màn có bộ quyền riêng (Trình Ký Liên Phòng Ban) không nằm ở đây.
  */
 class MaterDataPermissions
 {

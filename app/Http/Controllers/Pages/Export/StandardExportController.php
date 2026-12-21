@@ -375,6 +375,11 @@ class StandardExportController extends Controller
             'purposes' => $purposes,
             // Gói Sản phẩm - Chỉ tiêu (Danh Mục Chất Chuẩn): thêm sẵn các dòng đề nghị cấp phát chuẩn nội bộ
             'productLists' => ProductList::rowsOfDepartment(ProductList::STANDARD, $departmentId, true),
+            // Cột "Tồn" của modal Thêm Theo Sản Phẩm - Chỉ Tiêu: tồn phòng theo chất chuẩn (cùng nguồn Danh Mục Chuẩn Tồn)
+            'productKitStock' => $inventoryByCategory->map(fn ($inv) => [
+                'remaining' => $inv['total_remaining'],
+                'tubes' => $inv['total_tubes'],
+            ]),
             'suppliers' => $suppliers,
             'units' => $units,
             'checkers' => $this->checkerOptions($departmentId),
@@ -598,6 +603,177 @@ class StandardExportController extends Controller
     /**
      * LẤY THÔNG TIN CATEGORY (QUI CÁCH, NSX, MỤC ĐÍCH)
      */
+    /**
+     * XUẤT EXCEL MỘT PHIẾU ĐỀ NGHỊ CẤP PHÁT CHUẨN NỘI BỘ
+     *
+     * Nút "Xuất Excel" ở chân modal chi tiết phiếu (requestDetailModal). Chỉ phiếu của phòng đang chọn.
+     * File gồm thông tin phiếu và các dòng đề nghị (chất chuẩn, SL đề nghị / cấp phát, mã ống, sản phẩm,
+     * chỉ tiêu, KNV, trạng thái, người / ngày cấp).
+     */
+    public function requestExport(Request $request)
+    {
+        $departmentId = $this->departmentId();
+
+        $req = DB::table('standard_request_lists')
+            ->leftJoin('groups', 'standard_request_lists.group_id', '=', 'groups.id')
+            ->leftJoin('deparments', 'standard_request_lists.department_id', '=', 'deparments.id')
+            ->where('standard_request_lists.id', (int) $request->query('id'))
+            ->where('standard_request_lists.department_id', $departmentId)
+            ->select('standard_request_lists.*', 'groups.name as group_name', 'deparments.name as department_name')
+            ->first();
+
+        if (! $req) {
+            return redirect()->back()->with('error', 'Không tìm thấy phiếu đề nghị cấp phát chuẩn của phòng đang chọn!');
+        }
+
+        $items = DB::table('standard_request_items')
+            ->leftJoin('standard_categories', 'standard_request_items.category_id', '=', 'standard_categories.id')
+            ->leftJoin('standard_names', 'standard_categories.chem_names_id', '=', 'standard_names.id')
+            ->leftJoin('standard_imports', 'standard_request_items.import_id', '=', 'standard_imports.id')
+            ->leftJoin('user_management', 'standard_request_items.analyst_id', '=', 'user_management.id')
+            ->leftJoin('purposes', 'standard_request_items.purpose_id', '=', 'purposes.id')
+            ->leftJoin('suppliers', 'standard_request_items.supplier_id', '=', 'suppliers.id')
+            ->leftJoin('manufacturers', 'standard_categories.manufacturers_id', '=', 'manufacturers.id')
+            ->where('standard_request_items.active', 1)
+            ->where('standard_request_items.request_list_id', $req->id)
+            ->orderBy('standard_request_items.id')
+            ->select(
+                'standard_request_items.*',
+                'standard_names.name as standard_name',
+                'standard_categories.code as category_code',
+                'standard_imports.batch_no',
+                DB::raw("CONCAT(user_management.fullName, ' (', user_management.userName, ')') as analyst_name"),
+                'purposes.name as purpose_name',
+                DB::raw('COALESCE(suppliers.name, manufacturers.name) as supplier_name')
+            )
+            ->get();
+
+        $statusLabels = [
+            'draft' => 'Lưu tạm', 'pending' => 'Chờ cấp phát', 'partial' => 'Cấp một phần', 'completed' => 'Đã cấp đủ',
+            'rejected' => 'Từ chối', 'issued' => 'Đã cấp', 'used' => 'Đã sử dụng', 'unused' => 'Không sử dụng',
+        ];
+        $date = fn ($value, $format = 'd/m/Y') => $value ? \Carbon\Carbon::parse($value)->format($format) : '';
+        $text = \PhpOffice\PhpSpreadsheet\Cell\DataType::TYPE_STRING;
+
+        $spreadsheet = new \PhpOffice\PhpSpreadsheet\Spreadsheet;
+        $spreadsheet->getDefaultStyle()->getFont()->setName('Arimo')->setSize(11);
+        $sheet = $spreadsheet->getActiveSheet();
+        $sheet->setTitle('Phiếu đề nghị');
+
+        $headers = ['STT', 'Mã DM', 'Chất Chuẩn', 'Qui Cách', 'Nhà Sản Xuất', 'Mục Đích', 'SL Đề Nghị', 'SL Cấp Phát',
+            'ĐVT', 'Mã Ống Chuẩn', 'Số Lô', 'Trả Chuẩn', 'Tên Sản Phẩm', 'Chỉ Tiêu', 'KNV', 'Trạng Thái',
+            'Người Cấp', 'Ngày Cấp', 'Ghi Chú'];
+        $lastCol = \PhpOffice\PhpSpreadsheet\Cell\Coordinate::stringFromColumnIndex(count($headers));
+
+        $sheet->setCellValue('A1', 'PHIẾU ĐỀ NGHỊ CẤP PHÁT CHUẨN');
+        $sheet->mergeCells('A1:'.$lastCol.'1');
+        $sheet->getStyle('A1')->getFont()->setBold(true)->setSize(14);
+        $sheet->getStyle('A1')->getAlignment()->setHorizontal('center');
+
+        $info = [
+            ['Mã phiếu:', $req->code, 'Trạng thái:', $statusLabels[$req->status] ?? $req->status],
+            ['Phòng ban:', $req->department_name, 'Người lập:', $req->updated_by ?: $req->created_by],
+            ['Tổ đề nghị:', $req->group_name, 'Ngày lập:', $date($req->created_at)],
+            ['Ngày mong muốn:', $date($req->needed_date), '', ''],
+        ];
+
+        if ($req->note) {
+            $info[] = ['Ghi chú:', $req->note, '', ''];
+        }
+
+        $r = 3;
+
+        foreach ($info as [$label1, $value1, $label2, $value2]) {
+            $sheet->setCellValue('A'.$r, $label1);
+            $sheet->mergeCells('A'.$r.':B'.$r);
+            $sheet->setCellValueExplicit('C'.$r, (string) $value1, $text);
+            $sheet->mergeCells('C'.$r.':F'.$r);
+            $sheet->setCellValue('G'.$r, $label2);
+            $sheet->mergeCells('G'.$r.':H'.$r);
+            $sheet->setCellValueExplicit('I'.$r, (string) $value2, $text);
+            $sheet->mergeCells('I'.$r.':L'.$r);
+            $sheet->getStyle('A'.$r)->getFont()->setBold(true);
+            $sheet->getStyle('G'.$r)->getFont()->setBold(true);
+            $r++;
+        }
+
+        $headRow = $r + 1;
+        $sheet->fromArray($headers, null, 'A'.$headRow);
+        $r = $headRow + 1;
+
+        foreach ($items as $i => $item) {
+            $sheet->fromArray([
+                $i + 1,
+                $item->category_code,
+                $item->standard_name,
+                $item->specification,
+                $item->supplier_name,
+                $item->purpose_name,
+                $item->requested_amount !== null ? (float) $item->requested_amount : null,
+                $item->issued_amount !== null ? (float) $item->issued_amount : null,
+                $item->issued_unit ?: $item->requested_unit,
+                null,
+                null,
+                $item->return_standard ? 'Có' : '',
+                $item->product_name,
+                $item->test_criteria,
+                $item->analyst_name,
+                $statusLabels[$item->status] ?? $item->status,
+                $item->issued_by,
+                $date($item->issued_at, 'd/m/Y H:i'),
+                $item->note,
+            ], null, 'A'.$r, true);
+            // Mã ống / số lô giữ dạng chữ (tránh Excel đổi số 0 đầu hoặc thành số mũ)
+            $sheet->setCellValueExplicit('J'.$r, (string) $item->import_code, $text);
+            $sheet->setCellValueExplicit('K'.$r, (string) $item->batch_no, $text);
+            $r++;
+        }
+
+        $lastRow = max($r - 1, $headRow);
+        $headStyle = $sheet->getStyle('A'.$headRow.':'.$lastCol.$headRow);
+        $headStyle->getFont()->setBold(true)->getColor()->setRGB('FFFFFF');
+        $headStyle->getFill()->setFillType(\PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID)->getStartColor()->setRGB('2E7BC4');
+        $headStyle->getAlignment()->setHorizontal('center')->setVertical('center')->setWrapText(true);
+        $sheet->getRowDimension($headRow)->setRowHeight(32);
+        $sheet->getStyle('A'.$headRow.':'.$lastCol.$lastRow)->getBorders()->getAllBorders()
+            ->setBorderStyle(\PhpOffice\PhpSpreadsheet\Style\Border::BORDER_THIN)->getColor()->setRGB('B7C9DB');
+
+        if ($lastRow > $headRow) {
+            $first = $headRow + 1;
+            $body = $sheet->getStyle('A'.$first.':'.$lastCol.$lastRow)->getAlignment();
+            $body->setVertical('center')->setWrapText(true);
+            $sheet->getStyle('G'.$first.':H'.$lastRow)->getNumberFormat()->setFormatCode('#,##0.####');
+
+            foreach (['A', 'B', 'D', 'I', 'L', 'P', 'R'] as $col) {
+                $sheet->getStyle($col.$first.':'.$col.$lastRow)->getAlignment()->setHorizontal('center');
+            }
+        }
+
+        $r = $lastRow + 2;
+        $sheet->setCellValue('A'.$r, 'Xuất lúc '.now()->format('d/m/Y H:i').' bởi '.$this->actor());
+        $sheet->mergeCells('A'.$r.':'.$lastCol.$r);
+        $sheet->getStyle('A'.$r)->getFont()->setItalic(true)->setSize(10);
+
+        foreach (['A' => 6, 'B' => 11, 'C' => 40, 'D' => 11, 'E' => 24, 'F' => 18, 'G' => 11, 'H' => 11,
+            'I' => 8, 'J' => 18, 'K' => 14, 'L' => 9, 'M' => 28, 'N' => 22, 'O' => 24, 'P' => 14,
+            'Q' => 20, 'R' => 16, 'S' => 28] as $col => $width) {
+            $sheet->getColumnDimension($col)->setWidth($width);
+        }
+
+        $sheet->freezePane('A'.($headRow + 1));
+        $sheet->getPageSetup()->setOrientation(\PhpOffice\PhpSpreadsheet\Worksheet\PageSetup::ORIENTATION_LANDSCAPE)
+            ->setFitToWidth(1)->setFitToHeight(0);
+
+        AuditTrialController::log('Xuất Excel', 'standard_request_lists', $req->id, null,
+            'Xuất Excel phiếu đề nghị cấp phát chuẩn '.$req->code.' ('.$items->count().' chất chuẩn)');
+
+        $fileName = 'DeNghiChuan_'.preg_replace('/[^A-Za-z0-9_-]+/', '_', (string) $req->code).'_'.now()->format('Ymd_His').'.xlsx';
+
+        return response()->streamDownload(function () use ($spreadsheet) {
+            (new \PhpOffice\PhpSpreadsheet\Writer\Xlsx($spreadsheet))->save('php://output');
+        }, $fileName, ['Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet']);
+    }
+
     public function getCategoryInfo(Request $request)
     {
         $categoryId = (int) $request->category_id;

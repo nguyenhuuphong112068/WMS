@@ -49,7 +49,5 @@
 
 <div class="ug-callout">
     <i class="fas fa-info-circle"></i>
-    <div>Không thấy menu hoặc nút cần dùng? Liên hệ quản trị viên để được cấp quyền phù hợp.
-        Ở màn hình <b>Khởi Tạo Dữ Liệu</b>: phòng ban tự tải file mẫu giai đoạn của phòng mình và cần quyền <b>Đính Kèm File Khởi Tạo Dữ Liệu</b>
-        để nộp file đã điền; tải file giai đoạn 1 / cả hệ thống, cập nhật trạng thái và xoá file chỉ dành cho <b>Admin</b>.</div>
+    <div>Không thấy menu hoặc nút cần dùng? Liên hệ quản trị viên để được cấp quyền phù hợp.</div>
 </div>

@@ -10,6 +10,7 @@
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\General\HomeController;
 use App\Http\Controllers\General\LabelPrinterController;
+use App\Http\Controllers\General\LotReportController;
 use App\Http\Controllers\General\PublicStockLookupController;
 use App\Http\Controllers\General\PrintTestController;
 use App\Http\Controllers\General\SwitchProductionController;
@@ -56,6 +57,10 @@ Route::get('/upload', [UploadDataController::class, 'index'])->name('upload.form
 Route::post('/import', [UploadDataController::class, 'import'])->name('upload.import');
 
 Route::post('/import_permission', [UploadDataController::class, 'import_permission'])->name('upload.import_permission');
+
+// Phiếu theo dõi sử dụng của một mã xuất nhập / mã ống chuẩn - mở khi bấm vào mã ở mọi trang (layout.lotLink)
+Route::get('/phieu-theo-doi/{code}', [LotReportController::class, 'show'])->name('lotReport')
+    ->where('code', '[A-Za-z0-9.\-]+')->middleware(CheckLogin::class);
 
 // Kiểm tra in nhãn qua Zebra Browser Print (trang chẩn đoán, mở trực tiếp trên máy trạm có máy in)
 Route::get('/print-test', [PrintTestController::class, 'index'])->name('printTest')->middleware(CheckLogin::class);

@@ -864,6 +864,9 @@
         {{-- Tiêu đề bảng dính khi cuộn (mọi bảng) --}}
         @include('layout.stickyHead')
 
+        {{-- Mã xuất nhập / mã ống chuẩn bấm được ở mọi trang -> Phiếu theo dõi sử dụng --}}
+        @include('layout.lotLink')
+
         {{-- Sửa / Khoá / Duyệt / Từ chối ở Dữ Liệu Gốc + Danh Mục: gửi ngầm, giữ bộ lọc & vị trí cuộn --}}
         @if (request()->routeIs('pages.materData.*', 'pages.category.*'))
                 @include('layout.softSubmit')

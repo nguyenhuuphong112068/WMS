@@ -18,6 +18,10 @@
 | QR (App\Support\QrCode) mức sửa lỗi Q để chịu được logo đè giữa. Số lượng nhãn chọn
 | trên thanh công cụ (pages.import.shared.labelToolbar), mỗi lần in ghi audit log qua
 | pages.import.materialImport.labelPrinted.
+|
+| In một hoặc GỘP nhiều mã xuất nhập: $items = [['import', 'qr', 'copies'], ...], mỗi mã một
+| khối .lbl-item (thanh công cụ chế độ $batch). Giá trị phụ thuộc từng mã (cỡ ô QR theo số
+| module, cỡ chữ tên) đặt inline / biến CSS trên từng .label.
 --}}
 
 @php
@@ -27,19 +31,9 @@
     $mediaW = $label['media_width_mm'] ?? $lblWidth;
     $mediaH = $label['media_height_mm'] ?? $lblHeight;
 
-    // $qrSize = cạnh phần MÃ QR (mm), chưa tính vùng trắng. Bề rộng ảnh SVG phải cộng
-    // thêm viền để phần mã in ra đúng $qrSize mm dù QR bao nhiêu module.
+    // $qrSize = cạnh phần MÃ QR (mm), chưa tính vùng trắng - cùng cho mọi nhãn
     $qrSize = $label['qr_size_mm'] ?? 16;
-    $qrModules = $qr['modules'] ?? 0;
-    $qrBorder = $qr['border'] ?? 0;
-    $qrBoxMm = $qrModules ? round($qrSize * ($qrModules + 2 * $qrBorder) / $qrModules, 2) : $qrSize;
     $qrLogoMm = round($qrSize * 0.2, 2);     // logo Stella ~20% cạnh mã (an toàn với ECC Q)
-
-    // Ô chứa QR ở góc dưới phải: đủ rộng cho ảnh QR + dòng mã đọc được bên dưới
-    $qrCellMm = (int) ceil($qrBoxMm + 3);
-
-    $lblName = $import->material_name ?: '';
-    $lblNameSize = mb_strlen($lblName) > 40 ? 2.8 : (mb_strlen($lblName) > 26 ? 3.4 : 4.2);
 
     // Cỡ chữ khởi điểm theo độ dài; còn tràn ô thì script fit cuối trang thu nhỏ tiếp
     $lblValSize = function ($value) {
@@ -47,15 +41,7 @@
         return $n > 40 ? 1.6 : ($n > 24 ? 1.8 : ($n > 16 ? 2.0 : 2.3));
     };
 
-    $lblPurpose = trim((string) ($import->purpose ?? ''));
-
-    // Lưới 2x2 cạnh QR, đọc theo hàng: Vị trí | Ngày nhập, Người nhập | Hạn dùng
-    $lblCells = [
-        'Vị Trí' => $import->location_code ?: '—',
-        'Ngày Nhập' => $lblDate($import->imported_date) ?: '—',
-        'Người Nhập' => $import->imported_by ?: '—',
-        'Hạn Dùng' => $lblDate($import->expired_date) ?: '—',
-    ];
+    $lblFirst = $items->first()['import'];
 
     // Biểu tượng Stella (viewBox 60x53): dùng ở góc trên trái ô tên và giữa mã QR
     $lblLogoPath = 'm116.5 2718.38-23.354 11.12v5.06a8.664 8.664 0 0 0 8.573 8.75h16.125a1.175 1.175 0 0 1 0 2.35h-16.125a8.664 8.664 0 0 0 -8.573 8.75v11.29a1.153 1.153 0 1 1 -2.305 0v-11.29a8.664 8.664 0 0 0 -8.572-8.75h-16.114a1.175 1.175 0 0 1 0-2.35h16.114a8.664 8.664 0 0 0 8.572-8.75v-5.06l-23.341-11.12a3.861 3.861 0 0 0 -5.5 3.56v29.21a5.167 5.167 0 0 0 2.52 4.45l24.963 14.7a4.944 4.944 0 0 0 5.038 0l24.963-14.7a5.167 5.167 0 0 0 2.519-4.45v-29.21a3.861 3.861 0 0 0 -5.503-3.56z';
@@ -66,7 +52,7 @@
 
 <head>
     <meta charset="utf-8">
-    <title>Nhãn lô vật tư - {{ $import->code }}</title>
+    <title>Nhãn lô vật tư - {{ $items->count() > 1 ? $items->count() . ' mã' : $lblFirst->code }}</title>
     <link rel="icon" type="image/png" href="{{ asset('img/iconstella.svg') }}">
 
     <style>
@@ -116,7 +102,6 @@
             align-items: center;
             justify-content: center;
             text-align: center;
-            font-size: {{ $lblNameSize }}mm;
             font-weight: 700;
             line-height: 1.15;
             word-break: break-word;
@@ -150,7 +135,7 @@
         /* ---------- Giữa: lưới 2x2 (trái) + QR (phải), cao bằng ô QR ---------- */
         .mid {
             display: flex;
-            flex: 0 0 {{ $qrCellMm }}mm;
+            flex: 0 0 var(--qr-cell);
             border-bottom: 0.25mm solid #000;
         }
 
@@ -212,7 +197,7 @@
         }
 
         .qr {
-            width: {{ $qrCellMm }}mm;
+            width: var(--qr-cell);
             flex: none;
             display: flex;
             flex-direction: column;
@@ -224,8 +209,8 @@
         /* Ảnh QR + logo Stella chồng chính giữa */
         .qr-wrap {
             position: relative;
-            width: {{ $qrBoxMm }}mm;
-            height: {{ $qrBoxMm }}mm;
+            width: var(--qr-box);
+            height: var(--qr-box);
         }
 
         .qr-wrap svg { width: 100%; height: 100%; display: block; }
@@ -286,9 +271,9 @@
 <body>
 
     @include('pages.import.shared.labelToolbar', [
-        'importId' => $import->id,
+        'batch' => true,
         'logUrl' => route('pages.import.materialImport.labelPrinted'),
-        'backUrl' => route('pages.import.materialImport.list'),
+        'backUrl' => route('pages.import.materialImport.list', ['tab' => 'book']),
         'maxCopies' => $maxCopies,
         'lblWidth' => $lblWidth,
         'lblHeight' => $lblHeight,
@@ -297,55 +282,85 @@
         'dpi' => $label['dpi'] ?? 203,
     ])
 
-    {{-- Bọc để thanh công cụ nhân bản nhãn ra đúng số lượng người dùng chọn --}}
-    <div id="labelStack">
-        <div class="label">
-            <div class="name">
-                <span class="name-brand">
-                    <svg viewBox="0 0 60 53" xmlns="http://www.w3.org/2000/svg">
-                        <path fill="#000" fill-rule="evenodd" transform="translate(-62 -2718)" d="{{ $lblLogoPath }}" />
-                    </svg>
-                    <span>STELLA</span>
-                </span>
-                <span>{{ $lblName ?: '—' }}</span>
-            </div>
+    {{-- Mỗi mã xuất nhập một khối; thanh công cụ dựng đầu khối (số nhãn, bỏ mã) và nhân bản khi in --}}
+    <div id="labelItems">
+        @foreach ($items as $lblItem)
+            @php
+                $import = $lblItem['import'];
+                $qr = $lblItem['qr'];
 
-            <div class="mid">
-                <div class="grid">
-                    @foreach ($lblCells as $lblCaption => $lblValue)
-                        <div class="cell" data-fit>
-                            <span class="caption">{{ $lblCaption }}</span>
-                            <span class="value {{ $lblCaption === 'Người Nhập' ? '' : 'nowrap' }}" style="font-size: {{ $lblValSize($lblValue) }}mm">{{ $lblValue }}</span>
+                // Bề rộng ảnh SVG phải cộng thêm viền để phần mã in ra đúng $qrSize mm dù QR bao nhiêu module
+                $qrModules = $qr['modules'] ?? 0;
+                $qrBorder = $qr['border'] ?? 0;
+                $qrBoxMm = $qrModules ? round($qrSize * ($qrModules + 2 * $qrBorder) / $qrModules, 2) : $qrSize;
+
+                // Ô chứa QR ở góc dưới phải: đủ rộng cho ảnh QR + dòng mã đọc được bên dưới
+                $qrCellMm = (int) ceil($qrBoxMm + 3);
+
+                $lblName = $import->material_name ?: '';
+                $lblNameSize = mb_strlen($lblName) > 40 ? 2.8 : (mb_strlen($lblName) > 26 ? 3.4 : 4.2);
+
+                $lblPurpose = trim((string) ($import->purpose ?? ''));
+
+                // Lưới 2x2 cạnh QR, đọc theo hàng: Vị trí | Ngày nhập, Người nhập | Hạn dùng
+                $lblCells = [
+                    'Vị Trí' => $import->location_code ?: '—',
+                    'Ngày Nhập' => $lblDate($import->imported_date) ?: '—',
+                    'Người Nhập' => $import->imported_by ?: '—',
+                    'Hạn Dùng' => $lblDate($import->expired_date) ?: '—',
+                ];
+            @endphp
+            <div class="lbl-item" data-id="{{ $import->id }}" data-code="{{ $import->code }}"
+                data-name="{{ $lblName }}" data-copies="{{ $lblItem['copies'] }}">
+                <div class="label" style="--qr-box: {{ $qrBoxMm }}mm; --qr-cell: {{ $qrCellMm }}mm">
+                    <div class="name" style="font-size: {{ $lblNameSize }}mm">
+                        <span class="name-brand">
+                            <svg viewBox="0 0 60 53" xmlns="http://www.w3.org/2000/svg">
+                                <path fill="#000" fill-rule="evenodd" transform="translate(-62 -2718)" d="{{ $lblLogoPath }}" />
+                            </svg>
+                            <span>STELLA</span>
+                        </span>
+                        <span>{{ $lblName ?: '—' }}</span>
+                    </div>
+
+                    <div class="mid">
+                        <div class="grid">
+                            @foreach ($lblCells as $lblCaption => $lblValue)
+                                <div class="cell" data-fit>
+                                    <span class="caption">{{ $lblCaption }}</span>
+                                    <span class="value {{ $lblCaption === 'Người Nhập' ? '' : 'nowrap' }}" style="font-size: {{ $lblValSize($lblValue) }}mm">{{ $lblValue }}</span>
+                                </div>
+                            @endforeach
                         </div>
-                    @endforeach
-                </div>
 
-                <div class="qr">
-                    @if (!empty($qr['svg']))
-                        <div class="qr-wrap">
-                            {!! $qr['svg'] !!}
-                            <span class="qr-logo-box">
-                                <svg viewBox="0 0 60 53" xmlns="http://www.w3.org/2000/svg">
-                                    <path fill="#000" fill-rule="evenodd" transform="translate(-62 -2718)" d="{{ $lblLogoPath }}" />
-                                </svg>
-                            </span>
+                        <div class="qr">
+                            @if (!empty($qr['svg']))
+                                <div class="qr-wrap">
+                                    {!! $qr['svg'] !!}
+                                    <span class="qr-logo-box">
+                                        <svg viewBox="0 0 60 53" xmlns="http://www.w3.org/2000/svg">
+                                            <path fill="#000" fill-rule="evenodd" transform="translate(-62 -2718)" d="{{ $lblLogoPath }}" />
+                                        </svg>
+                                    </span>
+                                </div>
+                            @else
+                                <span class="qr-empty">Mã "{{ $import->code }}" không tạo được QR</span>
+                            @endif
+                            <div class="qr-code">{{ $import->code }}</div>
                         </div>
-                    @else
-                        <span class="qr-empty">Mã "{{ $import->code }}" không tạo được QR</span>
-                    @endif
-                    <div class="qr-code">{{ $import->code }}</div>
+                    </div>
+
+                    <div class="purpose">
+                        <span class="caption">Mục Đích</span>
+                        <span class="value" style="font-size: {{ $lblValSize($lblPurpose ?: '—') }}mm">{{ $lblPurpose ?: '—' }}</span>
+                    </div>
                 </div>
             </div>
-
-            <div class="purpose">
-                <span class="caption">Mục Đích</span>
-                <span class="value" style="font-size: {{ $lblValSize($lblPurpose ?: '—') }}mm">{{ $lblPurpose ?: '—' }}</span>
-            </div>
-        </div>
+        @endforeach
     </div>
 
-    {{-- Chạy ngay khi dựng xong nhãn gốc (trước DOMContentLoaded) để thanh công cụ nhân
-         bản / chụp in Zebra đúng cỡ chữ đã thu nhỏ (tối thiểu ~1mm):
+    {{-- Chạy ngay khi dựng xong các nhãn gốc (trước DOMContentLoaded) để thanh công cụ nhân
+         bản / chụp in Zebra đúng cỡ chữ đã thu nhỏ (tối thiểu ~1mm), lần lượt từng nhãn:
          - ô lưới [data-fit] còn tràn thì giảm dần cỡ chữ đến khi vừa;
          - tên + mục đích cùng tràn khỏi nhãn thì giảm chữ của ô đang cao hơn. --}}
     <script>
@@ -358,20 +373,21 @@
                 return true;
             };
 
-            document.querySelectorAll('#labelStack [data-fit]').forEach(function (box) {
-                var text = box.querySelector('.value') || box;
-                while ((box.scrollHeight > box.clientHeight + 0.5 || box.scrollWidth > box.clientWidth + 0.5) && shrink(text)) {}
+            document.querySelectorAll('#labelItems .label').forEach(function (label) {
+                label.querySelectorAll('[data-fit]').forEach(function (box) {
+                    var text = box.querySelector('.value') || box;
+                    while ((box.scrollHeight > box.clientHeight + 0.5 || box.scrollWidth > box.clientWidth + 0.5) && shrink(text)) {}
+                });
+
+                var name = label.querySelector('.name');
+                var purpose = label.querySelector('.purpose');
+                var purposeText = purpose.querySelector('.value');
+
+                while (label.scrollHeight > label.clientHeight + 0.5) {
+                    var first = name.offsetHeight >= purpose.offsetHeight ? [name, purposeText] : [purposeText, name];
+                    if (!shrink(first[0]) && !shrink(first[1])) break;
+                }
             });
-
-            var label = document.querySelector('#labelStack .label');
-            var name = label.querySelector('.name');
-            var purpose = label.querySelector('.purpose');
-            var purposeText = purpose.querySelector('.value');
-
-            while (label.scrollHeight > label.clientHeight + 0.5) {
-                var first = name.offsetHeight >= purpose.offsetHeight ? [name, purposeText] : [purposeText, name];
-                if (!shrink(first[0]) && !shrink(first[1])) break;
-            }
         })();
     </script>
 

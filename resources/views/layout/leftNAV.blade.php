@@ -584,9 +584,6 @@
             ['zone', 'Định Khu', 'fas fa-sitemap', md_perm('zone', 'view')],
             ['consumptionObject', 'Đối Tượng', 'fas fa-cogs', md_perm('consumptionObject', 'view')],
         ],
-        'Quản trị' => [
-            ['initialData', 'Khởi Tạo Dữ Liệu', 'fas fa-file-import', 'materData_initialData_upload'],
-        ],
     ];
     $materDataItems = [];
     foreach ($materDataGroups as $groupName => $items) {

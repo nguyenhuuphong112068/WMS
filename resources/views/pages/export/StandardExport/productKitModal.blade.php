@@ -8,6 +8,8 @@
 | = lượng gợi ý, Tên Sản Phẩm + Chỉ Tiêu theo gói. Quy cách / NSX / ĐVT / Mục đích tự nạp qua
 | getCategoryInfo như khi chọn tay. Dòng đã có cùng chất chuẩn + cùng sản phẩm thì bỏ qua.
 |
+| Cột Tồn = tồn phòng theo chất chuẩn ($productKitStock, cùng nguồn Danh Mục Chuẩn Tồn Của Phòng).
+|
 | Xếp chồng lên modal đề nghị như inventoryPickerModal (z-index tĩnh, trả modal-open khi đóng).
 --}}
 @php
@@ -23,6 +25,8 @@
             'manufacturer' => $item->manufacturer_name,
             'amount' => \App\Support\ProductList::amount($item->amount),
             'unit' => $item->unit_short_name,
+            'stock' => \App\Support\ProductList::amount($productKitStock[$item->category_id]['remaining'] ?? 0),
+            'tubes' => (int) ($productKitStock[$item->category_id]['tubes'] ?? 0),
         ])->values(),
     ])->values();
 @endphp
@@ -70,6 +74,7 @@
                                 <th style="width: 100px">Mã DM</th>
                                 <th>Chất Chuẩn</th>
                                 <th style="width: 150px">Nhà Sản Xuất</th>
+                                <th class="text-right" style="width: 120px">Tồn</th>
                                 <th class="text-right" style="width: 150px">Số Lượng ĐN Gợi Ý</th>
                             </tr>
                         </thead>
@@ -116,6 +121,10 @@
                     '<td><span class="md-tag">' + esc(item.code || '—') + '</span></td>' +
                     '<td class="font-weight-bold">' + esc(item.name || '—') + '</td>' +
                     '<td>' + esc(item.manufacturer || '—') + '</td>' +
+                    '<td class="text-right">' + (+item.stock > 0
+                        ? '<b class="text-success">' + esc(item.stock) + '</b> ' + esc(item.unit || '') +
+                          '<small class="text-muted d-block font-italic">(' + item.tubes + ' ống)</small>'
+                        : '<span class="text-danger">0</span> ' + esc(item.unit || '')) + '</td>' +
                     '<td class="text-right">' + (item.amount ? '<b>' + esc(item.amount) + '</b> ' + esc(item.unit || '') : '<span class="text-muted">Tự nhập</span>') + '</td>' +
                     '</tr>';
             }).join(''));

@@ -13,12 +13,21 @@
 |     Zebra Browser Print. Nhân bản nhãn ngay trên trang (#labelStack) để xem trước
 |     đúng số lượng.
 |
+| CHẾ ĐỘ IN GỘP ($batch = true - nhãn nhập VT / HC): trang in nhiều mã xuất nhập, mỗi mã
+| một khối .lbl-item trong #labelItems (data-id, data-code, data-name, data-copies = số nhãn
+| mặc định) chứa đúng 1 .label. Thanh công cụ tự dựng đầu khối (số nhãn riêng, nút bỏ mã),
+| ô "Đặt tất cả" và dòng tổng. Màn hình chỉ hiện 1 nhãn mỗi mã; in trình duyệt mới nhân
+| bản đủ số nhãn. In Zebra gửi lần lượt từng mã (1 lệnh ^PQ mỗi mã), ghi nhật ký từng mã
+| ngay trước khi gửi mã đó; lỗi giữa chừng thì dừng, báo mã nào đã in / chưa in.
+| $typeSwitch (tuỳ chọn): [['label' => ..., 'url' => ..., 'active' => bool]] - đổi loại nhãn.
+|
 | MỖI LẦN IN ĐỀU GHI AUDIT LOG trước khi in (POST $logUrl). Ghi hỏng thì KHÔNG in,
 | để nhật ký không bao giờ thiếu so với số nhãn thực in. Bấm Ctrl+P cũng ghi (bắt
 | qua beforeprint).
 |
 | Biến truyền vào:
-|   $importId    id phiếu nhập đang in nhãn
+|   $importId    id phiếu nhập đang in nhãn (chế độ 1 mã)
+|   $batch       (tuỳ chọn) true = chế độ in gộp nhiều mã, xem trên
 |   $logUrl      route ghi audit log in nhãn (POST)
 |   $backUrl     route quay lại màn hình nhập
 |   $maxCopies   số nhãn tối đa cho một lần in
@@ -32,6 +41,7 @@
     $lblDpi = $dpi ?? 203;
     $lblMediaW = $mediaW ?? $lblWidth;
     $lblMediaH = $mediaH ?? $lblHeight;
+    $lblBatch = (bool) ($batch ?? false);
 
     // Máy in mạng của phòng ban đang chọn - không đưa IP máy in ra trình duyệt
     $lblNetPrinters = [];
@@ -250,6 +260,146 @@
     .toolbar .log-state.ok { color: #16A34A; }
     .toolbar .log-state.fail { color: #DC2626; }
 
+
+    /* ---------- Đổi loại nhãn (nhãn lô / nhãn phụ) ---------- */
+    .type-switch {
+        display: flex;
+        padding: 3px;
+        background: #EAF3FC;
+        border-radius: 8px;
+    }
+
+    .toolbar .type-switch a {
+        padding: 6px 14px;
+        border-radius: 6px;
+        color: #1F5E9E;
+        background: transparent;
+    }
+
+    .toolbar .type-switch a.is-active {
+        background: #2E7BC4;
+        color: #fff;
+    }
+
+    .toolbar .summary {
+        font-size: 14px;
+        font-weight: 700;
+        color: #1F5E9E;
+        white-space: nowrap;
+    }
+
+    /* ---------- In gộp: mỗi mã xuất nhập một khối ---------- */
+    #labelItems {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 16px;
+        padding: 18px 12px 30px;
+    }
+
+    .lbl-item {
+        min-width: 360px;
+        background: #fff;
+        border-radius: 12px;
+        box-shadow: 0 4px 18px rgba(0, 0, 0, .10);
+        padding: 10px 12px 12px;
+        transition: box-shadow .2s ease;
+    }
+
+    .lbl-item.is-done { box-shadow: 0 0 0 2px #16A34A, 0 4px 18px rgba(0, 0, 0, .10); }
+    .lbl-item.is-failed { box-shadow: 0 0 0 2px #DC2626, 0 4px 18px rgba(0, 0, 0, .10); }
+
+    .lbl-head {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 8px;
+        font-family: "Segoe UI", Arial, sans-serif;
+    }
+
+    .lbl-no {
+        flex: none;
+        min-width: 24px;
+        height: 24px;
+        padding: 0 6px;
+        border-radius: 12px;
+        background: #EAF3FC;
+        color: #1F5E9E;
+        font-size: 12px;
+        font-weight: 700;
+        line-height: 24px;
+        text-align: center;
+    }
+
+    /* Tên không quyết định bề rộng khối (width 0 + flex 1): dài thì cắt "…", rê chuột xem đủ */
+    .lbl-title {
+        flex: 1;
+        width: 0;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        line-height: 1.2;
+    }
+
+    .lbl-title b {
+        color: #1F5E9E;
+        font-size: 13px;
+    }
+
+    .lbl-title span {
+        color: #64748B;
+        font-size: 12px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .lbl-state {
+        font-size: 11.5px;
+        font-weight: 700;
+        white-space: nowrap;
+    }
+
+    .lbl-item.is-done .lbl-state { color: #16A34A; }
+    .lbl-item.is-failed .lbl-state { color: #DC2626; }
+
+    .lbl-head .copies {
+        padding: 3px 6px;
+        gap: 4px;
+    }
+
+    .lbl-head .copies .step {
+        width: 26px;
+        height: 26px;
+        font-size: 15px;
+    }
+
+    .lbl-head .copies input {
+        width: 56px;
+        height: 26px;
+    }
+
+    .lbl-remove {
+        flex: none;
+        width: 26px;
+        height: 26px;
+        border: 0;
+        border-radius: 8px;
+        background: #FDECEC;
+        color: #DC2626;
+        font-size: 16px;
+        font-weight: 700;
+        line-height: 1;
+        cursor: pointer;
+        transition: all .2s ease;
+    }
+
+    .lbl-remove:hover { background: #DC2626; color: #fff; }
+
+    @media screen {
+        #labelItems .label { margin: 0 auto; }
+    }
+
     /* ---------- Khi in bằng trình duyệt: giấu thanh công cụ, mỗi nhãn một trang ---------- */
     @media print {
         .toolbar {
@@ -265,18 +415,51 @@
             page-break-after: auto;
             break-after: auto;
         }
+
+        /* In gộp: bỏ khung khối + đầu khối, các nhãn nối tiếp, mỗi nhãn một trang */
+        #labelItems { display: block; padding: 0; }
+        .lbl-item { display: contents; }
+        .lbl-head { display: none !important; }
+
+        #labelItems .label {
+            page-break-after: always;
+            break-after: page;
+        }
+
+        #labelItems .lbl-item:last-child .label:last-child {
+            page-break-after: auto;
+            break-after: auto;
+        }
     }
 </style>
 
 <div class="toolbar">
 
-    <div class="copies">
-        <label for="copies">Số lượng nhãn</label>
-        <button type="button" class="step" id="copiesMinus" title="Bớt 1 nhãn">&minus;</button>
-        <input type="number" id="copies" name="copies" value="1" min="1" max="{{ $maxCopies }}" step="1"
-            title="Số nhãn sẽ in, tối đa {{ $maxCopies }} nhãn một lần">
-        <button type="button" class="step" id="copiesPlus" title="Thêm 1 nhãn">+</button>
-    </div>
+    @if (!empty($typeSwitch))
+        <div class="type-switch">
+            @foreach ($typeSwitch as $lblType)
+                <a href="{{ $lblType['url'] }}" class="{{ !empty($lblType['active']) ? 'is-active' : '' }}">{{ $lblType['label'] }}</a>
+            @endforeach
+        </div>
+    @endif
+
+    @if ($lblBatch)
+        <div class="copies" id="copiesAllBox">
+            <label for="copiesAll">Đặt tất cả</label>
+            <input type="number" id="copiesAll" min="1" max="{{ $maxCopies }}" step="1" placeholder="—"
+                title="Đặt cùng một số nhãn cho mọi mã xuất nhập, tối đa {{ $maxCopies }} nhãn mỗi mã">
+            <button type="button" class="step" id="copiesApply" title="Áp dụng cho mọi mã">&#10003;</button>
+        </div>
+        <span class="summary" id="lblSummary"></span>
+    @else
+        <div class="copies">
+            <label for="copies">Số lượng nhãn</label>
+            <button type="button" class="step" id="copiesMinus" title="Bớt 1 nhãn">&minus;</button>
+            <input type="number" id="copies" name="copies" value="1" min="1" max="{{ $maxCopies }}" step="1"
+                title="Số nhãn sẽ in, tối đa {{ $maxCopies }} nhãn một lần">
+            <button type="button" class="step" id="copiesPlus" title="Thêm 1 nhãn">+</button>
+        </div>
+    @endif
 
     <div class="printer">
         <label for="zebraPrinter">Máy in</label>
@@ -308,8 +491,9 @@
 <script>
     document.addEventListener('DOMContentLoaded', function () {
         var MAX = {{ (int) $maxCopies }};
+        var BATCH = {{ $lblBatch ? 'true' : 'false' }};
         var LOG_URL = '{{ $logUrl }}';
-        var IMPORT_ID = '{{ $importId }}';
+        var IMPORT_ID = '{{ $importId ?? '' }}';
         var TOKEN = '{{ csrf_token() }}';
         var LBL_W = {{ (float) $lblWidth }};
         var LBL_H = {{ (float) $lblHeight }};
@@ -318,8 +502,6 @@
         var DPI = {{ (int) $lblDpi }};
         var PRINTER_KEY = 'wms.zebra.printerUid';
 
-        var stack = document.getElementById('labelStack');
-        var input = document.getElementById('copies');
         var btnPrint = document.getElementById('btnPrint');
         var btnBrowserPrint = document.getElementById('btnBrowserPrint');
         var btnRescan = document.getElementById('btnRescan');
@@ -327,28 +509,15 @@
         var printerState = document.getElementById('printerState');
         var logState = document.getElementById('logState');
 
-        // Bản gốc của nhãn (1 cái), giữ lại để nhân ra khi in trình duyệt và để rasterize khi in Zebra
-        var master = stack.firstElementChild.cloneNode(true);
-
         var NETWORK_PRINTERS = @json($lblNetPrinters);
         var zebraDevices = [];
         var alreadyLogged = false;   // tránh ghi nhật ký 2 lần khi bấm nút rồi beforeprint lại chạy
+        var busy = false;            // đang gửi máy in: khoá các nút
 
-        /* ---------------- Số lượng nhãn + xem trước ---------------- */
-
-        function copies() {
-            var n = parseInt(input.value, 10);
+        function clamp(value) {
+            var n = parseInt(value, 10);
             if (isNaN(n) || n < 1) n = 1;
             return n > MAX ? MAX : n;
-        }
-
-        function render() {
-            var n = copies();
-            input.value = n;
-            stack.innerHTML = '';
-            for (var i = 0; i < n; i++) {
-                stack.appendChild(master.cloneNode(true));
-            }
         }
 
         function say(message, isOk) {
@@ -356,26 +525,224 @@
             logState.className = 'log-state ' + (isOk ? 'ok' : 'fail');
         }
 
-        input.addEventListener('input', function () {
-            if (input.value !== '') render();
-        });
-        input.addEventListener('change', render);
-        document.getElementById('copiesMinus').addEventListener('click', function () {
-            input.value = copies() - 1;
-            render();
-        });
-        document.getElementById('copiesPlus').addEventListener('click', function () {
-            input.value = copies() + 1;
-            render();
-        });
+        /* ================================================================
+         * DANH SÁCH VIỆC IN: mỗi việc = 1 mã xuất nhập { id, code, master, copies() }
+         *   - chế độ 1 mã: nhãn trong #labelStack + ô Số lượng nhãn trên thanh công cụ
+         *   - chế độ in gộp: các khối .lbl-item trong #labelItems
+         * ================================================================ */
+
+        var jobs = [];
+        var copiesInput = document.getElementById('copies');
+        var stack = document.getElementById('labelStack');
+
+        if (!BATCH) {
+            // Bản gốc của nhãn (1 cái), giữ lại để nhân ra khi in trình duyệt và để rasterize khi in Zebra
+            var single = {
+                id: IMPORT_ID,
+                code: '',
+                master: stack.firstElementChild.cloneNode(true),
+                copies: function () { return clamp(copiesInput.value); }
+            };
+            jobs.push(single);
+
+            var renderSingle = function () {
+                var n = single.copies();
+                copiesInput.value = n;
+                stack.innerHTML = '';
+                for (var i = 0; i < n; i++) {
+                    stack.appendChild(single.master.cloneNode(true));
+                }
+            };
+
+            copiesInput.addEventListener('input', function () {
+                if (copiesInput.value !== '') renderSingle();
+            });
+            copiesInput.addEventListener('change', renderSingle);
+            document.getElementById('copiesMinus').addEventListener('click', function () {
+                copiesInput.value = single.copies() - 1;
+                renderSingle();
+            });
+            document.getElementById('copiesPlus').addEventListener('click', function () {
+                copiesInput.value = single.copies() + 1;
+                renderSingle();
+            });
+
+            renderSingle();
+        } else {
+            var summary = document.getElementById('lblSummary');
+            var copiesAll = document.getElementById('copiesAll');
+
+            var updateSummary = function () {
+                var total = jobs.reduce(function (sum, job) { return sum + job.copies(); }, 0);
+                summary.textContent = jobs.length + ' mã · ' + total + ' nhãn';
+                document.getElementById('copiesAllBox').style.display = jobs.length > 1 ? '' : 'none';
+                jobs.forEach(function (job, i) { job.no.textContent = i + 1; });
+
+                if (!jobs.length) {
+                    btnPrint.disabled = true;
+                    btnBrowserPrint.disabled = true;
+                    say('Đã bỏ hết mã xuất nhập, không còn nhãn nào để in.', false);
+                }
+            };
+
+            var stepButton = function (text, title) {
+                var b = document.createElement('button');
+                b.type = 'button';
+                b.className = 'step';
+                b.title = title;
+                b.innerHTML = text;
+                return b;
+            };
+
+            document.querySelectorAll('#labelItems .lbl-item').forEach(function (el) {
+                var label = el.querySelector('.label');
+                var job = {
+                    id: el.getAttribute('data-id'),
+                    code: el.getAttribute('data-code') || '',
+                    el: el,
+                    master: label.cloneNode(true)
+                };
+
+                // Đầu khối: STT · mã + tên · số nhãn · bỏ mã
+                var head = document.createElement('div');
+                head.className = 'lbl-head';
+
+                job.no = document.createElement('span');
+                job.no.className = 'lbl-no';
+
+                var title = document.createElement('div');
+                title.className = 'lbl-title';
+                var code = document.createElement('b');
+                code.textContent = job.code;
+                var name = document.createElement('span');
+                name.textContent = el.getAttribute('data-name') || '';
+                name.title = name.textContent;
+                title.appendChild(code);
+                title.appendChild(name);
+
+                job.state = document.createElement('span');
+                job.state.className = 'lbl-state';
+
+                var box = document.createElement('div');
+                box.className = 'copies';
+                var minus = stepButton('&minus;', 'Bớt 1 nhãn');
+                var plus = stepButton('+', 'Thêm 1 nhãn');
+                job.input = document.createElement('input');
+                job.input.type = 'number';
+                job.input.min = 1;
+                job.input.max = MAX;
+                job.input.step = 1;
+                job.input.value = clamp(el.getAttribute('data-copies'));
+                job.input.title = 'Số nhãn của mã ' + job.code + ', tối đa ' + MAX + ' nhãn';
+                box.appendChild(minus);
+                box.appendChild(job.input);
+                box.appendChild(plus);
+
+                var remove = document.createElement('button');
+                remove.type = 'button';
+                remove.className = 'lbl-remove';
+                remove.title = 'Bỏ mã này khỏi lần in';
+                remove.innerHTML = '&times;';
+
+                head.appendChild(job.no);
+                head.appendChild(title);
+                head.appendChild(job.state);
+                head.appendChild(box);
+                head.appendChild(remove);
+                el.insertBefore(head, el.firstChild);
+
+                // Màn hình chỉ hiện 1 nhãn mỗi mã; in trình duyệt mới nhân đủ số nhãn
+                job.stack = document.createElement('div');
+                job.stack.className = 'lbl-stack';
+                el.insertBefore(job.stack, label);
+                job.stack.appendChild(label);
+
+                job.copies = function () { return clamp(job.input.value); };
+
+                job.input.addEventListener('input', function () {
+                    if (job.input.value !== '') updateSummary();
+                });
+                job.input.addEventListener('change', function () {
+                    job.input.value = job.copies();
+                    updateSummary();
+                });
+                minus.addEventListener('click', function () {
+                    job.input.value = clamp(job.copies() - 1);
+                    updateSummary();
+                });
+                plus.addEventListener('click', function () {
+                    job.input.value = clamp(job.copies() + 1);
+                    updateSummary();
+                });
+                remove.addEventListener('click', function () {
+                    if (busy) return;
+                    jobs.splice(jobs.indexOf(job), 1);
+                    el.parentNode.removeChild(el);
+                    updateSummary();
+                });
+
+                jobs.push(job);
+            });
+
+            document.getElementById('copiesApply').addEventListener('click', function () {
+                if (copiesAll.value === '') return copiesAll.focus();
+                var n = clamp(copiesAll.value);
+                copiesAll.value = n;
+                jobs.forEach(function (job) { job.input.value = n; });
+                updateSummary();
+            });
+            copiesAll.addEventListener('keydown', function (e) {
+                if (e.key === 'Enter') document.getElementById('copiesApply').click();
+            });
+
+            updateSummary();
+        }
+
+        // In bằng trình duyệt (chế độ gộp): nhân đủ số nhãn từng mã trước khi in, in xong thu lại 1
+        function expandForPrint() {
+            if (!BATCH) return;
+            jobs.forEach(function (job) {
+                job.stack.innerHTML = '';
+                for (var i = 0, n = job.copies(); i < n; i++) {
+                    job.stack.appendChild(job.master.cloneNode(true));
+                }
+            });
+        }
+
+        function collapseAfterPrint() {
+            if (!BATCH) return;
+            jobs.forEach(function (job) {
+                job.stack.innerHTML = '';
+                job.stack.appendChild(job.master.cloneNode(true));
+            });
+        }
+
+        function totalCopies(list) {
+            return list.reduce(function (sum, job) { return sum + job.copies(); }, 0);
+        }
+
+        function setBusy(value) {
+            busy = value;
+            btnPrint.disabled = value || !selectedDevice() || !jobs.length;
+            btnBrowserPrint.disabled = value || !jobs.length;
+        }
 
         /* ---------------- Ghi audit log ---------------- */
 
-        function logPrint(n, beacon) {
+        // Chế độ 1 mã gửi id + copies (khớp mọi trang in cũ), chế độ gộp gửi items[i][id|copies]
+        function logPrint(list, beacon) {
             var body = new FormData();
             body.append('_token', TOKEN);
-            body.append('id', IMPORT_ID);
-            body.append('copies', n);
+
+            if (BATCH) {
+                list.forEach(function (job, i) {
+                    body.append('items[' + i + '][id]', job.id);
+                    body.append('items[' + i + '][copies]', job.copies());
+                });
+            } else {
+                body.append('id', IMPORT_ID);
+                body.append('copies', list[0].copies());
+            }
 
             if (beacon && navigator.sendBeacon) {
                 return Promise.resolve(navigator.sendBeacon(LOG_URL, body));
@@ -422,7 +789,7 @@
                 selPrinter.appendChild(opt);
             });
 
-            btnPrint.disabled = !selectedDevice();
+            btnPrint.disabled = busy || !selectedDevice() || !jobs.length;
         }
 
         function selectedDevice() {
@@ -433,7 +800,7 @@
         selPrinter.addEventListener('change', function () {
             var d = selectedDevice();
             try { if (d) localStorage.setItem(PRINTER_KEY, d.uid); } catch (e) {}
-            btnPrint.disabled = !d;
+            btnPrint.disabled = busy || !d || !jobs.length;
             showPrinterState();
         });
 
@@ -478,77 +845,138 @@
 
         /* ---------------- In ra máy Zebra (mặc định) ---------------- */
 
-        btnPrint.addEventListener('click', function () {
-            var device = selectedDevice();
-            if (!device) {
-                say('Chưa chọn được máy in Zebra. Bấm nút dò lại hoặc kiểm tra Browser Print.', false);
-                return;
-            }
+        function sendToPrinter(job, device) {
+            return ZebraPrint.printElement({
+                element: job.master,
+                device: device,
+                widthMm: LBL_W,
+                heightMm: LBL_H,
+                mediaWidthMm: MEDIA_W,
+                mediaHeightMm: MEDIA_H,
+                dpi: device.dpi || DPI,
+                copies: job.copies(),
+                token: TOKEN
+            });
+        }
 
-            var n = copies();
-            btnPrint.disabled = true;
-            btnBrowserPrint.disabled = true;
-            say(device.network ? 'Đang kiểm tra máy in…' : 'Đang ghi nhật ký in nhãn…', true);
+        function markJob(job, kind, text) {
+            if (!job.el) return;
+            job.el.classList.remove('is-done', 'is-failed');
+            if (kind) job.el.classList.add(kind);
+            job.state.textContent = text || '';
+        }
 
-            // Máy in mạng đang lỗi thì dừng trước khi ghi nhật ký
-            (device.network ? ZebraPrint.networkStatus(device) : Promise.resolve()).then(function () {
-                return logPrint(n, false);
-            }, function (e) {
-                setPrinterState('bad', e.message);
-                say('Chưa in: ' + e.message + '.', false);
-                btnPrint.disabled = false;
-                btnBrowserPrint.disabled = false;
+        // Chế độ 1 mã: ghi nhật ký rồi gửi, như trước
+        function printSingle(device) {
+            var job = jobs[0];
+            var n = job.copies();
 
-                return null;
-            }).then(function (ok) {
-                if (ok === null) return;
-
+            return logPrint(jobs, false).then(function (ok) {
                 if (!ok) {
-                    btnPrint.disabled = false;
-                    btnBrowserPrint.disabled = false;
                     say('Chưa ghi được nhật ký in nhãn nên chưa in. Vui lòng thử lại.', false);
                     return;
                 }
 
                 say('Đang dựng ảnh nhãn và gửi tới máy in…', true);
 
-                return ZebraPrint.printElement({
-                    element: master,
-                    device: device,
-                    widthMm: LBL_W,
-                    heightMm: LBL_H,
-                    mediaWidthMm: MEDIA_W,
-                    mediaHeightMm: MEDIA_H,
-                    dpi: device.dpi || DPI,
-                    copies: n,
-                    token: TOKEN
-                }).then(function () {
+                return sendToPrinter(job, device).then(function () {
                     if (device.network) setPrinterState('ok', 'sẵn sàng');
                     say('Đã gửi ' + n + ' nhãn tới "' + ZebraPrint.deviceLabel(device) + '" và ghi Audit Trail.', true);
-                }).catch(function (e) {
+                }, function (e) {
                     say('Đã ghi nhật ký nhưng gửi máy in lỗi: ' + e.message + '. Thử "In bằng trình duyệt".', false);
-                }).then(function () {
-                    btnPrint.disabled = false;
-                    btnBrowserPrint.disabled = false;
                 });
-            }).catch(function () {
-                btnPrint.disabled = false;
-                btnBrowserPrint.disabled = false;
+            }, function () {
                 say('Chưa ghi được nhật ký in nhãn nên chưa in. Vui lòng thử lại.', false);
+            });
+        }
+
+        // Chế độ gộp: lần lượt từng mã - ghi nhật ký mã đó rồi gửi máy in; lỗi thì dừng lại
+        function printBatch(device, list) {
+            var total = list.length;
+            var done = 0;
+            var labels = 0;
+
+            function next(i) {
+                if (i >= total) {
+                    if (device.network) setPrinterState('ok', 'sẵn sàng');
+                    say('Đã gửi ' + total + ' mã · ' + labels + ' nhãn tới "' + ZebraPrint.deviceLabel(device) + '" và ghi Audit Trail.', true);
+                    return;
+                }
+
+                var job = list[i];
+                say('Đang in ' + (i + 1) + '/' + total + ': ' + job.code + ' (' + job.copies() + ' nhãn)…', true);
+                markJob(job, null, 'đang in…');
+
+                return logPrint([job], false).then(function (ok) {
+                    if (!ok) throw { log: true };
+
+                    return sendToPrinter(job, device).catch(function (e) { throw { log: false, error: e }; });
+                }).then(function () {
+                    done++;
+                    labels += job.copies();
+                    markJob(job, 'is-done', 'đã in');
+                    return next(i + 1);
+                }, function (e) {
+                    var left = list.slice(i).map(function (j) { return j.code; }).join(', ');
+                    markJob(job, 'is-failed', 'lỗi');
+
+                    say('Đã in ' + done + '/' + total + ' mã. Dừng ở mã ' + job.code + ': '
+                        + (e && e.log ? 'chưa ghi được nhật ký nên chưa in' : 'đã ghi nhật ký nhưng gửi máy in lỗi - ' + ((e && e.error && e.error.message) || 'không rõ lỗi'))
+                        + '. Chưa in: ' + left + '. Bấm in lại để in tiếp các mã chưa in.', false);
+                });
+            }
+
+            return next(0);
+        }
+
+        btnPrint.addEventListener('click', function () {
+            var device = selectedDevice();
+            if (!device) {
+                say('Chưa chọn được máy in Zebra. Bấm nút dò lại hoặc kiểm tra Browser Print.', false);
+                return;
+            }
+            if (!jobs.length) return;
+
+            var list = jobs;
+
+            // In gộp bị dừng giữa chừng: mặc định chỉ in tiếp các mã chưa in
+            if (BATCH) {
+                var pending = jobs.filter(function (job) { return !job.el.classList.contains('is-done'); });
+
+                if (pending.length && pending.length < jobs.length) {
+                    list = confirm((jobs.length - pending.length) + ' mã đã in xong ở lần trước.\n\nOK: chỉ in ' + pending.length
+                        + ' mã còn lại.\nCancel: in lại tất cả ' + jobs.length + ' mã.') ? pending : jobs;
+                }
+                list.forEach(function (job) { markJob(job, null, ''); });
+            }
+
+            setBusy(true);
+            say(device.network ? 'Đang kiểm tra máy in…' : 'Đang ghi nhật ký in nhãn…', true);
+
+            // Máy in mạng đang lỗi thì dừng trước khi ghi nhật ký
+            (device.network ? ZebraPrint.networkStatus(device) : Promise.resolve()).then(function () {
+                return BATCH ? printBatch(device, list) : printSingle(device);
+            }, function (e) {
+                setPrinterState('bad', e.message);
+                say('Chưa in: ' + e.message + '.', false);
+            }).catch(function () {
+                say('Chưa ghi được nhật ký in nhãn nên chưa in. Vui lòng thử lại.', false);
+            }).then(function () {
+                setBusy(false);
             });
         });
 
         /* ---------------- In bằng trình duyệt (dự phòng) ---------------- */
 
         btnBrowserPrint.addEventListener('click', function () {
-            var n = copies();
-            btnPrint.disabled = true;
-            btnBrowserPrint.disabled = true;
+            if (!jobs.length) return;
+
+            var n = totalCopies(jobs);
+            setBusy(true);
             say('Đang ghi nhật ký in nhãn…', true);
 
-            logPrint(n, false).then(function (ok) {
-                btnPrint.disabled = false;
-                btnBrowserPrint.disabled = false;
+            logPrint(jobs, false).then(function (ok) {
+                setBusy(false);
 
                 if (!ok) {
                     say('Chưa ghi được nhật ký in nhãn nên chưa in. Vui lòng thử lại.', false);
@@ -559,25 +987,25 @@
                 alreadyLogged = true;
                 window.print();
             }).catch(function () {
-                btnPrint.disabled = false;
-                btnBrowserPrint.disabled = false;
+                setBusy(false);
                 say('Chưa ghi được nhật ký in nhãn nên chưa in. Vui lòng thử lại.', false);
             });
         });
 
         // In bằng Ctrl+P / menu trình duyệt: vẫn phải có nhật ký
         window.addEventListener('beforeprint', function () {
-            if (alreadyLogged) return;
+            expandForPrint();
+            if (alreadyLogged || !jobs.length) return;
             alreadyLogged = true;
-            logPrint(copies(), true);
-            say('Đã ghi nhật ký in ' + copies() + ' nhãn vào Audit Trail.', true);
+            logPrint(jobs, true);
+            say('Đã ghi nhật ký in ' + totalCopies(jobs) + ' nhãn vào Audit Trail.', true);
         });
 
         window.addEventListener('afterprint', function () {
             alreadyLogged = false;
+            collapseAfterPrint();
         });
 
-        render();
         scanPrinters();
     });
 </script>
