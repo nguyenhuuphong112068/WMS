@@ -15,7 +15,7 @@
         <span class="btn btn-sm btn-danger ug-ui"><i class="fas fa-fire"></i></span> Ghi nhận huỷ để mở trang in nhãn dán lên hàng đang
         chờ huỷ: tên hoá chất, dải đen <b>LOẠI BỎ - CHỜ HUỶ</b> + mã phiếu cách ly, người / ngày quyết định, ngày cách ly, hạn dùng, số
         lượng, vị trí, lý do và <b>mã QR</b> là mã xuất nhập. Chọn máy in như ở <a href="#in-nhan">Trang in nhãn</a>. Cần quyền
-        <i>Cách Ly / Huỷ Hoá Chất Hỏng</i>; mỗi lần in ghi Audit Trail. Nhãn chỉ in được khi phiếu còn ở trạng thái Loại bỏ - Chờ huỷ.
+        <i>Cách Ly / Huỷ Hoá Chất Hỏng</i>; mỗi lần in ghi Audit Trail. Nhãn chỉ in được khi phiếu còn ở trạng thái Loại bỏ - Chờ huỷ, và nút chỉ hiện ở phòng bật <b>In nhãn</b> (Dữ Liệu Gốc › Phòng Ban).
         @include('pages.userGuide.shared.shot', ['src' => 'img/userGuide/chemical/cach-ly-loai-bo.png', 'caption' => 'Nhóm Loại bỏ - Chờ huỷ: nút in nhãn (mã QR) cạnh nút Ghi nhận huỷ'])</li>
     <li><b>Huỷ</b>: khi đã tiêu huỷ thực tế, tick các phiếu chờ huỷ, bấm
         <span class="btn btn-sm btn-outline-danger ug-ui"><i class="fas fa-fire mr-1"></i> Huỷ mục đã chọn</span>, ghi phương pháp huỷ và nhập lại

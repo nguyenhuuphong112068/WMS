@@ -30,6 +30,10 @@
     $modalId = 'periodic' . $prKey . ($isUpdate ? 'Update' : 'Create') . 'Modal';
     $bag = $errors->getBag($prSupport::errorBag($type, $isUpdate ? 'Update' : 'Create'));
     $old = fn ($key, $default = null) => $bag->any() ? old($key, $default) : $default;
+    // Bộ lựa chọn vật tư dùng chung: nội bộ = danh mục phòng, liên phòng ban + dự trù = danh mục công ty.
+    // Hàng nghìn <option> chỉ in MỘT lần cho mỗi bộ (không lặp ở từng modal thêm / sửa), JS chép vào
+    // ô chọn khi dựng dòng - xem prFillCategoryOptions() ở assets.blade.php.
+    $prOptionsId = 'prCategoryOptions' . ($isInternal ? 'Department' : 'Company');
 @endphp
 
 <div class="modal fade md-modal pr-modal" id="{{ $modalId }}" tabindex="-1" role="dialog"
@@ -307,17 +311,23 @@
                         </table>
                     </div>
 
+                    @once($prOptionsId)
+                        <template id="{{ $prOptionsId }}">
+                            <select>
+                                @foreach ($categories as $category)
+                                    <option value="{{ $category->id }}" data-unit="{{ $category->unit_short_name }}"
+                                        data-spec="{{ $category->technical_specification }}">{{ $category->code }} — {{ $category->material_name }}{{ $category->manufacturer_short_name ? ' (' . $category->manufacturer_short_name . ')' : '' }}{{ $category->technical_specification ? ' · ' . $category->technical_specification : '' }}</option>
+                                @endforeach
+                            </select>
+                        </template>
+                    @endonce
+
                     <template class="pr-row-template">
                         <tr>
                             <td>
-                                <select data-name="category_id" class="form-control form-control-sm pr-cat" required>
+                                <select data-name="category_id" class="form-control form-control-sm pr-cat" required
+                                    data-options="#{{ $prOptionsId }}">
                                     <option value="">-- Chọn vật tư --</option>
-                                    @foreach ($categories as $category)
-                                        <option value="{{ $category->id }}" data-unit="{{ $category->unit_short_name }}"
-                                            data-spec="{{ $category->technical_specification }}">
-                                            {{ $category->code }} — {{ $category->material_name }}{{ $category->manufacturer_short_name ? ' (' . $category->manufacturer_short_name . ')' : '' }}{{ $category->technical_specification ? ' · ' . $category->technical_specification : '' }}
-                                        </option>
-                                    @endforeach
                                 </select>
                             </td>
                             <td>

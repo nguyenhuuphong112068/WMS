@@ -703,7 +703,7 @@ class MaterialCategoryController extends Controller
             'material_names_id' => ['required', 'integer', 'exists:material_names,id'],
             'manufacturers_id' => ['required', 'integer', 'exists:manufacturers,id'],
             'part_number' => ['nullable', 'string', 'max:100'],
-            'technical_specification' => ['nullable', 'string', 'max:100'],
+            'technical_specification' => ['nullable', 'string', 'max:255'],
         ] + MaterialClassification::rules();
     }
 
@@ -752,7 +752,7 @@ class MaterialCategoryController extends Controller
             'manufacturers_id.required' => 'Vui lòng chọn nhà sản xuất.',
             'manufacturers_id.exists' => 'Nhà sản xuất không hợp lệ.',
             'part_number.max' => 'Part Number tối đa 100 ký tự.',
-            'technical_specification.max' => 'Thông tin kỹ thuật tối đa 100 ký tự.',
+            'technical_specification.max' => 'Thông tin kỹ thuật tối đa 255 ký tự.',
         ] + MaterialClassification::messages();
     }
 }

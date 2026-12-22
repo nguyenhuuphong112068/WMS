@@ -2,6 +2,8 @@
 <p>Mỗi ống được cấp một mã tự sinh: <b>tên viết tắt phòng + mã nhóm chuẩn + năm + tháng + số thứ tự 4 chữ số</b>, ví dụ
     <span class="ug-key">QC1VKN26010036</span>. Phòng tách theo toà nhà bỏ phần <b>-B</b> trong tên viết tắt: QC-B1 ra
     <span class="ug-key">QC1</span>, QC-B2 ra <span class="ug-key">QC2</span>. Mọi thao tác sau (quét mã vạch, sử dụng, cách ly...) đều chỉ định đúng mã này.</p>
+<p>Bấm vào mã ở bất kỳ trang nào để mở <b>Phiếu theo dõi sử dụng</b> của ống đó (nhập, cân đối, xuất, huỷ, chuyển phòng ban theo thời
+    gian, in được), xem <a href="{{ route('pages.userGuide.show', 'general') }}#phieu-theo-doi">Hướng dẫn chung › Phiếu theo dõi sử dụng</a>.</p>
 
 <h3>Nhóm chuẩn</h3>
 <div class="table-responsive">

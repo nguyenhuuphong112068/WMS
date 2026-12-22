@@ -44,6 +44,12 @@ return [
             'path' => 'Thanh trên cùng › Chuông thông báo',
             'keywords' => 'thong bao chuong lich su de nghi dang cho da xu ly chua doc doc het rightnav'],
     ],
+    'Theo dõi theo mã' => [
+        // Trang in riêng (route lotReport/{code}), mở bằng cách bấm mã ở mọi trang - không có nút "Mở màn hình"
+        ['id' => 'phieu-theo-doi', 'file' => 'lotReport', 'title' => 'Phiếu Theo Dõi Sử Dụng Theo Mã', 'icon' => 'fas fa-receipt',
+            'path' => 'Bấm vào mã xuất nhập / mã ống chuẩn ở mọi trang',
+            'keywords' => 'phieu theo doi su dung ma xuat nhap ma ong chuan lien ket in phieu lich su lo nhap xuat ton report'],
+    ],
     'Bảo mật - 21 CFR Part 11' => [
         ['id' => 'cfr-part-11', 'file' => 'cfr', 'title' => 'Tuân Thủ 21 CFR Part 11', 'icon' => 'fas fa-shield-alt',
             'keywords' => 'cfr part 11 gmp ho so dien tu chu ky dien tu tuan thu truy vet'],

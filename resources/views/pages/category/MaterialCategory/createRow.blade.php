@@ -44,7 +44,7 @@
                 placeholder="Mã linh kiện">
         </td>
         <td>
-            <input type="text" name="items[{{ $index }}][technical_specification]" maxlength="100"
+            <input type="text" name="items[{{ $index }}][technical_specification]" maxlength="255"
                 data-copy="technical_specification"
                 class="form-control {{ $err('technical_specification') }}"
                 value="{{ $row['technical_specification'] ?? '' }}" placeholder="Thông tin kỹ thuật">

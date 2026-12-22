@@ -84,7 +84,9 @@
                 </div>
 
                 <div class="table-responsive pr-picker-wrap">
-                    <table class="table table-bordered table-hover table-sm mb-0 pr-picker-table" data-no-datatable>
+                    {{-- Dòng chỉ lấy ở lần mở đầu (data-deferred="lazy") - pages/shared/deferredRows --}}
+                    <table id="periodic{{ $prKey }}PickerTable" class="table table-bordered table-hover table-sm mb-0 pr-picker-table"
+                        data-no-datatable data-deferred="lazy">
                         <thead>
                             <tr>
                                 <th class="text-center" style="width: 42px">
@@ -99,6 +101,7 @@
                             </tr>
                         </thead>
                         <tbody>
+                            @deferredRows('periodic' . $prKey . 'PickerTable')
                             @forelse ($categories as $category)
                                 @php
                                     $pkClass = \App\Support\MaterialClassification::decode($category->classification ?? null);
@@ -139,6 +142,7 @@
                                     </td>
                                 </tr>
                             @endforelse
+                            @enddeferredRows
                         </tbody>
                     </table>
                 </div>

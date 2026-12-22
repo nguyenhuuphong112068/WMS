@@ -32,7 +32,9 @@
             </tr>
             <tr>
                 <td>Không thấy nút Thêm / Sửa / Duyệt</td>
-                <td style="font-weight: 400">Tài khoản chưa được cấp quyền thao tác đó. Xem mục <a href="#phan-quyen">Quyền Truy Cập</a>.</td>
+                <td style="font-weight: 400">Tài khoản chưa được cấp quyền thao tác đó. Xem mục <a href="#phan-quyen">Quyền Truy Cập</a>.
+                    Riêng nút <b>Duyệt</b>: bản ghi do bộ phận nào đề nghị thì chỉ Quản Lý Bộ Phận / Tổ Trưởng phụ trách <b>của bộ phận đó</b>
+                    thấy nút (xem <a href="#thao-tac-chung">Thao tác chung</a>).</td>
             </tr>
             <tr>
                 <td>Phân Loại, Trình Ký hoặc Định Khu hiện sai phòng</td>

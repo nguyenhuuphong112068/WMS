@@ -65,5 +65,7 @@
     </table>
 </div>
 
-<p>Bạn chỉ thấy loại việc mà vai trò của bạn được giao (ví dụ người ký mua hàng, QA, thủ kho). Thiếu một loại việc mong đợi thì xem
+<p>Bạn chỉ thấy loại việc mà vai trò của bạn được giao (ví dụ người ký mua hàng, QA, thủ kho). Thẻ <b>Danh mục chờ duyệt</b> và
+    <b>Dữ liệu gốc chờ duyệt</b> ghi <i>Bộ phận X</i> là bộ phận đã đề nghị: chỉ Quản Lý Bộ Phận (và Tổ Trưởng phụ trách module, với dữ
+    liệu gốc) của bộ phận X nhận việc này, dù đang chọn phòng nào. Thiếu một loại việc mong đợi thì xem
     <a href="#loi-thuong-gap">Lỗi Thường Gặp</a>.</p>

@@ -76,7 +76,8 @@
                 </div>
 
                 <div class="table-responsive">
-                    <table id="dmCategoryPickerTable" class="table table-bordered table-hover w-100">
+                    {{-- Dòng chỉ lấy ở lần mở đầu (data-deferred="lazy") - pages/shared/deferredRows --}}
+                    <table id="dmCategoryPickerTable" class="table table-bordered table-hover w-100" data-deferred="lazy">
                         <thead>
                             <tr>
                                 <th class="text-center" style="width: 44px">
@@ -93,6 +94,7 @@
                             </tr>
                         </thead>
                         <tbody>
+                            @deferredRows('dmCategoryPickerTable')
                             @forelse ($categories as $category)
                                 @php
                                     $dmcClassKeys = collect(MaterialClassification::decode($category->classification))
@@ -146,6 +148,7 @@
                                     </td>
                                 </tr>
                             @endforelse
+                            @enddeferredRows
                         </tbody>
                     </table>
                 </div>
@@ -324,9 +327,10 @@
                 });
             }
 
-            // Bảng nằm trong modal ẩn -> khởi tạo khi modal hiện ra để cột không bị tính sai
+            // Bảng nằm trong modal ẩn -> khởi tạo khi modal hiện ra để cột không bị tính sai.
+            // Dòng chưa về (lần mở đầu) thì chờ fillLazy() khởi tạo sau.
             $('#dmCategoryPickerModal').on('shown.bs.modal', function() {
-                initDmcTable();
+                if (mdDeferred.loaded('#dmCategoryPickerTable')) initDmcTable();
             });
 
             /* Mọi dòng của bảng chọn, kể cả dòng ở trang DataTables đang ẩn */
@@ -351,19 +355,26 @@
                     added[this.value] = true;
                 });
 
-                allRows().each(function() {
-                    var isAdded = !!added[String($(this).data('id'))];
-
-                    $(this).find('.dmc-pick').prop({
-                        checked: false,
-                        disabled: isAdded
-                    });
-                    $(this).find('.dmc-added').toggle(isAdded);
-                });
-
                 $('#dmCategoryPickerModal .dmc-pick-all').prop('checked', false);
                 refreshCount();
                 $('#dmCategoryPickerModal').modal('show');
+
+                // Danh mục chung (hàng nghìn dòng) chỉ lấy ở lần mở đầu - pages/shared/deferredRows
+                mdDeferred.fillLazy('#dmCategoryPickerTable', function() {
+                    initDmcTable();
+
+                    allRows().each(function() {
+                        var isAdded = !!added[String($(this).data('id'))];
+
+                        $(this).find('.dmc-pick').prop({
+                            checked: false,
+                            disabled: isAdded
+                        });
+                        $(this).find('.dmc-added').toggle(isAdded);
+                    });
+
+                    refreshCount();
+                }, 'Đang tải danh mục vật tư...');
             });
 
             /* ---------- Tick chọn: bấm vào dòng cũng tick ---------- */

@@ -2,6 +2,8 @@
 <p>Mỗi lần nhập, hệ thống cấp cho mỗi lô một <b>mã xuất nhập</b> riêng, ví dụ <span class="ug-key">M-07-7KPMR9J4WD</span>.
     Mọi thao tác sau đó (cấp phát, cách ly, kiểm kê, cân đối) đều chỉ định đúng mã này. Mã được in thành <b>mã QR</b>
     trên nhãn dán lô; ở các màn hình có ô quét, chỉ cần quét QR là hệ thống nhảy tới đúng lô.</p>
+<p>Bấm vào mã ở bất kỳ trang nào để mở <b>Phiếu theo dõi sử dụng</b> của lô đó (nhập, cân đối, xuất, huỷ, chuyển phòng ban theo thời
+    gian, in được), xem <a href="{{ route('pages.userGuide.show', 'general') }}#phieu-theo-doi">Hướng dẫn chung › Phiếu theo dõi sử dụng</a>.</p>
 
 <h3>Tồn và tồn khả dụng</h3>
 <ul>

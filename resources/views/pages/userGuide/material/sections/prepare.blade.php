@@ -20,7 +20,9 @@
 
 <div class="ug-callout is-warn">
     <i class="fas fa-qrcode"></i>
-    <div>Bước quét mã giúp chắc chắn lấy <b>đúng lô thật trên kệ</b>. Áp dụng ở tab Chờ cấp phát, phiếu chi tiết đề nghị nội bộ và
+    <div>Bước quét mã giúp chắc chắn lấy <b>đúng lô thật trên kệ</b>. Chỉ áp dụng ở phòng cấp phát đã bật <b>In nhãn</b> (Dữ Liệu Gốc ›
+        Phòng Ban; kho có máy in nhãn nên lô nào cũng có nhãn để quét); phòng chưa bật thì không có nút Quét mã, bấm Cấp Phát
+        luôn. Áp dụng ở tab Chờ cấp phát, phiếu chi tiết đề nghị nội bộ và
         cấp phát đề nghị liên phòng ban (không áp cho bước gửi hiệu chuẩn). Chưa quét đủ mà vẫn gửi, hệ thống báo
         <i>"Chưa quét xác nhận mã xuất nhập ... Bấm "Quét mã" và quét đúng nhãn lô đang lấy trước khi cấp phát."</i></div>
 </div>

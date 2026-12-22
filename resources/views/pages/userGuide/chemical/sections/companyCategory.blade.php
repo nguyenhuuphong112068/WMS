@@ -49,7 +49,7 @@
         Khai sai thì bấm <i class="fas fa-pen"></i> ở góc phải khung của lần khai báo đó: hộp <b>Sửa khai báo Cổng thông tin quốc gia</b>
         điền sẵn Mã hồ sơ + Code nhà sản xuất cũ, sửa rồi nhập <b>Lý do điều chỉnh</b> (bắt buộc, không cần mật khẩu). Thay đổi ghi vào
         lịch sử danh mục (<i>Sửa khai báo Cổng TTQG</i>) và Audit Trail, khung hiện thêm <i>· đã sửa</i>. Không đổi gì mà vẫn lưu thì hệ
-        thống báo <i>"Thông tin khai báo không có thay đổi."</i> Khai báo và sửa đều cần quyền <b>Sửa Danh Mục Hoá Chất</b>. Code NSX khai ở đây hiện ở hộp <a href="#du-tru">Thêm mặt hàng cần mua</a>.</li>
+        thống báo <i>"Thông tin khai báo không có thay đổi."</i> Khai báo và sửa đều cần quyền <b>Sửa Danh Mục Hoá Chất</b>. Code NSX khai ở đây hiện ở hộp <a href="#du-tru">Thêm mặt hàng cần mua</a> và là danh sách chọn bắt buộc của ô Code NSX khi <a href="#nhap-hoa-chat">nhập hoá chất</a>.</li>
 </ul>
 
 <h3 id="danh-muc-cong-ty-bo-phan-tao">Cột Bộ Phận Tạo</h3>
@@ -72,3 +72,4 @@
     <div>Bản ghi mới ở trạng thái <b>Chờ duyệt</b>; duyệt phải nhập lại mật khẩu. Sửa bản ghi đã duyệt sẽ đưa về Chờ duyệt. Sửa và
         Khoá bắt buộc ghi lý do. <b>Đơn vị tính</b> không khai ở đây mà ở tab Hoá chất của phòng. Bộ lọc <b>Trạng thái duyệt</b> trên bảng thu gọn danh sách theo Chờ duyệt / Đã duyệt / Từ chối / Đã khoá; bấm thẻ <b>Danh mục chờ duyệt</b> ở Trang chủ sẽ mở sẵn bộ lọc <b>Chờ duyệt</b>.</div>
 </div>
+@include('pages.userGuide.shared.reviewDepartment', ['ugReviewScope' => 'category'])

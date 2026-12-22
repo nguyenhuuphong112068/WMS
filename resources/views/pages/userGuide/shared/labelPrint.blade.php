@@ -1,9 +1,11 @@
 {{-- Mục "Trang in nhãn" dùng chung cho Vật Tư / VPP / Hoá Chất (pages.import.shared.labelToolbar). --}}
 <p>Bấm nút in nhãn mở một trang riêng: phía trên là thanh công cụ (số lượng nhãn, máy in, nút in), phía dưới là nhãn xem trước.
     Có thể in từ <b>máy tính lẫn tablet</b>, không cần cài gì nếu dùng máy in mạng.</p>
-@include('pages.userGuide.shared.shot', ['src' => 'img/userGuide/chemical/so-nhap-in-nhan.png', 'caption' => 'Thanh công cụ trang in nhãn: số lượng, ô Máy in và trạng thái (trong ảnh: máy chủ không kết nối được máy in)'])
+@include('pages.userGuide.shared.shot', ['src' => 'img/userGuide/chemical/so-nhap-in-nhan.png', 'caption' => 'Thanh công cụ trang in nhãn nhập hoá chất: đổi Nhãn lô / Nhãn phụ, tổng số mã · số nhãn, ô Máy in và trạng thái'])
 <ol class="ug-steps">
-    <li>Nhập <b>Số lượng nhãn</b> (nút <span class="ug-key">−</span> / <span class="ug-key">+</span> hoặc gõ số).</li>
+    <li>Nhập số nhãn cần in (nút <span class="ug-key">−</span> / <span class="ug-key">+</span> hoặc gõ số). Trang in nhãn nhập
+        <b>Vật Tư / Hoá Chất</b> có ô số nhãn riêng cho từng mã xuất nhập (mặc định 1 nhãn mỗi mã, in được nhiều mã một lần); các trang
+        in khác (nhãn VPP, nhãn cấp phát, nhãn cách ly) có một ô <b>Số lượng nhãn</b> trên thanh công cụ.</li>
     <li>Chọn <b>Máy in</b>:
         <ul>
             <li>Máy có đuôi <b>· Mạng</b>: máy Zebra nối mạng, máy chủ WMS gửi lệnh in giúp nên tablet cũng in được.</li>

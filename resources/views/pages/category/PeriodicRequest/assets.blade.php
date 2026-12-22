@@ -1045,12 +1045,34 @@
             $row.find('.pr-spec').val(spec).attr('title', spec);
         }
 
+        /** <select> mẫu chứa các <option> vật tư dùng chung, theo id template (đọc một lần) */
+        var prCategoryOptionSources = {};
+
+        /** Chép bộ <option> vật tư dùng chung (template data-options) vào ô chọn của một dòng */
+        function prFillCategoryOptions($select) {
+            var source = $select.data('options');
+
+            if (!source) return;
+            if (!(source in prCategoryOptionSources)) {
+                var template = document.querySelector(source);
+                prCategoryOptionSources[source] = template ? template.content.querySelector('select') : null;
+            }
+            if (!prCategoryOptionSources[source]) return;
+
+            var copy = document.importNode(prCategoryOptionSources[source], true);
+            var target = $select[0];
+
+            while (copy.firstChild) target.appendChild(copy.firstChild);
+        }
+
         function prAddRow($modal, data) {
             data = data || {};
 
             var template = $modal.find('template.pr-row-template')[0];
             var $row = $(document.importNode(template.content, true).querySelector('tr'));
             var index = prRowIndex++;
+
+            prFillCategoryOptions($row.find('.pr-cat'));
 
             $row.find('[data-name]').each(function() {
                 this.name = 'items[' + index + '][' + $(this).data('name') + ']';
@@ -1268,16 +1290,19 @@
             $picker.data('target', $modal);
             $picker.find('.pr-picker-search').val('');
             $picker.find('.pr-picker-filter-select').val('').prop('disabled', false).removeAttr('title');
-
-            $picker.find('.pr-picker-row').each(function() {
-                var added = !!chosen[String($(this).data('id'))];
-
-                $(this).toggleClass('is-added', added).removeClass('is-checked');
-                $(this).find('.pr-picker-check').prop('checked', false).prop('disabled', added);
-            });
-
-            prPickerRefresh($picker);
             $picker.modal('show');
+
+            // Danh mục (hàng nghìn dòng) chỉ lấy ở lần mở đầu - pages/shared/deferredRows
+            mdDeferred.fillLazy($picker.find('.pr-picker-table'), function() {
+                $picker.find('.pr-picker-row').each(function() {
+                    var added = !!chosen[String($(this).data('id'))];
+
+                    $(this).toggleClass('is-added', added).removeClass('is-checked');
+                    $(this).find('.pr-picker-check').prop('checked', false).prop('disabled', added);
+                });
+
+                prPickerRefresh($picker);
+            }, 'Đang tải danh mục vật tư...');
         });
 
         $(document).on('shown.bs.modal', '.pr-picker', function() {

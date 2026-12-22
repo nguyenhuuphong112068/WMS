@@ -79,7 +79,8 @@
         <span class="ug-chip is-danger">Từ chối</span>, kèm tên người duyệt và thời gian duyệt.</li>
     <li><b>Sử Dụng</b>: <span class="badge badge-success">Hoạt động</span> hoặc <span class="badge badge-danger">Đã khoá</span>.</li>
 </ul>
-<p class="mb-0">Một bản ghi chỉ được chọn ở nghiệp vụ khi vừa <b>Đã duyệt</b> vừa <b>Hoạt động</b>.</p>
+<p>Một bản ghi chỉ được chọn ở nghiệp vụ khi vừa <b>Đã duyệt</b> vừa <b>Hoạt động</b>.</p>
+@include('pages.userGuide.shared.reviewDepartment', ['ugReviewScope' => 'materData'])
 
 <h3>Tìm kiếm, sắp xếp, phân trang</h3>
 <p class="mb-0">Gõ vào ô <b>Tìm kiếm</b> phía trên bảng để lọc theo bất kỳ cột nào. Bấm vào tiêu đề cột để sắp xếp

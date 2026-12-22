@@ -64,7 +64,11 @@ WHERE NOT EXISTS (SELECT 1 FROM `migrations` x WHERE x.migration = m.migration);
 
 -- -----------------------------------------------------------------------------
 -- KIỂM TRA SAU KHI CHẠY: so_cot = 2, da_ghi_migration = 1
+-- (Gộp 1 câu SELECT: phpMyAdmin sau câu SELECT FROM information_schema tự chuyển DB sang
+--  information_schema, câu kế tiếp sẽ báo #1109 Unknown table 'MIGRATIONS'.)
 -- -----------------------------------------------------------------------------
-SELECT COUNT(*) AS so_cot FROM information_schema.COLUMNS
-WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME IN ('chemical_imports', 'chemical_import_histories') AND COLUMN_NAME = 'manufacturer_code';
-SELECT COUNT(*) AS da_ghi_migration FROM `migrations` WHERE `migration` = '2026_12_21_090000_add_manufacturer_code_to_chemical_imports';
+SELECT
+    (SELECT COUNT(*) FROM `migrations` WHERE `migration` = '2026_12_21_090000_add_manufacturer_code_to_chemical_imports') AS da_ghi_migration,
+    (SELECT COUNT(*) FROM information_schema.COLUMNS
+      WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME IN ('chemical_imports', 'chemical_import_histories')
+        AND COLUMN_NAME = 'manufacturer_code') AS so_cot;

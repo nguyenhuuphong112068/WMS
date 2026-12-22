@@ -130,6 +130,13 @@ return [
             ],
             'keywords' => 'hanh chanh tiep nhan hoan thanh huy muc theo doi xuat excel'],
     ],
+    'Thống Kê › VPP' => [
+        ['id' => 'thong-ke', 'file' => 'statistic', 'title' => 'Thống Kê Đề Nghị & Sử Dụng', 'icon' => 'fas fa-chart-bar',
+            'path' => 'Thống Kê › VPP',
+            'route' => 'pages.statistic.vpp.list', 'perm' => 'export_vpp_view', 'shotDept' => 20,
+            'shots' => [['name' => 'thong-ke', 'url' => '/statistic/vpp?tab=transfer&from_date=2026-01-01&to_date=2026-12-31', 'clip' => '.content-wrapper', 'maxHeight' => 640, 'pad' => 0]],
+            'keywords' => 'thong ke de nghi lien phong ban su dung bo phan ma tran so luong tong ky'],
+    ],
     'Hỗ trợ' => [
         ['id' => 'tra-cuu', 'file' => 'publicLookup', 'title' => 'Tra Cứu Không Cần Đăng Nhập', 'icon' => 'fas fa-search-location',
             'keywords' => 'tim vi tri vat tu dang nhap mat bang 3d quet ma camera'],

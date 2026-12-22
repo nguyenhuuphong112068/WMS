@@ -1,6 +1,8 @@
 <h3>Mã xuất nhập</h3>
 <p>Mỗi lô nhập được cấp một mã riêng dạng <span class="ug-key">C-07-7KPMR9J4WD</span> (C + mã phòng + chuỗi ngẫu nhiên), in thành mã
     QR trên nhãn. Khi sử dụng, chỉ cần quét mã này. Phiếu sử dụng dùng lại đúng mã của lô, không sinh mã mới.</p>
+<p>Bấm vào mã ở bất kỳ trang nào để mở <b>Phiếu theo dõi sử dụng</b> của lô đó (nhập, cân đối, xuất, huỷ, chuyển phòng ban theo thời
+    gian, in được), xem <a href="{{ route('pages.userGuide.show', 'general') }}#phieu-theo-doi">Hướng dẫn chung › Phiếu theo dõi sử dụng</a>.</p>
 
 <h3>Phân loại theo Nghị định 24/2026</h3>
 <p>Phân loại <b>không khai tay</b> ở danh mục mà hệ thống <b>tự suy</b> từ <b>Dữ Liệu Gốc › Đơn Chất</b> và

@@ -15,7 +15,8 @@
     <li>Dòng của phiếu <b>cách ly</b> đang chờ quyết định cũng có nút này: nhãn <b>CÁCH LY - CHỜ QUYẾT ĐỊNH</b> (dải đen
         + mã phiếu CL, người / ngày cách ly, vị trí, lý do) để dán lên hàng đang chờ xử lý. Nhãn <b>LOẠI BỎ - CHỜ HUỶ</b> không in ở
         đây mà ở tab <a href="#cach-ly">Cách ly - Loại bỏ - Huỷ</a> › Đã loại bỏ - chờ huỷ.</li>
-    <li>Cần quyền <b>In Nhãn Cấp Phát Vật Tư</b> (cấp sẵn cho Admin và các vai trò có quyền cấp phát); thiếu quyền thì nút mờ.</li>
+    <li>Cần quyền <b>In Nhãn Cấp Phát Vật Tư</b> (cấp sẵn cho Admin và các vai trò có quyền cấp phát); thiếu quyền thì nút mờ.
+        Phòng chưa bật <b>In nhãn</b> ở Dữ Liệu Gốc › Phòng Ban thì không có nút này.</li>
 </ul>
 
 <h3>Điều chỉnh</h3>

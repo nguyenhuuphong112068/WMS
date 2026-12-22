@@ -69,7 +69,12 @@
             <tr>
                 <td>"Chưa quét xác nhận mã xuất nhập ..."</td>
                 <td style="font-weight: 400">Chưa quét đủ nhãn của mọi lô đang cấp. Bấm <b>Quét mã</b> cạnh nút Cấp Phát và quét
-                    đúng nhãn QR từng lô (xem <a href="#cho-cap-phat">Chờ cấp phát</a>).</td>
+                    đúng nhãn QR từng lô (xem <a href="#cho-cap-phat">Chờ cấp phát</a>). Chỉ phòng bật <b>In nhãn</b> mới phải quét.</td>
+            </tr>
+            <tr>
+                <td>Không thấy nút In nhãn ở Sổ nhập / Sổ cấp phát</td>
+                <td style="font-weight: 400">Phòng đang chọn chưa bật <b>In nhãn</b> ở Dữ Liệu Gốc › Phòng Ban (chỉ kho có máy in nhãn
+                    được bật), hoặc tài khoản thiếu quyền in nhãn.</td>
             </tr>
             <tr>
                 <td>"Vật tư có mức độ quan trọng Cao, không được cân đối..."</td>

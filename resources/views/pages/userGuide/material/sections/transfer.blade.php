@@ -13,7 +13,7 @@
         Gửi là trình ký: phiếu chuyển <span class="ug-chip is-warn">Chờ ký</span> và phải qua đủ
         <a href="#ky-lien-phong-ban-vt">2 bước ký</a> rồi mới tới B.</li>
     <li><b>B cấp phát</b>: phiếu hiện ở mục <b>Gửi đến</b> của B và tab Chờ cấp phát. B chọn lô (gợi ý FEFO/FIFO),
-        <b>quét mã</b> từng lô như ở <a href="#cho-cap-phat">Chờ cấp phát</a> rồi <b>Cấp phát</b>, hoặc <b>Từ chối cấp phát</b> từng mục. Cấp phát trừ tồn của B ngay, mục chuyển sang <i>chờ nhận</i>.</li>
+        <b>quét mã</b> từng lô như ở <a href="#cho-cap-phat">Chờ cấp phát</a> (nếu B bật In nhãn) rồi <b>Cấp phát</b>, hoặc <b>Từ chối cấp phát</b> từng mục. Cấp phát trừ tồn của B ngay, mục chuyển sang <i>chờ nhận</i>.</li>
     <li><b>A nhận hàng</b>: bấm <span class="btn btn-sm btn-success ug-ui"><i class="fas fa-inbox mr-1"></i> Nhận</span>. Bước nhận
         cũng là bước kiểm tra: ghi kết luận và chọn <b>định khu thật</b> của phòng A. Lô mới vào tồn của A ngay, mã lô giữ
         mã gốc kèm hậu tố <span class="ug-key">-CK1</span>, <span class="ug-key">-CK2</span>... để truy vết. Hàng không đạt thì bấm

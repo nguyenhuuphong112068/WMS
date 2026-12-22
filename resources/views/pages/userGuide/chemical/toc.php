@@ -39,10 +39,14 @@ return [
         ['id' => 'so-nhap', 'file' => 'importBook', 'title' => 'Sổ Nhập Hoá Chất', 'icon' => 'fas fa-book',
             'path' => 'Nhập › Hoá Chất › tab Sổ nhập hoá chất',
             'route' => 'pages.import.chemicalImport.list', 'pane' => 'impPaneBook', 'params' => ['tab' => 'book'], 'perm' => 'import_chemical_view',
-            // Trang in nhãn phụ (chỉ nhãn) và thanh công cụ trang in nhãn (ảnh dùng chung ở shared/labelPrint)
+            // Sổ mặc định lọc 30 ngày: chụp cả năm cho có dữ liệu, tick sẵn 3 dòng để thấy nút in nhãn gộp
+            'shots' => [['name' => 'so-nhap', 'url' => '/import/chemicalImport?tab=book&book_from=2026-01-01&book_to=2026-12-31', 'tab' => ['impPaneBook'], 'clip' => '.content-wrapper', 'maxHeight' => 640, 'pad' => 0,
+                'js' => "(async () => { for (let i = 0; i < 30 && document.querySelectorAll('#impPaneBook tbody .lbl-pick').length < 3; i++) await new Promise(r => setTimeout(r, 400)); document.querySelectorAll('#impPaneBook tbody .lbl-pick').forEach((b, i) => { if (i < 3) { b.checked = true; b.dispatchEvent(new Event('change', { bubbles: true })); } }); return true; })()",
+                'highlight' => ['.lbl-batch-bar']]],
+            // Trang in nhãn phụ (chỉ nhãn) và thanh công cụ trang in nhãn (ảnh dùng chung ở shared/labelPrint) - mở thẳng trang in của phiếu nhập 11250 (QC-B1)
             'extraShots' => [
-                ['name' => 'so-nhap-nhan-phu', 'tab' => ['impPaneBook'], 'clip' => '#labelStack .label', 'pad' => 10, 'afterJs' => 6000, 'js' => "(async () => { for (let i = 0; i < 30 && !document.querySelector('#impPaneBook a[href*=\"/subLabel?\"]'); i++) await new Promise(r => setTimeout(r, 400)); location.href = document.querySelector('#impPaneBook a[href*=\"/subLabel?\"]').href; return true; })()"],
-                ['name' => 'so-nhap-in-nhan', 'tab' => ['impPaneBook'], 'clip' => '.toolbar', 'pad' => 0, 'afterJs' => 8000, 'width' => 1100, 'js' => "(async () => { for (let i = 0; i < 30 && !document.querySelector('#impPaneBook a[href*=\"/label?\"]'); i++) await new Promise(r => setTimeout(r, 400)); location.href = document.querySelector('#impPaneBook a[href*=\"/label?\"]').href; return true; })()"],
+                ['name' => 'so-nhap-nhan-phu', 'url' => '/import/chemicalImport/subLabel?id=11250', 'tab' => [], 'clip' => '#labelItems .label', 'pad' => 10, 'afterJs' => 3000],
+                ['name' => 'so-nhap-in-nhan', 'url' => '/import/chemicalImport/label?id=11250', 'tab' => [], 'clip' => '.toolbar', 'pad' => 0, 'afterJs' => 15000, 'width' => 1400],
             ],
             'keywords' => 'in nhan phu qr dieu chinh khoa may in zebra mang loai nhap'],
         ['id' => 'bao-cao-nhap', 'file' => 'importReport', 'title' => 'Báo Cáo Nhập Hoá Chất', 'icon' => 'fas fa-chart-bar',

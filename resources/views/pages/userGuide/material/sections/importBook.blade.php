@@ -41,9 +41,14 @@
         Không đổi gì thì hệ thống không ghi nhận. Lô chưa kiểm tra vẫn chỉ được đặt trong khu Biệt Trữ. Ngày nhập không sửa
         được. Số nhỏ ở góc nút là số lần đã điều chỉnh, bấm vào để mở bảng <b>Lịch Sử Điều Chỉnh</b>: mỗi lần thay đổi là một dòng gồm người - thời điểm thay đổi, cột <b>Lý Do Điều Chỉnh</b> và các cột giống bảng danh sách; ô đã đổi so với lần trước được tô vàng, cột chữ nhạt là giá trị hiện tại của mục không lưu trong lịch sử.</li>
     <li><span class="btn btn-sm btn-outline-secondary ug-ui"><i class="fas fa-qrcode"></i></span> <b>In nhãn</b>: in nhãn dán lô
-        có mã QR (tên vật tư, vị trí, người nhập, ngày nhập, hạn dùng, mục đích sử dụng), chọn số nhãn cần in (tối đa 100), xem
+        có mã QR (tên vật tư, vị trí, người nhập, ngày nhập, hạn dùng, mục đích sử dụng), mỗi lô mặc định 1 nhãn, đổi được số nhãn (tối đa 100), xem
         <a href="#in-nhan">Trang in nhãn</a>. Mỗi lần in được ghi vào Audit Trail.</li>
 </ul>
+@include('pages.userGuide.shared.labelFlag')
+
+<h3 id="in-nhan-gop">In nhãn nhiều mã một lần</h3>
+@include('pages.userGuide.shared.labelBatch', ['ugBatchButtons' => '<span class="btn btn-sm btn-outline-primary ug-ui"><i class="fas fa-qrcode mr-1"></i> In nhãn</span>'])
+
 @include('pages.userGuide.shared.importKind', ['ugTransfer' => '#lien-phong-ban'])
 
 <p>Cột <b>Tình Trạng</b>: <span class="badge badge-warning">Chờ kiểm tra</span>

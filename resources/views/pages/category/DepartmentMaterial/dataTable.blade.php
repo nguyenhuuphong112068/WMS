@@ -88,7 +88,7 @@
         </div>
 
         <div class="table-responsive">
-            <table id="dmTable" class="table table-bordered table-hover w-100 md-table">
+            <table id="dmTable" class="table table-bordered table-hover w-100 md-table" data-deferred>
                 <thead>
                     <tr>
                         <th class="text-center" style="width: 46px">STT</th>
@@ -108,6 +108,7 @@
                     </tr>
                 </thead>
                 <tbody>
+                    @deferredRows('dmTable')
                     @foreach ($datas as $row)
                         <tr data-class="dept:{{ $row->classification_id ?: 'none' }} {{ \App\Support\MaterialClassification::filterKeys($row->category_classification, $row->category_purchasing_department) }} {{ \App\Support\MaterialClassification::departmentFilterKeys($row) }}"
                             data-maker="{{ $row->manufacturer_short_name ?: $row->manufacturer_name }}"
@@ -236,6 +237,7 @@
                             </td>
                         </tr>
                     @endforeach
+                    @enddeferredRows
                 </tbody>
             </table>
         </div>
@@ -303,15 +305,17 @@
             });
         }
 
-        $.fn.dataTable.ext.search.push(function(settings, data, index) {
+        $.fn.dataTable.ext.search.push(function(settings, data, index, rowData) {
             if (settings.nTable.id !== 'dmTable') return true;
 
-            var $tr = $(settings.aoData[index].nTr);
-            if (dmWant.cls.length && !dmMatchClass(' ' + ($tr.attr('data-class') || '') + ' ')) return false;
-            if (dmWant.maker.length && dmWant.maker.indexOf($tr.attr('data-maker') || '') === -1) return false;
-            if (dmWant.zone && $tr.attr('data-zone') !== dmWant.zone) return false;
-            if (dmWant.stock && $tr.attr('data-stock') !== dmWant.stock) return false;
-            if (dmWant.status && $tr.attr('data-status') !== dmWant.status) return false;
+            // Dòng nạp sau (data-deferred) chưa có <tr> nên đọc thuộc tính từ dữ liệu dòng
+            var tr = settings.aoData[index].nTr;
+            var attr = function(name) { return mdDeferred.rowAttr(rowData, tr, name) || ''; };
+            if (dmWant.cls.length && !dmMatchClass(' ' + attr('class') + ' ')) return false;
+            if (dmWant.maker.length && dmWant.maker.indexOf(attr('maker')) === -1) return false;
+            if (dmWant.zone && attr('zone') !== dmWant.zone) return false;
+            if (dmWant.stock && attr('stock') !== dmWant.stock) return false;
+            if (dmWant.status && attr('status') !== dmWant.status) return false;
             return true;
         });
 

@@ -46,8 +46,9 @@
         được. Số nhỏ ở góc nút là số lần đã điều chỉnh, bấm vào để mở bảng <b>Lịch Sử Điều Chỉnh</b>: mỗi lần thay đổi là một dòng gồm người - thời điểm thay đổi, cột <b>Lý Do Điều Chỉnh</b> và các cột giống bảng danh sách; ô đã đổi so với lần trước được tô vàng, cột chữ nhạt là giá trị hiện tại của mục không lưu trong lịch sử.</li>
     <li><span class="btn btn-sm btn-outline-secondary ug-ui"><i class="fas fa-qrcode"></i></span> <b>In nhãn</b>: in nhãn dán lô
         có mã QR (tên VPP, vị trí, người nhập, ngày nhập, hạn dùng, mục đích sử dụng), chọn số nhãn cần in (tối đa 100), xem
-        <a href="#in-nhan">Trang in nhãn</a>. Mỗi lần in được ghi vào Audit Trail.</li>
+        <a href="#in-nhan">Trang in nhãn</a>. Mỗi lần in được ghi vào Audit Trail. VPP in từng mã một, không in gộp nhiều mã.</li>
 </ul>
+@include('pages.userGuide.shared.labelFlag')
 @include('pages.userGuide.shared.importKind', ['ugTransfer' => '#lien-phong-ban'])
 
 <p>Cột <b>Tình Trạng</b>: <span class="badge badge-warning">Chờ kiểm tra</span>

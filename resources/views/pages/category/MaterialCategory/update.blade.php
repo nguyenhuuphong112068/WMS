@@ -74,7 +74,7 @@
                                 <div class="col-md-6">
                                     <div class="form-group">
                                         <label>Thông Tin Kỹ Thuật</label>
-                                        <input type="text" name="technical_specification" maxlength="100"
+                                        <input type="text" name="technical_specification" maxlength="255"
                                             class="form-control {{ $bag->has('technical_specification') ? 'is-invalid' : '' }}"
                                             value="{{ old('technical_specification') }}"
                                             placeholder="Nhập thông tin kỹ thuật">

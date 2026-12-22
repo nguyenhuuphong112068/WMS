@@ -12,6 +12,17 @@
                 <td style="font-weight: 400">Chưa khai ở <a href="#hoa-chat-cua-phong">Hoá Chất Của Phòng</a>, hoặc danh mục công ty chưa được duyệt.</td>
             </tr>
             <tr>
+                <td>"Vui lòng chọn Code NSX ..." / "Hoá chất này chưa khai báo Code NSX ..." / "Code NSX "X" chưa khai báo cho hoá chất này ..."</td>
+                <td style="font-weight: 400">Ô <b>Code NSX</b> khi <a href="#nhap-hoa-chat">nhập</a> hoặc điều chỉnh phiếu chỉ nhận Code đã khai
+                    báo ở cột Khai Báo Cổng TT Quốc Gia của <a href="#danh-muc-cong-ty">Danh Mục Hoá Chất Công Ty</a>. Khai báo (hoặc khai báo
+                    thêm) Code cho hoá chất đó trước rồi nhập lại.</td>
+            </tr>
+            <tr>
+                <td>Không thấy nút In nhãn ở Sổ nhập</td>
+                <td style="font-weight: 400">Phòng đang chọn chưa bật <b>In nhãn</b> ở Dữ Liệu Gốc › Phòng Ban (chỉ kho có máy in nhãn
+                    được bật), hoặc tài khoản thiếu quyền in nhãn.</td>
+            </tr>
+            <tr>
                 <td>Đã nhập mà tồn không tăng, không dùng được</td>
                 <td style="font-weight: 400">Lô còn <b>Chờ kiểm tra</b>. Vào tab <a href="#nhap-hoa-chat">Nhập hoá chất</a> và kiểm tra Đạt.</td>
             </tr>

@@ -30,6 +30,12 @@ class ServeDeferredRows
             return $response;
         }
 
-        return response()->json(['tables' => DeferredRows::payload()]);
+        // Giữ nguyên chữ tiếng Việt / dấu '/' thay vì \uXXXX, \/ - JSON hàng chục MB nhỏ đi ~11%
+        return response()->json(
+            ['tables' => DeferredRows::payload()],
+            200,
+            [],
+            JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES
+        );
     }
 }

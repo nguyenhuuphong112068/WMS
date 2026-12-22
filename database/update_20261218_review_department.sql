@@ -119,6 +119,9 @@ WHERE NOT EXISTS (SELECT 1 FROM `migrations` x WHERE x.migration = m.migration);
 -- -----------------------------------------------------------------------------
 -- KIỂM TRA SAU KHI CHẠY: so_bang_co_cot = 13, da_ghi_migration = 1
 -- -----------------------------------------------------------------------------
-SELECT COUNT(*) AS so_bang_co_cot FROM information_schema.COLUMNS
-WHERE TABLE_SCHEMA = DATABASE() AND COLUMN_NAME = 'request_department_id';
-SELECT COUNT(*) AS da_ghi_migration FROM `migrations` WHERE `migration` = '2026_12_18_140000_add_request_department_id_to_reviewable_tables';
+-- (Gộp 1 câu SELECT: phpMyAdmin sau câu SELECT FROM information_schema tự chuyển DB sang
+--  information_schema, câu kế tiếp sẽ báo #1109 Unknown table 'MIGRATIONS'.)
+SELECT
+    (SELECT COUNT(*) FROM `migrations` WHERE `migration` = '2026_12_18_140000_add_request_department_id_to_reviewable_tables') AS da_ghi_migration,
+    (SELECT COUNT(*) FROM information_schema.COLUMNS
+      WHERE TABLE_SCHEMA = DATABASE() AND COLUMN_NAME = 'request_department_id') AS so_bang_co_cot;
