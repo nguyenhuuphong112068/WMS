@@ -4,7 +4,7 @@
 |   - tick nhóm nguy hại Bảng B (chỉ có hiệu lực khi hỗn hợp có thành phần nhóm 9) => nhóm 10
 |   - tick "Phân loại khác" (ngoài NĐ 24/2026): nhóm 11 Hoá chất cấm (Luật Đầu tư 2025), nhóm 12
 |     Hàng hoá đặc biệt - áp cho cả đơn chất lẫn hỗn hợp
-| Nhóm 2 (hỗn hợp >= 2 hoạt chất, có >= 1 thành phần nhóm 1) tự suy, không tick tay.
+| Nhóm 2 (hỗn hợp >= 2 hoạt chất, có >= 1 thành phần nhóm 1 tỉ lệ > 5% hoặc chưa khai %) tự suy, không tick tay.
 | Biến vào: $bag, $activeIngredients, $hazardCategories, $hazardGroups, $groupLabels,
 |           $oldAiIds, $oldHazardIds, $oldPercents, $oldOther ([cột => bool])
 --}}

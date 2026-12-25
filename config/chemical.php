@@ -35,9 +35,11 @@ return [
      | chọn NHIỀU mã cùng lúc, lưu dạng chuỗi JSON các mã xuống
      | chemical_categories.safety_warning, ví dụ ["TOXIC","CORROSIVE_ACID"].
      |
-     | 11 mã đầu theo đúng thứ tự "Sơ đồ lưu trữ hoá chất theo hình đồ cảnh báo" (GHS)
+     | 11 mã gốc theo đúng thứ tự "Sơ đồ lưu trữ hoá chất theo hình đồ cảnh báo" (GHS)
      | của phòng KTCL - chính là các nhóm dùng để xét tương kỵ ở storage_incompatible
-     | bên dưới. Hai mã cuối (khí nén, nổ) sơ đồ không có nên chỉ để hiển thị / in nhãn.
+     | bên dưới. CORROSIVE_GENERAL "Ăn mòn (chung)" thêm 25/12/2026 cho hoá chất ăn mòn
+     | không rõ nhóm axit / bazơ (sơ đồ giấy không có): luôn tương kỵ với cả axit và bazơ.
+     | Hai mã cuối (khí nén, nổ) sơ đồ không có nên chỉ để hiển thị / in nhãn.
      |
      | Nhãn chỉ ghi tiếng Việt (hiện ở modal, bảng danh mục, lịch sử và nhãn in lô).
      |
@@ -52,6 +54,7 @@ return [
         'PYROPHORIC' => 'Dễ tự bốc cháy',
         'CORROSIVE_ACID' => 'Ăn mòn nhóm axit',
         'CORROSIVE_BASE' => 'Ăn mòn nhóm bazơ',
+        'CORROSIVE_GENERAL' => 'Ăn mòn (chung)',
         'OXIDIZING' => 'Oxy hoá',
         'TOXIC' => 'Độc',
         'IRRITANT' => 'Có hại, kích ứng',
@@ -82,8 +85,10 @@ return [
         'FLAMMABLE_SOLID' => ['FLAMMABLE_LIQUID', 'WATER_REACTIVE', 'PYROPHORIC', 'CORROSIVE_ACID', 'OXIDIZING'],
         'WATER_REACTIVE' => ['FLAMMABLE_LIQUID', 'FLAMMABLE_SOLID', 'PYROPHORIC', 'CORROSIVE_ACID', 'OXIDIZING', 'IRRITANT', 'HEALTH_HAZARD', 'ENV_HAZARD'],
         'PYROPHORIC' => ['FLAMMABLE_LIQUID', 'FLAMMABLE_SOLID', 'WATER_REACTIVE', 'CORROSIVE_ACID', 'OXIDIZING'],
-        'CORROSIVE_ACID' => ['FLAMMABLE_LIQUID', 'FLAMMABLE_SOLID', 'WATER_REACTIVE', 'PYROPHORIC', 'CORROSIVE_BASE', 'TOXIC'],
-        'CORROSIVE_BASE' => ['CORROSIVE_ACID'],
+        'CORROSIVE_ACID' => ['FLAMMABLE_LIQUID', 'FLAMMABLE_SOLID', 'WATER_REACTIVE', 'PYROPHORIC', 'CORROSIVE_BASE', 'CORROSIVE_GENERAL', 'TOXIC'],
+        'CORROSIVE_BASE' => ['CORROSIVE_ACID', 'CORROSIVE_GENERAL'],
+        // Ăn mòn không rõ nhóm: người dùng chốt 25/12/2026 luôn tương kỵ với cả axit lẫn bazơ
+        'CORROSIVE_GENERAL' => ['CORROSIVE_ACID', 'CORROSIVE_BASE'],
         'OXIDIZING' => ['FLAMMABLE_LIQUID', 'FLAMMABLE_SOLID', 'WATER_REACTIVE', 'PYROPHORIC'],
         'TOXIC' => ['CORROSIVE_ACID'],
         'IRRITANT' => ['WATER_REACTIVE'],

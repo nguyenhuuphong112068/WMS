@@ -248,6 +248,7 @@ class DepartmentChemical
         $query = DB::table('chemical_categories')
             ->leftJoin('chem_names', 'chemical_categories.chem_names_id', '=', 'chem_names.id')
             ->leftJoin('manufacturers', 'chemical_categories.manufacturers_id', '=', 'manufacturers.id')
+            ->leftJoin('storage_conditions', 'chemical_categories.storage_condition_id', '=', 'storage_conditions.id')
             ->select(
                 'chemical_categories.id',
                 'chemical_categories.code',
@@ -255,8 +256,11 @@ class DepartmentChemical
                 'chem_names.name as chem_name',
                 // Nhà sản xuất để ô tìm nhanh của modal Khai ... Cho Phòng phân biệt các mã trùng tên
                 'manufacturers.name as manufacturer_name',
-                'manufacturers.short_name as manufacturer_short_name'
+                'manufacturers.short_name as manufacturer_short_name',
+                'storage_conditions.name as storage_condition_name'
             )
+            // Số CAS cho bảng chọn nhiều (DepartmentChemical/categoryPicker)
+            ->selectSub(self::casNoSubquery('chemical_categories.chem_names_id'), 'cas_no')
             ->where('chemical_categories.status_id', 1)
             ->where('chemical_categories.app_status', 'approved')
             ->orderBy('chemical_categories.code', 'asc');

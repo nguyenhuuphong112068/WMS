@@ -5,7 +5,7 @@
 | Department*Controller::store() + trait StoresBatchItems.
 |
 | Mã vào bảng bằng ô tìm nhanh trên thanh công cụ (tìm trên mảng $cfg['items'], chọn liên tục không
-| đóng ô) hoặc - với vật tư - bảng chọn nhiều "Chọn nhiều từ danh mục công ty" (gửi sự kiện cbt:add
+| đóng ô) hoặc - với vật tư, hoá chất - bảng chọn nhiều "Chọn nhiều từ danh mục công ty" (gửi sự kiện cbt:add
 | [{id, name, meta, unit}] về modal). Mỗi mã chỉ một dòng. Đơn vị tính tự gợi ý theo đơn vị phòng khác
 | đang dùng (item.unit), vẫn đổi được.
 |
@@ -21,7 +21,8 @@
 |   locationLabel  : 'path' (mặc định: Kho / Kệ / Cột / Tầng / mã) | 'code' (chỉ mã vị trí)
 |   batchLocations : định khu của các dòng vừa báo lỗi (dựng sẵn option)
 |   unitsInUse / conversions : như shared/unitConversion
-|   picker         : có nút bảng chọn nhiều (DepartmentMaterial/categoryPicker)
+|   picker         : class nút mở bảng chọn nhiều ('dmc-pick-category' | 'dcc-pick-category' -
+|                    Department{Material,Chemical}/categoryPicker), false = không có
 |   hint           : HTML dòng nhắc cuối modal         emptyIcon: icon dòng trống
 --}}
 @php
@@ -72,7 +73,7 @@
                                 </select>
                             </div>
                             @if ($cfg['picker'])
-                                <button type="button" class="btn btn-sm btn-outline-primary dmc-pick-category"
+                                <button type="button" class="btn btn-sm btn-outline-primary {{ $cfg['picker'] }}"
                                     data-target-form="#{{ $cfg['modalId'] }}">
                                     <i class="fas fa-cubes mr-1"></i> Chọn nhiều từ danh mục công ty
                                 </button>
@@ -330,7 +331,7 @@
             return 1;
         }
 
-        /* Bảng chọn nhiều (vật tư - categoryPicker) gửi danh sách đã tick */
+        /* Bảng chọn nhiều (categoryPicker) gửi danh sách đã tick */
         $modal.on('cbt:add', function(event, list) {
             (list || []).forEach(addCategory);
         });

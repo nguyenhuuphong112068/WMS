@@ -79,7 +79,9 @@
                     <p class="cg-p">
                         Xét từng thành phần của hỗn hợp, đối chiếu với danh mục Nghị định 24: hỗn hợp có
                         <b>≥ 2 hoạt chất thành phần</b>, trong đó có <b>≥ 1 thành phần thuộc Phụ lục II nhóm 1</b>
+                        với tỉ lệ <b>&gt; 5%</b>
                         → hỗn hợp thuộc <b>nhóm 2</b>.
+                        Xét từng thành phần, không cộng dồn; thành phần chưa khai % thì tạm giữ ở nhóm 2.
                         <span class="cg-note">(hệ thống tự suy, không cần tick tay).</span>
                     </p>
 

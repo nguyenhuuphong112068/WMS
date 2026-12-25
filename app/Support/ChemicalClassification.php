@@ -16,12 +16,14 @@ use Illuminate\Support\Facades\DB;
  *
  *   - active_ingredient_classifications  (đơn chất: nhóm 1, 3, 4, 5, 6, 7, 9)
  *   - chem_names + chem_name_active_ingredient(.content_percent) + chem_name_mixture_hazard_category
- *     (hỗn hợp: nhóm 2 tick tay, nhóm 8 suy từ % thành phần, nhóm 10 theo điều kiện Bảng B)
+ *     (hỗn hợp: nhóm 2, nhóm 8 suy từ % thành phần, nhóm 10 theo điều kiện Bảng B)
  *
  * QUY TẮC HỖN HỢP (hình 1) - hỗn hợp = từ 2 hoạt chất thành phần trở lên, CHỈ mang nhóm
  * của hỗn hợp (2 / 8 / 10), KHÔNG thừa hưởng nhóm đơn chất (1, 3, 4, 5, 6, 7, 9) của các
  * thành phần (các nhóm đó thuộc về từng hoạt chất, đã hiển thị riêng ở cột thành phần):
- *   Nhóm 2 : hỗn hợp (>= 2 hoạt chất) có >= 1 thành phần nhóm 1 (PL II bảng A).
+ *   Nhóm 2 : hỗn hợp (>= 2 hoạt chất) có >= 1 thành phần nhóm 1 (PL II nhóm 1) tỉ lệ > 5%.
+ *            Xét từng thành phần, không cộng dồn; thành phần nhóm 1 chưa khai % thì tạm
+ *            giữ ở nhóm 2 cho tới khi khai % (người dùng chốt 25/12/2026).
  *   Nhóm 8 : có thành phần nhóm 3/4/6/7 tỉ lệ > 1%, HOẶC thành phần nhóm 5 tỉ lệ > 5%.
  *   Nhóm 10: hỗn hợp (>= 2 hoạt chất) có >= 1 thành phần nhóm 9 (PL IV bảng A) VÀ tick
  *            >= 1 nhóm nguy hại mixture_hazard_categories (đã duyệt, đang hoạt động).
@@ -111,6 +113,9 @@ class ChemicalClassification
         'III|2|C'  => 7,
         'IV||A'    => 9,
     ];
+
+    /** Ngưỡng % (lớn hơn hẳn) của thành phần nhóm 1 để hỗn hợp thuộc nhóm 2. */
+    private const G2_MIN_PERCENT = 5.0;
 
     /** Ngưỡng % để nhóm 8 kích hoạt theo nhóm của thành phần. */
     private const G8_PERCENT_BY_GROUP = [
@@ -390,7 +395,8 @@ class ChemicalClassification
                 $compGroups = $aiGroups[$aiId] ?? [];
 
                 foreach ($compGroups as $g) {
-                    if ($g === 1) {
+                    // Chưa khai % thì tạm coi là vượt ngưỡng để không bỏ sót nhóm 2
+                    if ($g === 1 && ($row->content_percent === null || $percent > self::G2_MIN_PERCENT)) {
                         $hasG1 = true;
                     }
 
@@ -417,7 +423,7 @@ class ChemicalClassification
                 $groups[10] = true;
             }
 
-            // Nhóm 2 - hỗn hợp >= 2 thành phần, có >= 1 thành phần thuộc nhóm 1
+            // Nhóm 2 - hỗn hợp >= 2 thành phần, có >= 1 thành phần thuộc nhóm 1 tỉ lệ > 5% (hoặc chưa khai %)
             if ($isMixture && $hasG1) {
                 $groups[2] = true;
             }

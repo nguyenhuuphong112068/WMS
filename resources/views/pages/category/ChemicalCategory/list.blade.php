@@ -261,6 +261,11 @@
         'unitsInUse' => $dcUnitsInUse,
         'conversions' => $dcConversions,
     ])
+    {{-- Bảng chọn nhiều hoá chất đã duyệt của danh mục công ty cho modal Khai Hoá Chất Cho Phòng --}}
+    @include('pages.category.DepartmentChemical.categoryPicker', [
+        'categories' => $dcCategories,
+        'unitsInUse' => $dcUnitsInUse,
+    ])
     @include('pages.category.DepartmentChemical.update', [
         'mdRoute' => $dcRoute,
         'mdTitle' => $dcTitle,

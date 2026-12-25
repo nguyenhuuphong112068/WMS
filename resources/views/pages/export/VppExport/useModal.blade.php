@@ -1,13 +1,13 @@
 {{--
 | SỬ DỤNG VPP - modal ghi phiếu sử dụng (cơ chế "Sử dụng - ghi sổ" như Hoá Chất, từ 12/11/2026)
 |
-| Khối 1: chọn lô - quét mã xuất nhập trên nhãn (máy quét / camera / gõ tay) hoặc chọn từ bảng tồn
-|         kho của phòng ngay bên dưới (không mở modal lồng).
+| Khối 1: chọn lô từ bảng tồn kho của phòng, mở ngay bên dưới nút (không mở modal lồng). Cách quét mã
+|         xuất nhập đã bỏ từ 25/12/2026.
 | Khối 2: các lô đã chọn, mỗi dòng nhập Số lượng dùng + Mục đích.
 | Lưu là ghi ngay vào Sổ sử dụng VPP và trừ tồn - không có Phiếu Tạm.
 |
-| Dữ liệu lô ($useLots) do VppExportController::index() nạp: lô đã kiểm tra nhập, còn tồn. Tra mã
-| quét được làm ngay trên trình duyệt theo bộ lô này; server kiểm lại tồn / hạn khi Lưu (store()).
+| Dữ liệu lô ($useLots) do VppExportController::index() nạp: lô đã kiểm tra nhập, còn tồn;
+| server kiểm lại tồn / hạn khi Lưu (store()).
 --}}
 
 @php
@@ -66,48 +66,11 @@
         letter-spacing: 0;
     }
 
-    #vppUseModal .vu-pick-grid {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) minmax(220px, 300px);
-        gap: 14px;
-        margin-bottom: 14px;
-    }
-
-    #vppUseModal .vu-pick-grid .exp-scan {
-        margin-bottom: 0;
-    }
-
-    #vppUseModal .vu-method {
-        display: flex;
-        flex-direction: column;
-        justify-content: space-between;
-        padding: 12px 14px;
-        border: 1px solid var(--primary-lighter);
-        border-radius: var(--border-radius-lg);
-        background: var(--primary-soft);
-    }
-
-    #vppUseModal .vu-method>label {
-        display: block;
-        margin-bottom: 6px;
-        font-size: 0.78rem;
-        font-weight: 700;
-        color: var(--primary-dark);
-        text-transform: uppercase;
-        letter-spacing: 0.4px;
-    }
-
-    #vppUseModal .vu-method .btn {
-        width: 100%;
-        display: flex;
+    #vppUseModal .vu-btn-picker {
+        display: inline-flex;
         align-items: center;
-        justify-content: center;
         gap: 8px;
-        transition: all 0.2s;
-    }
-
-    #vppUseModal .vu-method .btn:hover {
-        transform: translateY(-1px);
+        margin-bottom: 14px;
     }
 
     #vppUseModal .vu-badge {
@@ -201,11 +164,6 @@
         margin-top: 2px;
     }
 
-    @media (max-width: 767.98px) {
-        #vppUseModal .vu-pick-grid {
-            grid-template-columns: 1fr;
-        }
-    }
 </style>
 
 <div class="modal fade md-modal" id="vppUseModal" tabindex="-1" role="dialog">
@@ -235,31 +193,11 @@
                         <span class="vu-step">1</span> Chọn VPP cần dùng
                     </div>
 
-                    <div class="vu-pick-grid">
-                        <div class="exp-scan scan-box">
-                            <label><i class="fas fa-barcode mr-1"></i> Cách 1 · Quét mã xuất nhập</label>
-                            <div class="exp-scan-row">
-                                <input type="text" class="form-control vu-scan-input" autocomplete="off"
-                                    placeholder="Đưa máy quét vào mã vạch trên nhãn, hoặc gõ mã rồi nhấn Enter">
-                                <button type="button" class="btn btn-outline-primary btn-camera-scan" title="Quét bằng camera">
-                                    <i class="fas fa-camera"></i>
-                                </button>
-                                <button type="button" class="btn btn-primary vu-btn-scan">
-                                    <i class="fas fa-search mr-1"></i> Tra mã
-                                </button>
-                            </div>
-                            <div class="exp-scan-result vu-scan-result"></div>
-                        </div>
-
-                        <div class="vu-method">
-                            <label><i class="fas fa-boxes-stacked mr-1"></i> Cách 2 · Tồn kho của phòng</label>
-                            <button type="button" class="btn btn-primary vu-btn-picker"
-                                title="Mở / đóng bảng các lô còn tồn của phòng">
-                                <i class="fas fa-list-check"></i> Chọn Từ Tồn Kho
-                                <span class="vu-badge">{{ number_format($vuSelectable) }} lô</span>
-                            </button>
-                        </div>
-                    </div>
+                    <button type="button" class="btn btn-primary vu-btn-picker"
+                        title="Mở / đóng bảng các lô còn tồn của phòng">
+                        <i class="fas fa-list-check"></i> Chọn Từ Tồn Kho
+                        <span class="vu-badge">{{ number_format($vuSelectable) }} lô</span>
+                    </button>
 
                     <div class="vu-picker">
                         <div class="input-group input-group-sm mb-2">
@@ -312,7 +250,7 @@
                     </div>
                     <div class="vu-empty">
                         <i class="fas fa-paperclip"></i>
-                        Chưa chọn VPP nào. Quét mã hoặc bấm <b>Chọn Từ Tồn Kho</b> ở trên để thêm.
+                        Chưa chọn VPP nào. Bấm <b>Chọn Từ Tồn Kho</b> ở trên để thêm.
                     </div>
                 </div>
 
@@ -327,9 +265,6 @@
     </div>
 </div>
 
-{{-- Modal quét camera dùng chung - đặt ngoài #vppUseModal để không lồng modal trong modal --}}
-@include('pages.shared.cameraScan')
-
 <script>
     document.addEventListener('DOMContentLoaded', function () {
         var lots = @json($vuLots);
@@ -337,10 +272,8 @@
         var oldItems = @json($vuBag->any() ? (object) old('items', []) : (object) []);
 
         var byId = {};
-        var byCode = {};
         lots.forEach(function (lot) {
             byId[lot.id] = lot;
-            byCode[String(lot.code).toLowerCase()] = lot;
         });
 
         var $modal = $('#vppUseModal');
@@ -473,46 +406,6 @@
             $pickerBody.empty().append(html);
         }
 
-        function scanResult(kind, text) {
-            $modal.find('.vu-scan-result').removeClass('ok fail busy').addClass('is-shown ' + kind).text(text);
-        }
-
-        function scan() {
-            var $input = $modal.find('.vu-scan-input');
-            var code = ($input.val() || '').trim();
-
-            if (!code) return;
-
-            var lot = byCode[code.toLowerCase()];
-
-            if (!lot) {
-                scanResult('fail', 'Không tìm thấy mã xuất nhập "' + code + '" còn tồn trong kho của phòng.');
-                $input.select();
-
-                return;
-            }
-
-            if (lot.expired) {
-                scanResult('fail', 'Mã xuất nhập ' + lot.code + ' đã hết hạn (' + lot.expired_date + '), không sử dụng được.');
-                $input.select();
-
-                return;
-            }
-
-            addRow(lot, {}).find('.vu-amount').trigger('focus');
-            scanResult('ok', lot.code + ' · ' + (lot.name || '') + ' · Tồn còn: ' + fmt(lot.available) + ' ' + (lot.unit || ''));
-            $input.val('');
-        }
-
-        // Máy quét / camera kết thúc bằng Enter - chặn để Enter không gửi luôn cả form
-        $modal.on('keydown', '.vu-scan-input', function (e) {
-            if (e.key !== 'Enter') return;
-
-            e.preventDefault();
-            scan();
-        });
-        $modal.on('click', '.vu-btn-scan', scan);
-
         $modal.on('click', '.vu-btn-picker', function () {
             $picker.toggleClass('is-open');
             if ($picker.hasClass('is-open')) $picker.find('.vu-picker-search').trigger('focus');
@@ -548,7 +441,7 @@
         $modal.find('form').on('submit', function (e) {
             if (!$rows.children('tr').length) {
                 e.preventDefault();
-                Swal.fire({ icon: 'warning', title: 'Chưa chọn VPP', text: 'Quét mã hoặc chọn ít nhất một lô từ tồn kho của phòng.' });
+                Swal.fire({ icon: 'warning', title: 'Chưa chọn VPP', text: 'Chọn ít nhất một lô từ tồn kho của phòng.' });
 
                 return;
             }
@@ -567,16 +460,10 @@
         $(document).on('click', '.btn-vpp-use', function () {
             $rows.empty();
             $picker.removeClass('is-open').find('.vu-picker-search').val('').trigger('input');
-            $modal.find('.vu-scan-input').val('');
-            $modal.find('.vu-scan-result').removeClass('is-shown ok fail busy').empty();
             $modal.find('.alert-danger').remove();
             $modal.find('.vu-submit').prop('disabled', false);
             syncRows();
             $modal.modal('show');
-        });
-
-        $modal.on('shown.bs.modal', function () {
-            $modal.find('.vu-scan-input').trigger('focus');
         });
 
         renderPicker();

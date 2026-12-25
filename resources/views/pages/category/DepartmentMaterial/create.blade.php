@@ -37,7 +37,7 @@
         'batchLocations' => $batchLocations ?? [],
         'unitsInUse' => $unitsInUse,
         'conversions' => $conversions,
-        'picker' => true,
+        'picker' => 'dmc-pick-category',
         'emptyIcon' => 'fas fa-boxes',
         'hint' => 'Chỉ chọn được vật tư đã duyệt trong danh mục công ty và <b>phòng chưa khai</b>. Bản chất vật tư (tên, '
             . 'nhà sản xuất, phân loại, bộ phận mua hàng) khai ở <b>Danh Mục Vật Tư Công Ty</b>; ở đây chỉ khai phần '

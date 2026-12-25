@@ -39,7 +39,7 @@
         'batchLocations' => $batchLocations ?? [],
         'unitsInUse' => $unitsInUse,
         'conversions' => $conversions,
-        'picker' => false,
+        'picker' => 'dcc-pick-category',
         'emptyIcon' => 'fas fa-flask',
         'hint' => 'Chỉ chọn được hoá chất đã duyệt trong danh mục công ty và <b>phòng chưa khai</b>. Bản chất hoá chất '
             . '(tên, nhà sản xuất, tỉ trọng, phân loại) khai ở <b>Danh Mục Hoá Chất Công Ty</b>; ở đây chỉ khai phần '

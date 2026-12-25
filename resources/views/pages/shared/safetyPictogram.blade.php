@@ -42,6 +42,7 @@
         @case('CORROSIVE')
         @case('CORROSIVE_ACID')
         @case('CORROSIVE_BASE')
+        @case('CORROSIVE_GENERAL')
             {{-- Hai ống nghiệm đổ chất lỏng ăn mòn xuống thanh ngang --}}
             <g stroke="#000" stroke-width="3.5" fill="none" stroke-linecap="round">
                 <line x1="38" y1="24" x2="30" y2="42" />

@@ -21,7 +21,7 @@ use Illuminate\Validation\Rule;
  * TÊN HOẠT CHẤT / SỐ CAS / CÔNG THỨC luôn lấy từ dữ liệu gốc "Tên Hoạt Chất".
  *
  * PHÂN LOẠI HỖN HỢP theo Nghị định 24/2026/NĐ-CP (hình 1):
- *   - Nhóm 2  : tự suy - hỗn hợp (>= 2 hoạt chất) có >= 1 thành phần nhóm 1 (PL II bảng A).
+ *   - Nhóm 2  : tự suy - hỗn hợp (>= 2 hoạt chất) có >= 1 thành phần nhóm 1 (PL II) tỉ lệ > 5% hoặc chưa khai %.
  *   - Nhóm 8  : tự suy - có thành phần nhóm 3/4/6/7 tỉ lệ > 1%, hoặc nhóm 5 tỉ lệ > 5%.
  *   - Nhóm 10 : hỗn hợp (>= 2 hoạt chất) có >= 1 thành phần nhóm 9 (PL IV bảng A) VÀ
  *               tick >= 1 nhóm nguy hại Bảng B (chem_name_mixture_hazard_category).
