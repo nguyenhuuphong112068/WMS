@@ -1,0 +1,13 @@
+{
+    "The given data was invalid.": "Dữ liệu nhập không hợp lệ.",
+    "(and :count more error)": "(và :count lỗi khác)",
+    "(and :count more errors)": "(và :count lỗi khác)",
+    "Unauthorized": "Bạn chưa đăng nhập",
+    "Forbidden": "Bạn không có quyền thực hiện thao tác này",
+    "This action is unauthorized.": "Bạn không có quyền thực hiện thao tác này",
+    "Not Found": "Không tìm thấy trang hoặc dữ liệu",
+    "Page Expired": "Trang đã hết hạn, vui lòng tải lại trang rồi thực hiện lại",
+    "Too Many Requests": "Thao tác quá nhanh, vui lòng thử lại sau ít phút",
+    "Server Error": "Hệ thống gặp lỗi, vui lòng thử lại hoặc báo quản trị viên",
+    "Service Unavailable": "Hệ thống đang bảo trì, vui lòng quay lại sau"
+}

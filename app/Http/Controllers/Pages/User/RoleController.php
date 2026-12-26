@@ -69,7 +69,9 @@ class RoleController extends Controller
 
             return response()->json(['success' => true]);
         } catch (\Exception $e) {
-            return response()->json(['error' => $e->getMessage()], 500);
+            report($e);
+
+            return response()->json(['error' => 'Không lưu được phân quyền, vui lòng thử lại hoặc báo quản trị viên'], 500);
         }
     }
 

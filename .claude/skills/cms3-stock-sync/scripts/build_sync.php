@@ -52,6 +52,10 @@ foreach (DB::table('chemical_department_categories as d')->join('units as u', 'u
 }
 
 $lots = [];      // cho access.json
+// Lô hết hạn KHÔNG nạp (người dùng chốt 26/12/2026): quá hạn sử dụng, hoặc đã mở nắp mà quá hạn dùng nội bộ (HDNB) - tính theo ngày chạy.
+// Phiếu web đang nối với lô đó bị xoá hẳn như lô Access đã hết.
+$today = now()->format('Y-m-d');
+$dmy = fn ($d) => $d ? implode('/', array_reverse(explode('-', substr($d, 0, 10)))) : '';
 $ins = [];       // lô sẽ nạp
 $newRows = [];   // dòng DM phòng thêm: "dept|cat" => [...]
 $suppliers = []; // tên NCC dùng tới => [address, tax, mã]
@@ -72,8 +76,17 @@ foreach (cms3_json("$dir/lots.json") as $l) {
     $a = $info["$bp|$h"] ?? [];
     $rec = ['bp' => $bp, 'maxn' => sync_maxn($l['Maxn']), 'h' => $h, 'ten' => cms3_clean($a['TenhoachatTA'] ?? ''), 'dvt_a' => cms3_clean($a['DVT'] ?? ''),
         'ton' => (float) $l['Ton'], 'solo' => $l['Solo'], 'hsd' => $l['Hansudung'], 'ngaynhap' => $l['Ngaynhap'],
-        'cat' => null, 'unit' => null, 'amount' => null, 'note' => '', 'loaded' => false];
+        'cat' => null, 'unit' => null, 'amount' => null, 'note' => '', 'loaded' => false, 'expired' => false];
     $cid = $h2c[$h] ?? null;
+    $hsd = $l['Hansudung'] ? substr($l['Hansudung'], 0, 10) : null;
+    $hdnb = ! empty($l['Monap']) && $l['HDNB'] ? substr($l['HDNB'], 0, 10) : null;
+    if (($hsd && $hsd < $today) || ($hdnb && $hdnb < $today)) {
+        $rec['cat'] = $cid ? $catCode[$cid] : null;
+        $rec['expired'] = true;
+        $rec['note'] = 'Không nạp: hết hạn ' . ($hsd && $hsd < $today ? 'sử dụng ' . $dmy($hsd) : 'dùng nội bộ ' . $dmy($hdnb));
+        $lots[] = $rec;
+        continue;
+    }
     if (! $cid) {
         $rec['note'] = 'Không nạp: mã CMS 3.0 chưa có mã danh mục trên WMS (thêm bằng 8_add_new_codes.php của skill cms3-access-import)';
         $lots[] = $rec;
@@ -147,7 +160,8 @@ $sumTxt = [];
 foreach ($DEPT as $bp => $d) {
     $sumTxt[] = sprintf('--   %s (phòng id %d %s): %d lô, tổng %s', $bp, $d, $p['departments'][$bp][1], $expect[$bp][0] ?? 0, $num($expect[$bp][1] ?? 0));
 }
-$notLoaded = count(array_filter($lots, fn ($x) => ! $x['loaded']));
+$notLoaded = count(array_filter($lots, fn ($x) => ! $x['loaded'] && ! $x['expired']));
+$nExpired = count(array_filter($lots, fn ($x) => $x['expired']));
 $MAXN = "SUBSTRING_INDEX(SUBSTRING_INDEX(i.note, 'mã XN ', -1), ',', 1)";
 $w("-- =====================================================================
 -- CẬP NHẬT TỒN ĐẦU HOÁ CHẤT = TỒN CMS 3.0 (Access) LÚC $stamp - $plant (DB " . $p['db'] . ")
@@ -156,7 +170,7 @@ $w("-- =====================================================================
 --   * lô Access còn tồn chưa có trên web -> thêm phiếu nhập mới;
 --   * phiếu web có mã XN mà Access không còn tồn -> xoá hẳn (cả lịch sử).
 " . implode("\n", $sumTxt) . "
---   Thêm " . count($newRows) . " dòng DM phòng (có tồn, chưa khai); " . count($suppliers) . " NCC dùng tới (thêm nếu chưa có); $notLoaded lô Access không nạp được (xem file so sánh).
+--   Thêm " . count($newRows) . " dòng DM phòng (có tồn, chưa khai); " . count($suppliers) . " NCC dùng tới (thêm nếu chưa có); $notLoaded lô Access không nạp được, $nExpired lô hết hạn không nạp (xem file so sánh).
 -- Tự kiểm tra trước khi ghi: DB đúng nhà máy, đủ mã danh mục, các phòng CHƯA dùng web cho hoá chất
 --   (không phiếu xuất / cân đối / cách ly / huỷ / chuyển, không phiếu nhập do người dùng tạo). Sai là dừng, không ghi gì.
 -- Chạy: mysql -u root -p --default-character-set=utf8mb4 " . $p['db'] . " < $file   (BACKUP trước)
@@ -293,4 +307,4 @@ sync_write_json((string) $jsonFile, ['plant' => $plant, 'at' => $stamp, 'lots' =
 foreach ($DEPT as $bp => $d) {
     echo "$bp: ", $expect[$bp][0] ?? 0, ' lô / ', $num($expect[$bp][1] ?? 0), "\n";
 }
-echo 'Thêm dòng DM phòng: ', count($newRows), '; lô không nạp được: ', $notLoaded, "\n";
+echo 'Thêm dòng DM phòng: ', count($newRows), '; lô không nạp được: ', $notLoaded, '; lô hết hạn không nạp: ', $nExpired, "\n";

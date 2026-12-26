@@ -75,7 +75,9 @@ for bp in BPS:
     # ---- theo mã
     agg = collections.defaultdict(lambda: dict(na=0, ta=0.0, nb=0, tb=0.0, na2=0, ta2=0.0, h=set(), notes=set()))
     for l in acc:
-        if l['cat']:
+        if l['cat'] and l.get('expired'):
+            agg[l['cat']]['notes'].add('lô hết hạn không nạp')
+        elif l['cat']:
             g = agg[l['cat']]
             g['na'] += 1
             g['ta'] += l['amount'] if l['amount'] is not None else l['ton']
@@ -119,7 +121,9 @@ for bp in BPS:
         b, f = bmap.get(l['maxn']), amap.get(l['maxn'])
         seen.add(l['maxn'])
         target = l['amount'] if l['amount'] is not None else l['ton']
-        if not l['loaded']:
+        if l.get('expired'):
+            kq = 'Hết hạn - không nạp' if not f else 'Lệch'
+        elif not l['loaded']:
             kq = 'Không nạp được'
         elif f and abs(f['on_hand'] - target) <= EPS and (not b or b['code'] == f['code']):
             kq = 'Khớp'
@@ -127,10 +131,10 @@ for bp in BPS:
             kq = 'Đổi mã xuất nhập'
         else:
             kq = 'Lệch'
-        btxt = 'Lô mới' if not b else ('Đổi tồn' if abs(b['on_hand'] - target) > EPS else '')
+        btxt = ('Hết hạn (xoá)' if b else 'Hết hạn') if l.get('expired') else ('Lô mới' if not b else ('Đổi tồn' if abs(b['on_hand'] - target) > EPS else ''))
         lrows.append([l['maxn'], l['h'], l['ten'], l['solo'], l['hsd'], l['dvt_a'], l['ton'], l['cat'], l['unit'], l['amount'],
                       b['code'] if b else None, b['on_hand'] if b else None, btxt, f['code'] if f else None, f['on_hand'] if f else None, kq, l['note']])
-        lfills.append(RED if kq != 'Khớp' else (YEL if btxt else None))
+        lfills.append(YEL if kq == 'Hết hạn - không nạp' else (RED if kq != 'Khớp' else (YEL if btxt else None)))
     for l in bef:   # lô web không còn trong Access (đã hết) hoặc web tự nhập
         if l['maxn'] in seen:
             continue
@@ -148,22 +152,30 @@ for bp in BPS:
     sa = sum(l['on_hand'] for l in aft)
     st = sum((l['amount'] if l['amount'] is not None else 0) for l in acc)
     n_keep = sum(1 for r in lrows if r[10] and r[13] and r[10] == r[13])
-    summary.append([NAMES[bp], len(acc), r4(sum(l['ton'] for l in acc)), sum(1 for l in acc if not l['loaded']), len(bef), r4(sb),
+    summary.append([NAMES[bp], len(acc), r4(sum(l['ton'] for l in acc)), sum(1 for l in acc if l.get('expired')),
+                    sum(1 for l in acc if not l['loaded'] and not l.get('expired')), len(bef), r4(sb),
                     sum(1 for r in lrows if r[12] == 'Lô mới'), sum(1 for r in lrows if r[12] == 'Đổi tồn'), sum(1 for r in lrows if r[12] == 'Access đã hết'),
                     n_diff_before, len(aft), r4(sa), n_diff_after, n_keep])
 
 ws = sheet('Tổng hợp', 'SO SÁNH TỒN HOÁ CHẤT WEB ↔ ACCESS (CMS 3.0) - %s' % A['plant'],
            'Access lúc %s. Web trước: DB %s lúc %s. Web sau: sau khi chạy file SQL cập nhật tồn đầu (đã chạy thử trên bản sao DB).' % (A['at'], B['db'], B['at']),
-           ['Bộ phận', 'Số lô Access', 'Tổng tồn Access (ĐVT Access)', 'Lô không nạp được', 'Số lô web trước', 'Tổng tồn web trước', 'Lô mới', 'Lô đổi tồn',
+           ['Bộ phận', 'Số lô Access', 'Tổng tồn Access (ĐVT Access)', 'Lô hết hạn (không nạp)', 'Lô không nạp được', 'Số lô web trước', 'Tổng tồn web trước', 'Lô mới', 'Lô đổi tồn',
             'Lô Access đã hết (xoá)', 'Mã lệch trước', 'Số lô web sau', 'Tổng tồn web sau', 'Mã lệch sau', 'Lô giữ nguyên mã xuất nhập'],
-           summary, [16, 11, 18, 11, 11, 16, 9, 9, 10, 10, 11, 16, 10, 12], numcols=(3, 6, 12))
+           summary, [16, 11, 18, 11, 11, 11, 16, 9, 9, 10, 10, 11, 16, 10, 12], numcols=(3, 7, 13))
 r = 6 + len(summary)
 for t in ['Mỗi bộ phận 2 sheet: <BP> - Theo mã và <BP> - Theo lô.',
           'Tổng tồn Access và web có thể khác do quy đổi ĐVT (vd g → mg): xem cột Ghi chú.',
+          'Lô hết hạn (quá hạn sử dụng, hoặc đã mở nắp mà quá hạn dùng nội bộ, tính theo ngày chạy) KHÔNG nạp lên web - tồn web = tồn Access trừ các lô này.',
           'Dòng DM phòng được thêm (có tồn, chưa khai): %s' % (', '.join('%s %s' % (x[0], x[1]) for x in A['new_rows']) or 'không có')]:
     ws.cell(r, 1, t).font = BF
     r += 1
-bad = [l for l in A['lots'] if not l['loaded']]
+exp = [l for l in A['lots'] if l.get('expired')]
+if exp:
+    sheet('Hết hạn', 'LÔ ACCESS CÒN TỒN NHƯNG ĐÃ HẾT HẠN - KHÔNG NẠP', 'Quá hạn sử dụng, hoặc đã mở nắp mà quá hạn dùng nội bộ (tính theo ngày chạy).',
+          ['Bộ phận', 'Mã XN', 'Mã CMS 3.0', 'Mã DM', 'Tên (Access)', 'Số lô', 'Hạn sử dụng', 'ĐVT Access', 'Tồn', 'Lý do'],
+          [[l['bp'], l['maxn'], l['h'], l['cat'], l['ten'], l['solo'], l['hsd'], l['dvt_a'], l['ton'], l['note']] for l in exp],
+          [10, 12, 10, 9, 40, 13, 11, 9, 11, 40], numcols=(9,))
+bad = [l for l in A['lots'] if not l['loaded'] and not l.get('expired')]
 if bad:
     sheet('Không nạp được', 'LÔ ACCESS CÒN TỒN NHƯNG KHÔNG NẠP ĐƯỢC', 'Cần thêm mã danh mục / ĐVT rồi chạy lại skill.',
           ['Bộ phận', 'Mã XN', 'Mã CMS 3.0', 'Tên (Access)', 'ĐVT Access', 'Tồn', 'Lý do'],

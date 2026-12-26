@@ -26,11 +26,11 @@ STAMP="$(date +%Y%m%d-%H%M)"
 WORK="$(cygpath -m "${TEMP:-/tmp}")/cms3_stock_sync/$STAMP"
 OUT_Z="/z/16. Phần Mềm/10. CMS/04. WMS_db_backups/TonDauHC_CMS3/$STAMP"
 BK_Z="/z/16. Phần Mềm/10. CMS/04. WMS_db_backups"
-# NM1 chưa có danh mục HC chính thức (người dùng chốt 25/12/2026) -> ALL = chỉ NM2; NM1 phải gọi riêng kèm --nm1-ok
+# NM1 có danh mục HC chính thức từ 26/12/2026 -> ALL = NM2 + NM1 (--nm1-ok giữ lại cho lệnh cũ, không còn tác dụng)
 case "$PLANT_ARG" in
-  ALL) PLANTS="NM2" ;;
+  ALL) PLANTS="NM2 NM1" ;;
   NM2) PLANTS="NM2" ;;
-  NM1) if [ $NM1_OK = 1 ]; then PLANTS="NM1"; else echo "NM1 chưa có danh mục HC chính thức - chưa cập nhật tồn đầu (thêm --nm1-ok khi người dùng xác nhận đã có)"; exit 1; fi ;;
+  NM1) PLANTS="NM1" ;;
   *) echo "Nhà máy phải là NM1, NM2 hoặc ALL"; exit 1 ;;
 esac
 mkdir -p "$WORK" "$OUT_Z"

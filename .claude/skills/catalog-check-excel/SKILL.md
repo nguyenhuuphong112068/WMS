@@ -52,6 +52,7 @@ python .claude/skills/catalog-check-excel/scripts/compare_check_xlsx.py "<file1.
 5. Không ghi đè bản phát hành cũ: mỗi lần dựng là một thư mục phiên bản mới; bỏ file cũ khỏi DMHC_DMCC, ghi bản cũ là "Thu hồi" trong bảng trên.
 
 Bẫy:
+- Bộ phận chọn vùng các cột hiện rồi sắp xếp → cột ẩn "Mã dòng" KHÔNG đi theo (file HC NM1 26/12/2026: lệch cả 611 dòng DM Công ty). compare_check_xlsx.py tự phát hiện (Mã dòng trỏ tới bản ghi khác cả Mã danh mục lẫn mã cũ) → cảnh báo + ghép theo Mã danh mục / mã cũ.
 - openpyxl `ws.cell(r, c, value=None)` KHÔNG xoá ô (bỏ qua None) - muốn xoá dùng `ws.cell(r, c).value = None`.
 - File đang mở trong Excel (có `~$…xlsx`) thì không ghi đè được - người dùng hay mở ngay khi file vừa xuất hiện trong DMHC_DMCC (04/12 mở HoaChat_NM2 lúc script đang chạy → dùng `--only/--version` dựng nốt file còn lại).
 - Console Windows là cp1252: in đường dẫn "Phần Mềm" phải `sys.stdout.reconfigure(encoding='utf-8')` (2 script đã có); chuỗi Python có `\1…` (Z:\16., \10.) phải là raw string, lệnh inline qua Bash tool có thể mất `\\` → ghi script ra file.

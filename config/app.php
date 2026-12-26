@@ -78,7 +78,8 @@ return [
     |
     */
 
-    'locale' => env('APP_LOCALE', 'en'),
+    // Phần mềm chỉ có giao diện tiếng Việt, không đọc APP_LOCALE để máy chủ còn APP_LOCALE=en vẫn đúng
+    'locale' => 'vi',
 
     'fallback_locale' => env('APP_FALLBACK_LOCALE', 'en'),
 

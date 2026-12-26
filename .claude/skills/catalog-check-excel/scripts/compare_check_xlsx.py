@@ -142,6 +142,22 @@ def compare(path, snap_file, out_dir):
         n_rows = n_changed_rows = n_cells = 0
         cnt = {'Đúng': 0, 'Sai': 0, 'Không dùng nữa': 0}
 
+        # Cột ẩn "Mã dòng" có thể không đi theo khi bộ phận sắp xếp một vùng chọn (chỉ các cột hiện).
+        # Dòng mà Mã dòng trỏ tới bản ghi khác cả Mã danh mục lẫn mã cũ => khoá lệch, ghép theo dữ liệu.
+        def key_misaligned(orig, get):
+            idc = [c for c in ('Mã danh mục', old_col) if c and c in heads]
+            return bool(idc) and all(not same(orig['values'].get(c), get(c)) for c in idc)
+        n_key = n_bad = 0
+        for row in ws.iter_rows(min_row=hr + 1):
+            get = lambda h: row[heads[h] - 1].value if h in heads and heads[h] - 1 < len(row) else None
+            o = by_key.get(norm(get(KEY_HEADER)))
+            if o is not None:
+                n_key += 1
+                n_bad += key_misaligned(o, get)
+        ignore_key = n_key > 0 and n_bad > max(3, n_key * 0.05)
+        if ignore_key:
+            warns.append([s['name'], f'Cột "{KEY_HEADER}" bị lệch ở {n_bad}/{n_key} dòng (sắp xếp không kèm cột ẩn) - ghép dòng theo Mã danh mục / mã cũ'])
+
         for row in ws.iter_rows(min_row=hr + 1):
             get = lambda h: row[heads[h] - 1].value if h in heads and heads[h] - 1 < len(row) else None
             vals = {h: get(h) for h in heads}
@@ -151,6 +167,8 @@ def compare(path, snap_file, out_dir):
             excel_row = row[0].row
             key = norm(get(KEY_HEADER))
             orig = by_key.get(key) if isinstance(key, str) else None
+            if orig is not None and (ignore_key or key_misaligned(orig, get)):
+                orig = None
             if orig is None:
                 fb = '|'.join(str(show(norm(get(h))) or '') for h in s['fallback_columns'])
                 cands = [r for r in by_fb.get(fb, []) if r['key'] not in seen]

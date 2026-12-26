@@ -9,12 +9,13 @@ Người dùng chốt 25/12/2026: KHÔNG làm chức năng đồng bộ trên we
 - **1 mã XN Access = 1 mã xuất nhập web**, nối bằng "mã XN <Maxn>," trong ghi chú phiếu "Tồn đầu kỳ chuyển từ CMS 3.0" (cùng phòng).
 - Lô Access còn tồn, đã có trên web → sửa số lượng (+ mã danh mục / hạn dùng / hạn dùng nội bộ / số lô nếu khác), giữ mã xuất nhập + định khu, ghi lịch sử "Cập nhật" (số lượng cũ → mới). Không đổi thì không đụng.
 - Lô Access còn tồn, chưa có trên web → thêm phiếu nhập mới (mã xuất nhập mới).
+- **Lô hết hạn KHÔNG nạp** (người dùng chốt 26/12/2026, cả NM1 + NM2): quá hạn sử dụng (`Hansudung`), hoặc đã mở nắp mà quá hạn dùng nội bộ (`HDNB`), so với ngày chạy. Phiếu web đang nối với lô đó bị xoá như lô hết tồn. File so sánh: sheet "Hết hạn", kết quả "Hết hạn - không nạp"; tồn web = tồn Access trừ lô hết hạn.
 - Phiếu web có mã XN mà Access không còn tồn → **xoá hẳn** (cả lịch sử). Khi người dùng đưa web vào dùng cho hoá chất thì thôi dùng skill này (SQL tự chặn nếu phòng đã có phiếu xuất / nhập trên web).
 
 | Nhà máy | DB local | Bộ phận CMS 3.0 → phòng WMS |
 |---|---|---|
 | NM2 | `wms` | QC1 → 20 QC-B1, QC2 → 9 QC-B2, AD → 10 PTPT |
-| NM1 | `wms_nm1` | QC → 15 KTCL - **CHƯA cập nhật** (chưa có danh mục HC chính thức, người dùng chốt 25/12/2026) |
+| NM1 | `wms_nm1` | QC → 15 KTCL (danh mục chính thức từ 26/12/2026) |
 
 ## Chạy
 
@@ -22,7 +23,7 @@ Người dùng chốt 25/12/2026: KHÔNG làm chức năng đồng bộ trên we
 bash .claude/skills/cms3-stock-sync/scripts/run_sync.sh <NM2|NM1|ALL> [--apply-local] [--no-export <thư mục JSON có sẵn>] [--nm1-ok]
 ```
 
-- Người dùng nhắn "cập nhật tồn đầu" → chạy `NM2 --apply-local`; chỉ hỏi "so sánh" thì bỏ `--apply-local`. `ALL` hiện = chỉ NM2. NM1 bị chặn cho tới khi người dùng báo đã có danh mục HC chính thức cho NM1 → khi đó chạy `NM1 --nm1-ok` (lần đầu hỏi trước khi `--apply-local`, xem Trạng thái).
+- Người dùng nhắn "cập nhật tồn đầu" (không nói nhà máy) → chạy `ALL --apply-local` (= NM2 + NM1); chỉ hỏi "so sánh" thì bỏ `--apply-local`. Cờ `--nm1-ok` không còn cần (giữ để lệnh cũ vẫn chạy).
 - Thời gian: ~1 phút xuất Access + ~1-2 phút mỗi nhà máy (sao chép DB để chạy thử).
 - Ra ở `Z:\16. Phần Mềm\10. CMS\04. WMS_db_backups\TonDauHC_CMS3\<yyyymmdd-hhmm>\`:
   - `CapNhat_TonDau_HC_<NMx>_<stamp>.sql` - file để người dùng chạy trên server (chạy lại lần 2 không đổi gì): `mysql -u root -p --default-character-set=utf8mb4 <db> < file.sql` (backup trước).
@@ -50,7 +51,7 @@ Các bước trong `run_sync.sh`:
 ## Trạng thái (25/12/2026)
 
 - NM2: local `wms` đã nạp tồn đầu 25/12 sáng (sau khi làm lại danh mục theo file kiểm tra, xem ghi nhớ hc-catalog-check-apply-20261225). Lần chạy thử 12:51 (file ở `TonDauHC_CMS3\20261225-1251`): sửa 20 lô, thêm 4, xoá 1; QC1 1.309 / QC2 598 / AD 570 lô, giữ nguyên mã xuất nhập của mọi lô có sẵn, sau SQL 0 mã lệch; chạy SQL lần 2 → 0 thay đổi.
-- NM1: CHƯA cập nhật - người dùng chốt 25/12/2026 NM1 chưa có danh mục HC chính thức. Khi có: local `wms_nm1` hiện CHƯA có danh mục phòng KTCL và chưa có tồn → lần chạy đầu SQL thêm ~347 dòng DM phòng (không định khu) + 535 lô; 4 mã H chưa có trong danh mục NM1 (H0227 Lactose monohydrate, H1084 Hydranal-Titrant 2, H0192 Hydranal Composite 5, H0213 HPTLC Silica gel 60 F254 Glass 20x10 cm) → cần thêm mã trước nếu muốn khớp đủ. Muốn có định khu theo Access thì dựng bằng `7_add_departments.php` (skill cms3-access-import) trước lần chạy đầu - hỏi người dùng.
+- NM1: 26/12/2026 dựng lại danh mục HC NM1 theo file kiểm tra (KTCL) - 537 mã C00001-C00537 = 537 dòng DM phòng KTCL (không định khu), rồi chạy skill lần đầu: 544 lô / 351 mã khớp 100% (H0230 Lead nitrate Access mg → web g ×0.001). 16:48 chạy lại với quy tắc bỏ lô hết hạn: xoá 7 lô hết hạn, sửa 3 lô → 537 lô / 695.900,7998, 0 mã lệch (`TonDauHC_CMS3\20261226-1648`).
 - Server: SQL chỉ chạy được khi danh mục HC server cùng mã với local (server chưa nhận danh mục làm lại ngày 25/12).
 
 ## Bẫy

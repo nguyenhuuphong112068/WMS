@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use Illuminate\Support\Facades\Blade;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -43,5 +44,12 @@ class AppServiceProvider extends ServiceProvider
         */
         Blade::directive('deferredRows', fn($expression) => "<?php if (\\App\\Support\\DeferredRows::start({$expression})): ?>");
         Blade::directive('enddeferredRows', fn() => '<?php \\App\\Support\\DeferredRows::end(); endif; ?>');
+
+        // Quy tắc max của tệp tính bằng KB; câu báo lỗi dùng :max_mb để hiện MB (lang/vi/validation.php)
+        Validator::replacer('max', fn ($message, $attribute, $rule, $parameters) => str_replace(
+            [':max_mb', ':max'],
+            [round((float) $parameters[0] / 1024, 1), $parameters[0]],
+            $message
+        ));
     }
 }
