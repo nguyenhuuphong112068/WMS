@@ -98,6 +98,11 @@
                                         @forelse ($row->active_ingredients as $ai)
                                             <div class="chem-ai-line">
                                                 <span class="md-formula">{{ $ai->name }}</span>
+                                                {{-- Hoạt chất chưa duyệt không được tính vào cột Phân Loại NĐ và ngưỡng PL IV --}}
+                                                @if ($ai->app_status !== 'approved')
+                                                    <span class="md-badge {{ $ai->app_status }} ml-1"
+                                                        title="Hoạt chất chưa được duyệt nên chưa tính vào cột Phân loại Nghị định và ngưỡng tồn trữ">{{ $ai->app_status === 'rejected' ? 'Từ chối' : 'Chờ duyệt' }}</span>
+                                                @endif
                                                 @foreach ($ai->groups as $g)
                                                     <span class="badge {{ \App\Support\ChemicalClassification::badgeClass($g) }} ml-1"
                                                         title="{{ $groupLabels[$g] ?? \App\Support\ChemicalClassification::shortLabel($g) }}">{{ \App\Support\ChemicalClassification::shortLabel($g) }}</span>

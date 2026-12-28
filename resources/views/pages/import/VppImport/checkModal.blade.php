@@ -6,75 +6,10 @@
 | tin lần nhập đầu còn thiếu + định khu vị trí lưu trữ thật, sau đó lô mới được cộng
 | vào tồn kho và mới được đề nghị / sử dụng.
 |
-| Vị trí lưu trữ thật nhập theo DÒNG (splits[i][location_id] + splits[i][amount]): một dòng = lô ở
-| một chỗ như trước; thêm dòng = TÁCH LÔ - dòng đầu là mã gốc, tự giữ phần còn lại (ô số lượng chỉ
-| đọc), mỗi dòng sau thành một mã xuất nhập mới khi lưu (VppImportController::confirmCheck).
-| Dòng điền sẵn theo định khu đã khai ở Danh Mục > VPP Của Phòng (data-row.default_location_ids).
+| Vị trí lưu trữ thật nhập theo dòng, nhiều dòng = TÁCH LÔ - xem pages.import.shared.lotSplit.
 --}}
 
 @php $bag = $errors->getBag('checkErrors'); @endphp
-
-<style>
-    .imp-split-rows { display: flex; flex-direction: column; gap: 8px; }
-
-    .imp-split-row {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) 170px 34px;
-        gap: 8px;
-        align-items: start;
-        margin-bottom: 0;
-        padding: 8px 10px;
-        border: 1px solid var(--primary-lighter);
-        border-radius: var(--border-radius-md, 8px);
-        background: var(--bg-neutral);
-        transition: border-color 0.2s ease, background 0.2s ease;
-    }
-
-    .imp-split-row.is-origin { background: var(--primary-soft); }
-    .imp-split-row .loc3d-btn { margin-top: 4px; }
-
-    .imp-split-tag {
-        display: inline-block;
-        margin-bottom: 4px;
-        font-size: 0.72rem;
-        font-weight: 700;
-        color: var(--primary-dark);
-    }
-
-    .imp-split-row:not(.is-origin) .imp-split-tag { color: #15803D; }
-
-    .imp-split-qty .input-group-text { font-size: 0.8rem; }
-    .imp-split-qty input[readonly] { background: #fff; font-weight: 700; }
-
-    .imp-split-row .js-split-remove { margin-top: 22px; }
-
-    .imp-split-foot {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        flex-wrap: wrap;
-        gap: 8px;
-        margin-top: 8px;
-    }
-
-    .imp-split-sum { font-size: 0.82rem; color: var(--text-main); }
-    .imp-split-sum.is-error { color: #DC2626; font-weight: 600; }
-
-    @media (max-width: 575px) {
-        .imp-split-row { grid-template-columns: minmax(0, 1fr) 34px; }
-        .imp-split-qty { grid-column: 1 / 2; }
-    }
-</style>
-
-{{-- Option vị trí dựng MỘT lần, mỗi dòng vị trí chép lại khi thêm --}}
-<template id="checkLocationOptions">
-    @foreach ($locations as $loc)
-        <option value="{{ $loc->id }}" data-zone="{{ $loc->zone_type ?? '' }}" data-shelf="{{ \App\Support\CategoryLookup::shelfKey($loc) }}">
-            {{ $loc->code }} — {{ $loc->warehouse_name }} /
-            {{ $loc->shelf_name }} / {{ $loc->column_name }} / {{ $loc->tier_name }}
-        </option>
-    @endforeach
-</template>
 
 <div class="modal fade md-modal" id="checkModal" tabindex="-1" role="dialog" aria-hidden="true">
     <div class="modal-dialog modal-lg" role="document" style="max-width: 860px;">
@@ -185,17 +120,7 @@
                         </div>
                     </div>
 
-                    <div class="imp-split mb-3">
-                        <label>Định khu vị trí lưu trữ thật <span class="text-danger">*</span></label>
-                        <div class="imp-split-rows"></div>
-                        <div class="imp-split-foot">
-                            <button type="button" class="btn btn-sm btn-outline-primary js-split-add"
-                                title="Cất lô ở thêm một vị trí khác - mỗi vị trí thêm thành một mã xuất nhập mới">
-                                <i class="fas fa-plus mr-1"></i> Thêm vị trí
-                            </button>
-                            <span class="imp-split-sum"></span>
-                        </div>
-                    </div>
+                    @include('pages.import.shared.lotSplit')
 
                     <div class="form-group">
                         <label>Mục đích sử dụng</label>
@@ -232,125 +157,6 @@
             return String(value || '').substring(0, 10);
         }
 
-        /*
-        | TÁCH LÔ THEO VỊ TRÍ - mỗi dòng: Vị trí + Số lượng. Dòng 0 là mã gốc, ô số lượng chỉ đọc và tự
-        | bằng số lượng lô trừ tổng các dòng sau. Mỗi dòng sau thành một mã xuất nhập mới khi lưu.
-        */
-        var split = { code: '', total: 0, unit: '', defaults: [] };
-        var LOCATION_OPTIONS = document.getElementById('checkLocationOptions').innerHTML;
-
-        function fmtNum(value) {
-            var n = Math.round((parseFloat(value) || 0) * 10000) / 10000;
-            return n.toLocaleString('en-US', { maximumFractionDigits: 4 });
-        }
-
-        function isFailed() {
-            return $('#checkModal [name="check_result"]:checked').val() === 'failed';
-        }
-
-        function addSplitRow(locationId, amount) {
-            var $rows = $('#checkModal .imp-split-rows');
-            var $row = $(
-                '<div class="form-group imp-split-row">' +
-                    '<div class="imp-split-loc"><span class="imp-split-tag"></span>' +
-                        '<select class="form-control js-split-location"><option value="">-- Chọn vị trí lưu trữ --</option>' + LOCATION_OPTIONS + '</select>' +
-                    '</div>' +
-                    '<div class="imp-split-qty"><span class="imp-split-tag">Số lượng</span>' +
-                        '<div class="input-group input-group-sm">' +
-                            '<input type="text" inputmode="decimal" class="form-control js-decimal js-split-amount" autocomplete="off">' +
-                            '<div class="input-group-append"><span class="input-group-text js-split-unit"></span></div>' +
-                        '</div>' +
-                    '</div>' +
-                    '<button type="button" class="btn btn-sm btn-outline-danger js-split-remove" title="Bỏ vị trí này">' +
-                        '<i class="fas fa-times"></i></button>' +
-                '</div>'
-            );
-
-            $rows.append($row);
-
-            var $select = $row.find('.js-split-location');
-            $select.select2({
-                theme: 'bootstrap4',
-                dropdownParent: $('#checkModal'),
-                width: '100%',
-                placeholder: '-- Chọn vị trí lưu trữ --'
-            });
-            if (locationId) $select.val(String(locationId));
-            $select.trigger('change');
-
-            $row.find('.js-split-amount').val(amount || '');
-            renumberSplitRows();
-
-            return $row;
-        }
-
-        /* Đặt lại name theo thứ tự dòng (server báo lỗi theo splits.<i>), nhãn mã gốc / mã mới, ô chỉ đọc */
-        function renumberSplitRows() {
-            var failed = isFailed();
-            var $rows = $('#checkModal .imp-split-row');
-            var many = $rows.length > 1;
-
-            $rows.each(function(i) {
-                var $row = $(this);
-                $row.toggleClass('is-origin', i === 0);
-                $row.find('.js-split-location').attr('name', 'splits[' + i + '][location_id]').prop('required', !failed);
-                $row.find('.js-split-amount').attr('name', 'splits[' + i + '][amount]')
-                    .prop('readonly', i === 0)
-                    .attr('tabindex', i === 0 ? -1 : null)
-                    .attr('placeholder', i === 0 ? '' : 'Số lượng');
-                $row.find('.imp-split-loc .imp-split-tag').text(i === 0
-                    ? (many ? 'Mã gốc ' + split.code + ' - vị trí' : 'Vị trí')
-                    : 'Mã mới (tách lô) - vị trí ' + (i + 1));
-                $row.find('.js-split-remove').toggleClass('invisible', i === 0);
-                $row.find('.js-split-unit').text(split.unit || '—');
-            });
-
-            $('#checkModal .js-split-add').prop('disabled', $rows.length >= {{ \App\Http\Controllers\Pages\Import\VppImportController::SPLIT_MAX }});
-            syncSplitAmounts();
-        }
-
-        function syncSplitAmounts() {
-            var $rows = $('#checkModal .imp-split-row');
-            var moved = 0;
-
-            $rows.slice(1).each(function() {
-                moved += parseFloat($(this).find('.js-split-amount').val()) || 0;
-            });
-
-            var keep = Math.round((split.total - moved) * 10000) / 10000;
-            var $origin = $rows.first().find('.js-split-amount');
-            $origin.val(fmtNum(keep).replace(/,/g, '')).toggleClass('is-invalid', $rows.length > 1 && keep <= 0);
-
-            var $sum = $('#checkModal .imp-split-sum');
-            if ($rows.length <= 1) {
-                $sum.removeClass('is-error').text('');
-            } else if (keep <= 0) {
-                $sum.addClass('is-error').text('Tổng tách ' + fmtNum(moved) + ' / ' + fmtNum(split.total) + ' ' + split.unit +
-                    ' - mã gốc phải còn giữ lại hàng.');
-            } else {
-                $sum.removeClass('is-error').text('Mã gốc giữ ' + fmtNum(keep) + ' ' + split.unit + ' · tách thêm ' +
-                    ($rows.length - 1) + ' mã mới (' + fmtNum(moved) + ' ' + split.unit + ')');
-            }
-        }
-
-        $(document).on('click', '#checkModal .js-split-add', function() {
-            // Điền sẵn định khu đã khai ở danh mục mà chưa dùng ở dòng nào
-            var used = $('#checkModal .js-split-location').map(function() { return String($(this).val() || ''); }).get();
-            var next = split.defaults.filter(function(id) { return used.indexOf(id) === -1; })[0] || '';
-            var $row = addSplitRow(next, '');
-
-            $row.find(next ? '.js-split-amount' : '.js-split-location').first().trigger('focus');
-        });
-
-        $(document).on('click', '#checkModal .js-split-remove', function() {
-            var $row = $(this).closest('.imp-split-row');
-            $row.find('.js-split-location').select2('destroy');
-            $row.remove();
-            renumberSplitRows();
-        });
-
-        $(document).on('input change', '#checkModal .js-split-amount', syncSplitAmounts);
-
         $(document).on('click', '.btn-imp-check', function() {
             var row = $(this).data('row') || {};
             var $form = $('#checkModal form');
@@ -367,19 +173,13 @@
             // Form kiểm tra không có ô VPP - modal Đối Tượng lấy VPP từ đây
             $form.data('categoryId', row.category_id || '');
 
-            // Vị trí lưu trữ thật: dòng đầu = định khu đầu tiên đã khai ở danh mục, chưa khai thì vị trí hiện tại
-            var defaults = (Array.isArray(row.default_location_ids) ? row.default_location_ids : []).map(String);
-            split = {
-                code: row.code || '',
-                total: parseFloat(row.amount) || 0,
-                unit: row.unit || '',
-                defaults: defaults
-            };
-            $form.find('.imp-split-rows .js-split-location').each(function() {
-                if ($(this).data('select2')) $(this).select2('destroy');
+            impSplit.reset({
+                code: row.code,
+                total: row.amount,
+                unit: row.unit,
+                defaults: row.default_location_ids,
+                current: row.location_id
             });
-            $form.find('.imp-split-rows').empty();
-            addSplitRow(defaults[0] || (row.location_id ? String(row.location_id) : ''), '');
 
             $('#checkModal .mc-code').text(row.code || '—');
             $('#checkModal .mc-material').text(row.material_name || '—');
@@ -401,7 +201,6 @@
 
             // Hàng trả lại thì không định khu, cũng không cần bổ sung thông tin lô
             $modal.find('.js-check-passed-only').toggleClass('d-none', failed);
-            $modal.find('.js-split-location').prop('required', ! failed);
             $modal.find('.js-check-hint-failed').toggleClass('d-none', ! failed);
             $modal.find('.js-check-note-star').toggleClass('d-none', ! failed);
             $modal.find('[name="check_note"]').prop('required', failed);
@@ -422,25 +221,6 @@
         |   - thành công: gỡ dòng khỏi tab Chờ kiểm tra + giảm số đếm, thay dòng ở Sổ nhập
         |     bằng bản server vừa render (data.book_row) nếu dòng đó đang hiện ở trang này
         */
-        function checkFieldError($form, name, message) {
-            // Lỗi của mảng (splits.1.amount) -> đúng ô name="splits[1][amount]"
-            var field = String(name).replace(/\.([^.]+)/g, '[$1]');
-            var $field = $form.find('[name="' + field + '"]');
-            var $host = $field.first().closest('.form-group');
-
-            // Lỗi chung của khối vị trí (splits) hiện dưới khối
-            if (!$field.length && String(name).indexOf('splits') === 0) {
-                $host = $form.find('.imp-split');
-            }
-            if (!$host.length) return false;
-
-            $field.addClass('is-invalid');
-            $('<div class="md-error text-danger small" style="grid-column: 1 / -1"></div>').text(message)
-                .appendTo($host);
-
-            return true;
-        }
-
         function checkAlert(message) {
             Swal.fire({
                 title: 'Không thực hiện được',
@@ -554,7 +334,7 @@
                     var unplaced = [];
 
                     $.each(res.errors, function(name, messages) {
-                        if (!checkFieldError($form, name, messages[0])) unplaced.push(messages[0]);
+                        if (!impSplit.fieldError($form, name, messages[0])) unplaced.push(messages[0]);
                     });
 
                     if (unplaced.length) checkAlert(unplaced.join('\n'));

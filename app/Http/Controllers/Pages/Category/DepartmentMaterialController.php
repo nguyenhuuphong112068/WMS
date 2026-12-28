@@ -7,6 +7,7 @@ use App\Http\Controllers\Concerns\StoresBatchItems;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Pages\AuditTrail\AuditTrialController;
 use App\Support\CategoryUnitConversion;
+use App\Support\DepartmentMaterial;
 use App\Support\MaterialClassification;
 use App\Support\MaterialWatchlist;
 use Illuminate\Http\Request;
@@ -28,8 +29,8 @@ use Illuminate\Validation\Rule;
  * PHÂN LOẠI ở đây (classification_id) là bộ nhóm do chính phòng khai ở Dữ Liệu Gốc → Phân
  * Loại, không liên quan tới phân loại bản chất vật tư của danh mục công ty.
  *
- * ĐỊNH KHU (default_location_id) là chỗ DỰ KIẾN để vật tư, chỉ dùng để điền sẵn ô vị trí
- * lúc nhập. Vị trí THỰC TẾ của từng lô nằm ở material_imports.location_id, hai cái này
+ * ĐỊNH KHU là chỗ DỰ KIẾN để vật tư, chỉ dùng để điền sẵn ô vị trí lúc nhập / kiểm tra lô. Từ
+ * 28/12/2026 khai được MỘT HOẶC NHIỀU định khu (xem HasDepartmentLocations). Vị trí THỰC TẾ của từng lô nằm ở material_imports.location_id, hai cái này
  * khác nhau và không thay thế cho nhau được.
  *
  * Mỗi dòng ở đây cũng chính là lời khai "phòng tôi có dùng vật tư này", dùng cho cột
@@ -89,6 +90,8 @@ class DepartmentMaterialController extends Controller
                     'updated_at' => now(),
                 ]);
 
+                DepartmentMaterial::syncLocations($id, DepartmentMaterial::locationIdsFromInput($item), $this->actor());
+
                 $this->saveConversions($item, (int) $item['category_id'], $departmentId);
 
                 AuditTrialController::log(
@@ -140,15 +143,26 @@ class DepartmentMaterialController extends Controller
             return $this->backToTab()->withErrors($validator, 'dmUpdateErrors')->withInput();
         }
 
-        DB::table(self::TABLE)->where('id', $current->id)->update($this->payload($request->all()) + [
-            'updated_by' => $this->actor(),
-            'updated_at' => now(),
-        ]);
+        // Định khu trước khi sửa (đọc trước khi ghi đè) - để ghi Audit Trail
+        $oldLocationIds = DepartmentMaterial::locationIdsOf($current);
+        $newLocationIds = DepartmentMaterial::locationIdsFromInput($request->all());
 
-        $this->saveConversions($request->all(), (int) $current->category_id, $departmentId);
+        DB::transaction(function () use ($request, $current, $departmentId, $newLocationIds) {
+            DB::table(self::TABLE)->where('id', $current->id)->update($this->payload($request->all()) + [
+                'updated_by' => $this->actor(),
+                'updated_at' => now(),
+            ]);
+
+            DepartmentMaterial::syncLocations((int) $current->id, $newLocationIds, $this->actor());
+
+            $this->saveConversions($request->all(), (int) $current->category_id, $departmentId);
+        });
 
         $units = DB::table('units')->pluck('name', 'id');
-        $locations = DB::table('locations')->pluck('code', 'id');
+        $locations = DB::table('locations')->whereIn('id', array_merge($oldLocationIds, $newLocationIds))->pluck('code', 'id');
+        $locationText = fn (array $ids) => $ids
+            ? implode(', ', array_map(fn ($id) => $locations[$id] ?? ('#'.$id), $ids))
+            : 'chưa khai';
         $classifications = DB::table('department_classification')->pluck('name', 'id');
 
         AuditTrialController::log(
@@ -160,13 +174,13 @@ class DepartmentMaterialController extends Controller
                 .' | đơn vị: '.($units[$current->unit_id] ?? 'chưa khai')
                 .' | ngưỡng: '.($current->min_stock ?? 'chưa khai')
                 .' | ngưỡng tối đa: '.($current->max_stock ?? 'chưa khai')
-                .' | định khu: '.($locations[$current->default_location_id] ?? 'chưa khai'),
+                .' | định khu: '.$locationText($oldLocationIds),
             'phân loại: '.($classifications[(int) $request->classification_id] ?? 'chưa khai')
                 .' | '.MaterialClassification::describeDepartment($request->all())
                 .' | đơn vị: '.($units[(int) $request->unit_id] ?? 'chưa khai')
                 .' | ngưỡng: '.($request->min_stock ?: 'chưa khai')
                 .' | ngưỡng tối đa: '.($request->max_stock ?: 'chưa khai')
-                .' | định khu: '.($locations[(int) $request->default_location_id] ?? 'chưa khai')
+                .' | định khu: '.$locationText($newLocationIds)
                 .' | Lý do: '.$this->changeReason($request)
         );
 
@@ -275,15 +289,8 @@ class DepartmentMaterialController extends Controller
             'unit_id' => ['required', 'integer', 'exists:units,id'],
             'min_stock' => ['nullable', 'numeric', 'min:0'],
             'max_stock' => ['nullable', 'numeric', 'min:0'],
-            // Định khu phải là ô phòng đang chọn được cất hàng: ô của phòng (chưa giao đi) hoặc ô phòng khác giao cho (LocationShare)
-            'default_location_id' => [
-                'nullable',
-                Rule::exists('locations', 'id')
-                    ->where(fn ($q) => \App\Support\LocationShare::scope($q, $departmentId, ''))
-                    ->where('status_id', 1),
-            ],
             'note' => ['nullable', 'max:500'],
-        ];
+        ] + DepartmentMaterial::locationRules($departmentId);
 
         // Tiêu chí phân loại cấp phòng (Theo Giá Trị) - bắt buộc, xem MaterialClassification::DEPARTMENT_CRITERIA
         $rules += MaterialClassification::departmentRules();
@@ -375,7 +382,6 @@ class DepartmentMaterialController extends Controller
             'unit_id' => (int) ($input['unit_id'] ?? 0),
             'min_stock' => $this->nullIfBlank($input['min_stock'] ?? null),
             'max_stock' => $this->nullIfBlank($input['max_stock'] ?? null),
-            'default_location_id' => ! empty($input['default_location_id']) ? (int) $input['default_location_id'] : null,
             'note' => $this->nullIfBlank($input['note'] ?? null),
         ];
     }
@@ -399,9 +405,8 @@ class DepartmentMaterialController extends Controller
             'min_stock.min' => 'Ngưỡng tồn tối thiểu không được âm.',
             'max_stock.numeric' => 'Ngưỡng tồn tối đa phải là số.',
             'max_stock.min' => 'Ngưỡng tồn tối đa không được âm.',
-            'default_location_id.exists' => 'Định khu không thuộc phòng ban đang chọn.',
             'note.max' => 'Ghi chú tối đa 500 ký tự.',
-        ] + MaterialClassification::departmentMessages();
+        ] + DepartmentMaterial::locationMessages('vật tư') + MaterialClassification::departmentMessages();
     }
 
     /**

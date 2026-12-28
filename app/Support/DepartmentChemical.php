@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Support\Concerns\HasDepartmentLocations;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -25,7 +26,15 @@ use Illuminate\Support\Facades\DB;
  */
 class DepartmentChemical
 {
+    use HasDepartmentLocations;
+
     public const TABLE = 'chemical_department_categories';
+
+    /** Các định khu của một dòng hoá chất của phòng (28/12/2026: một hoặc nhiều) - xem HasDepartmentLocations. */
+    public const LOCATION_TABLE = 'chemical_department_category_location';
+
+    /** Số định khu tối đa của một dòng hoá chất của phòng. */
+    public const MAX_LOCATIONS = 20;
 
     /** Bí danh của chính bảng này khi chỉ nối vào để lấy đơn vị tính - xem joinUnit(). */
     public const UNIT_ALIAS = 'dc_unit';
@@ -179,7 +188,7 @@ class DepartmentChemical
      */
     public static function rowsOfDepartment(int $departmentId)
     {
-        return DB::table(self::TABLE)
+        return self::attachLocations(DB::table(self::TABLE)
             ->leftJoin('chemical_categories', self::TABLE.'.category_id', '=', 'chemical_categories.id')
             ->leftJoin('chem_names', 'chemical_categories.chem_names_id', '=', 'chem_names.id')
             ->leftJoin('manufacturers', 'chemical_categories.manufacturers_id', '=', 'manufacturers.id')
@@ -215,7 +224,7 @@ class DepartmentChemical
             ->selectSub(self::casNoSubquery('chemical_categories.chem_names_id'), 'cas_no')
             ->where(self::TABLE.'.department_id', $departmentId)
             ->orderBy('chemical_categories.code', 'asc')
-            ->get();
+            ->get());
     }
 
     /**
@@ -386,7 +395,8 @@ class DepartmentChemical
                 'units.name as unit_name',
                 self::TABLE.'.min_stock',
                 self::TABLE.'.max_stock',
-                self::TABLE.'.default_location_id'
+                self::TABLE.'.default_location_id',
+                self::TABLE.'.id as department_category_id'
             )
             ->selectSub(self::casNoSubquery('chemical_categories.chem_names_id'), 'cas_no')
             ->where(self::TABLE.'.department_id', $departmentId)

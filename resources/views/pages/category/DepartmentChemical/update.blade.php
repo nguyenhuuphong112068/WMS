@@ -18,7 +18,7 @@
                 <input type="hidden" name="id" value="{{ $old('id') }}">
                 {{-- Chỉ phục vụ khung cảnh báo tương kỵ ở client; controller đọc lại từ dòng đang sửa --}}
                 <input type="hidden" name="category_id" value="{{ $old('category_id') }}">
-                <input type="hidden" name="original_location_id" value="{{ $old('original_location_id') }}">
+                <input type="hidden" name="original_location_ids" value="{{ $old('original_location_ids') }}">
 
                 <div class="modal-body">
 
@@ -116,36 +116,6 @@
                             <small class="md-sub">Tồn vượt mức này thì màn Nhập và Mua Hàng cảnh báo trữ quá nhiều.
                                 Theo <b class="dc-unit-hint">đơn vị</b> đã chọn ở trên.</small>
                         </div>
-                    </div>
-
-                    <div class="form-row">
-                        <div class="form-group col-md-6">
-                            <div class="d-flex align-items-center justify-content-between">
-                                <label>Định Khu</label>
-                                <button type="button" class="btn btn-sm btn-outline-primary mb-2" data-toggle="modal"
-                                    data-target="#storageChartModal">
-                                    <i class="fas fa-th mr-1"></i> Sơ đồ tương kỵ
-                                </button>
-                            </div>
-                            <select name="default_location_id" data-zone-filter
-                                data-lookup-url="{{ route('pages.category.lookup.locations', ['type' => 'chemical']) }}"
-                                class="form-control cat-select {{ $bag->has('default_location_id') ? 'is-invalid' : '' }}">
-                                <option value="">-- Chưa định khu --</option>
-                                @foreach ($locations as $location)
-                                    <option value="{{ $location->id }}" data-zone="{{ $location->zone_type ?? '' }}"
-                                        {{ $old('default_location_id') == $location->id ? 'selected' : '' }}>
-                                        {{ $location->warehouse_name ?: '—' }} /
-                                        {{ $location->shelf_name ?: '—' }} /
-                                        {{ $location->column_name ?: '—' }} /
-                                        {{ $location->tier_name ?: '—' }} /
-                                        {{ $location->code }}
-                                    </option>
-                                @endforeach
-                            </select>
-                            @if ($bag->has('default_location_id'))
-                                <span class="md-error">{{ $bag->first('default_location_id') }}</span>
-                            @endif
-                        </div>
 
                         <div class="form-group col-md-6">
                             <label>Điều Kiện Bảo Quản</label>
@@ -161,6 +131,41 @@
                             </select>
                             @if ($bag->has('storage_condition_id'))
                                 <span class="md-error">{{ $bag->first('storage_condition_id') }}</span>
+                            @endif
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group col-md-12">
+                            <div class="d-flex align-items-center justify-content-between">
+                                <label>Định Khu</label>
+                                <button type="button" class="btn btn-sm btn-outline-primary mb-2" data-toggle="modal"
+                                    data-target="#storageChartModal">
+                                    <i class="fas fa-th mr-1"></i> Sơ đồ tương kỵ
+                                </button>
+                            </div>
+                            {{-- Một hoặc nhiều định khu (thứ tự chọn = thứ tự điền sẵn lúc kiểm tra lô) --}}
+                            @php
+                                $dcOldLocations = array_map('strval', (array) $old('default_location_ids', []));
+                                $dcLocationErrors = collect($bag->getMessages())
+                                    ->filter(fn ($m, $key) => str_starts_with($key, 'default_location_ids'))
+                                    ->flatten();
+                            @endphp
+                            <select name="default_location_ids[]" multiple data-zone-filter data-loc3d
+                                data-lookup-url="{{ route('pages.category.lookup.locations', ['type' => 'chemical']) }}"
+                                class="form-control cat-select {{ $dcLocationErrors->isNotEmpty() ? 'is-invalid' : '' }}">
+                                <option value="">-- Bấm để chọn một hoặc nhiều định khu --</option>
+                                @foreach ($dcOldLocations as $locationId)
+                                    @php $location = $locations->firstWhere('id', (int) $locationId); @endphp
+                                    @if ($location)
+                                        <option value="{{ $location->id }}" data-zone="{{ $location->zone_type ?? '' }}" selected>
+                                            {{ \App\Support\CategoryLookup::locationLabel($location) }}
+                                        </option>
+                                    @endif
+                                @endforeach
+                            </select>
+                            @if ($dcLocationErrors->isNotEmpty())
+                                <span class="md-error">{{ $dcLocationErrors->first() }}</span>
                             @endif
                         </div>
                     </div>
@@ -209,9 +214,9 @@
             $form.find('.dc-chem-view').val(
                 (row.category_code || '') + ' - ' + (row.chem_name || ''));
 
-            // Hoá chất + định khu đang lưu: khung cảnh báo tương kỵ phân biệt "chỗ cũ" với "đặt mới"
+            // Hoá chất + các định khu đang lưu (id cách nhau dấu phẩy): khung cảnh báo tương kỵ phân biệt "chỗ cũ" với "đặt mới"
             $form.find('[name="category_id"]').val(row.category_id || '');
-            $form.find('[name="original_location_id"]').val(row.default_location_id || '');
+            $form.find('[name="original_location_ids"]').val((row.default_location_ids || []).join(','));
 
             $form.find('.dc-shelf-hint').text(row.category_shelf_life_months ?
                 'Để trống thì lấy mặc định của danh mục: ' + row.category_shelf_life_months + ' tháng.' :

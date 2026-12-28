@@ -94,9 +94,10 @@ class CategoryLookupController extends Controller
             $result['results'] = array_map(fn ($item) => ['text' => $item['code']] + $item, $result['results']);
         }
 
-        // Ô Định khu của modal "Khai Hoá Chất Cho Phòng" gửi kèm hoá chất đang khai: định khu nằm
+        // Ô Định khu của modal "Khai Hoá Chất Cho Phòng" (type=chemical) và Xác nhận kiểm tra lô hoá chất
+        // (type=all) gửi kèm hoá chất: định khu nằm
         // cùng tầng với hoá chất tương kỵ kèm câu cảnh báo (vẫn chọn được, không chặn).
-        if ($type === 'chemical' && (int) $request->category_id > 0) {
+        if (in_array($type, ['chemical', 'all'], true) && (int) $request->category_id > 0) {
             $result['results'] = ChemicalCompatibility::annotateLocationOptions($result['results'], (int) $request->category_id);
         }
 
@@ -129,26 +130,30 @@ class CategoryLookupController extends Controller
     }
 
     /**
-     * ?category_id=&location_id= : đối chiếu tương kỵ khi đặt một hoá chất vào định khu (Sơ đồ lưu trữ
-     * GHS) - cho khung cảnh báo dưới ô Định khu. Chỉ tra định khu của phòng ban đang chọn.
+     * ?category_id=&location_ids[]= : đối chiếu tương kỵ khi đặt một hoá chất vào một hoặc nhiều định khu
+     * (Sơ đồ lưu trữ GHS) - cho khung cảnh báo dưới ô Định khu. Chỉ tra định khu phòng đang chọn được cất hàng.
      */
     public function chemicalCompatibility(Request $request)
     {
         $departmentId = (int) (session('user')['selected_department_id'] ?? 0);
-        $locationId = (int) $request->location_id;
         $categoryId = (int) $request->category_id;
+        $asked = array_slice(array_filter(array_map('intval', (array) $request->location_ids)), 0, \App\Support\DepartmentChemical::MAX_LOCATIONS);
 
-        $inDepartment = $locationId && DB::table('locations')
-            ->where('id', $locationId)
+        $locationIds = $asked ? DB::table('locations')
+            ->whereIn('id', $asked)
             ->where(fn ($q) => \App\Support\LocationShare::scope($q, $departmentId, 'locations'))
-            ->exists();
+            ->pluck('id')
+            ->all() : [];
 
         // Không đủ dữ liệu để xét thì trả "chưa xét" để khung cảnh báo tự ẩn, không báo lỗi
-        if (! $inDepartment || ! $categoryId) {
+        if (! $locationIds || ! $categoryId) {
             return response()->json(['checked' => false]);
         }
 
-        return response()->json(['checked' => true] + ChemicalCompatibility::checkPlacement($categoryId, $locationId));
+        return response()->json([
+            'checked' => true,
+            'placements' => ChemicalCompatibility::checkPlacements($categoryId, $locationIds),
+        ]);
     }
 
     /** ?q=&page= : hoạt chất đã duyệt cho ô chọn nhiều của modal Tên Hoá Chất */

@@ -42,6 +42,10 @@
         <span class="md-error">{{ $bag->first('content_percent.*') }}</span>
     @endif
     <small class="text-muted d-block mt-1">
+        Dùng để tự xét <b>nhóm 2</b> (Hỗn hợp chất sản xuất, kinh doanh có điều kiện): có từ 2 hoạt chất trở lên,
+        trong đó có thành phần nhóm 1 tỉ lệ &gt; 5%. Thành phần nhóm 1 bỏ trống = tạm coi là vượt 5% (vẫn đánh nhóm 2).
+    </small>
+    <small class="text-muted d-block mt-1">
         Dùng để tự xét <b>nhóm 8</b> (Hỗn hợp chất cần kiểm soát đặc biệt): có thành phần nhóm 3/4/6/7
         tỉ lệ &gt; 1%, hoặc thành phần nhóm 5 tỉ lệ &gt; 5%. Bỏ trống = coi như 0% (không tự đánh nhóm 8).
     </small>

@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Support\Concerns\HasDepartmentLocations;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -23,7 +24,15 @@ use Illuminate\Support\Facades\DB;
  */
 class DepartmentMaterial
 {
+    use HasDepartmentLocations;
+
     public const TABLE = 'material_department_categories';
+
+    /** Các định khu của một dòng vật tư của phòng (28/12/2026: một hoặc nhiều) - xem HasDepartmentLocations. */
+    public const LOCATION_TABLE = 'material_department_category_location';
+
+    /** Số định khu tối đa của một dòng vật tư của phòng. */
+    public const MAX_LOCATIONS = 20;
 
     /** Bí danh của chính bảng này khi chỉ nối để lấy đơn vị / ngưỡng tồn - xem joinUnit(). */
     public const UNIT_ALIAS = 'dm_unit';
@@ -124,6 +133,7 @@ class DepartmentMaterial
                 self::TABLE.'.max_stock',
                 // Định khu phòng đã khai cho vật tư này - màn hình Nhập điền sẵn vào ô vị trí
                 self::TABLE.'.default_location_id',
+                self::TABLE.'.id as department_category_id',
                 self::TABLE.'.unit_id',
                 'units.short_name as unit_short_name',
                 'units.name as unit_name'
@@ -187,7 +197,7 @@ class DepartmentMaterial
      */
     public static function rowsOfDepartment(int $departmentId)
     {
-        return DB::table(self::TABLE)
+        return self::attachLocations(DB::table(self::TABLE)
             ->leftJoin('material_categories', self::TABLE.'.category_id', '=', 'material_categories.id')
             ->leftJoin('material_names', 'material_categories.material_names_id', '=', 'material_names.id')
             ->leftJoin('manufacturers', 'material_categories.manufacturers_id', '=', 'manufacturers.id')
@@ -222,7 +232,7 @@ class DepartmentMaterial
             )
             ->where(self::TABLE.'.department_id', $departmentId)
             ->orderBy('material_names.name', 'asc')
-            ->get();
+            ->get());
     }
 
     /**

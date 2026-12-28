@@ -70,11 +70,8 @@ class DepartmentVppController extends Controller
         }
 
         // Định khu trước khi sửa (đọc trước khi ghi đè) - để ghi Audit Trail
-        $oldLocationIds = array_map(
-            fn ($location) => (int) $location->id,
-            DepartmentVpp::locationsOf([$current->id], [$current->id => $current->default_location_id])[$current->id] ?? []
-        );
-        $newLocationIds = $this->locationIds($request->all());
+        $oldLocationIds = DepartmentVpp::locationIdsOf($current);
+        $newLocationIds = DepartmentVpp::locationIdsFromInput($request->all());
 
         DB::transaction(function () use ($request, $current, $newLocationIds) {
             DB::table(self::TABLE)->where('id', $current->id)->update($this->payload($request->all()) + [
@@ -173,18 +170,8 @@ class DepartmentVppController extends Controller
             ],
             'min_stock' => ['nullable', 'numeric', 'min:0'],
             'max_stock' => ['nullable', 'numeric', 'min:0'],
-            // Một hoặc nhiều định khu. Mỗi định khu phải là ô phòng đang chọn được cất hàng: ô của phòng
-            // (chưa giao đi) hoặc ô phòng khác giao cho (LocationShare)
-            'default_location_ids' => ['nullable', 'array', 'max:'.DepartmentVpp::MAX_LOCATIONS],
-            'default_location_ids.*' => [
-                'nullable',
-                'integer',
-                Rule::exists('locations', 'id')
-                    ->where(fn ($q) => \App\Support\LocationShare::scope($q, $departmentId, ''))
-                    ->where('status_id', 1),
-            ],
             'note' => ['nullable', 'max:500'],
-        ];
+        ] + DepartmentVpp::locationRules($departmentId);
 
         $rules['id'] = ['required', 'exists:'.self::TABLE.',id'];
 
@@ -224,12 +211,6 @@ class DepartmentVppController extends Controller
         ];
     }
 
-    /** Định khu đã chọn theo đúng thứ tự, bỏ trùng / rỗng (default_location_id do syncLocations() ghi). */
-    private function locationIds(array $input): array
-    {
-        return array_values(array_unique(array_filter(array_map('intval', (array) ($input['default_location_ids'] ?? [])))));
-    }
-
     private function nullIfBlank($value)
     {
         $value = trim((string) $value);
@@ -247,12 +228,8 @@ class DepartmentVppController extends Controller
             'min_stock.min' => 'Ngưỡng tồn tối thiểu không được âm.',
             'max_stock.numeric' => 'Ngưỡng tồn tối đa phải là số.',
             'max_stock.min' => 'Ngưỡng tồn tối đa không được âm.',
-            'default_location_ids.array' => 'Định khu không hợp lệ.',
-            'default_location_ids.max' => 'Chỉ khai tối đa '.DepartmentVpp::MAX_LOCATIONS.' định khu cho một VPP.',
-            'default_location_ids.*.integer' => 'Định khu không hợp lệ.',
-            'default_location_ids.*.exists' => 'Định khu không thuộc phòng ban đang chọn.',
             'note.max' => 'Ghi chú tối đa 500 ký tự.',
-        ];
+        ] + DepartmentVpp::locationMessages('VPP');
     }
 
     /**

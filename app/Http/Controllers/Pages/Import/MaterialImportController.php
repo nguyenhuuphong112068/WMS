@@ -8,6 +8,7 @@ use App\Http\Controllers\Pages\MaterData\ConsumptionObjectController;
 use App\Support\AttachmentBackup;
 use App\Support\DepartmentMaterial;
 use App\Support\ListRange;
+use App\Support\LotSplit;
 use App\Support\MaterialCode;
 use App\Support\MaterialPeriodicRequest;
 use App\Support\QrCode;
@@ -162,6 +163,8 @@ class MaterialImportController extends Controller
             // Tab "Chờ kiểm tra": lô vừa nhập, chưa cộng tồn, chờ bước Xác nhận kiểm tra
             'pendingRows' => $pendingRows,
             'pendingCount' => $pendingRows->count(),
+            // Định khu đã khai ở tab "Vật Tư Của Phòng" (một hoặc nhiều) - modal Xác nhận kiểm tra điền sẵn
+            'checkDefaultLocations' => DepartmentMaterial::locationChoicesByCategory($categories),
         ]);
     }
 
@@ -259,6 +262,9 @@ class MaterialImportController extends Controller
             ->tap(fn ($query) => DepartmentMaterial::joinUnit($query, $departmentId, self::TABLE.'.category_id'))
             ->leftJoin('locations', self::TABLE.'.location_id', '=', 'locations.id')
             ->leftJoin('warehouses', 'locations.warehouse_id', '=', 'warehouses.id')
+            ->leftJoin('shelves', 'locations.shelf_id', '=', 'shelves.id')
+            ->leftJoin('columns', 'locations.column_id', '=', 'columns.id')
+            ->leftJoin('tiers', 'locations.tier_id', '=', 'tiers.id')
             ->select(
                 self::TABLE.'.*',
                 'material_categories.code as category_code',
@@ -271,7 +277,10 @@ class MaterialImportController extends Controller
                 'locations.code as location_code',
                 'locations.zone_type as location_zone_type',
                 'locations.color as location_color',
-                'warehouses.name as warehouse_name'
+                'warehouses.name as warehouse_name',
+                'shelves.name as shelf_name',
+                'columns.name as column_name',
+                'tiers.name as tier_name'
             )
             ->where(self::TABLE.'.department_id', $departmentId)
             ->where(self::TABLE.'.status_id', 1)
@@ -644,6 +653,10 @@ class MaterialImportController extends Controller
      *                       thật (bắt buộc), ghi is_checked = 1. Từ đây lô mới được
      *                       cộng vào tồn kho và mới được đề nghị / sử dụng.
      *
+     *                       TÁCH LÔ THEO VỊ TRÍ (28/12/2026, giống VPP): cất ở nhiều chỗ
+     *                       thì mã gốc giữ phần còn lại, mỗi vị trí thêm sinh một mã
+     *                       xuất nhập mới - xem App\Support\LotSplit.
+     *
      *   KHÔNG ĐẠT (failed)- tương ứng TRẢ HÀNG: is_checked giữ 0 nên lô KHÔNG BAO GIỜ
      *                       vào tồn kho, không chọn để xuất được, cũng rời khỏi tab
      *                       Chờ kiểm tra. Bắt buộc ghi lý do, không hồi lại được.
@@ -686,11 +699,19 @@ class MaterialImportController extends Controller
 
         $passed = $request->input('check_result') === \App\Support\CheckStatus::PASSED;
 
+        if ($passed) {
+            LotSplit::normalize($request);
+        }
+
         $validator = Validator::make(
             $request->all(),
             $this->confirmCheckRules($departmentId, $passed),
             $this->messages()
         );
+
+        if ($passed) {
+            LotSplit::checkAmounts($validator, $request, (float) $current->amount);
+        }
 
         if ($validator->fails()) {
             if ($request->ajax()) {
@@ -706,6 +727,14 @@ class MaterialImportController extends Controller
 
         $checkNote = $this->nullIfBlank($request->check_note);
 
+        // Các vị trí cất lô: dòng 0 = mã gốc (giữ phần còn lại), mỗi dòng sau = một mã mới
+        $unit = (string) DB::table('material_department_categories')
+            ->leftJoin('units', 'material_department_categories.unit_id', '=', 'units.id')
+            ->where('material_department_categories.department_id', $departmentId)
+            ->where('material_department_categories.category_id', $current->category_id)
+            ->value('units.short_name');
+        $splits = $passed ? LotSplit::resolve($request, (float) $current->amount, $unit) : [];
+
         if ($passed) {
             // Đạt: nhận thông tin bổ sung + định khu vị trí lưu trữ thật
             $payload = [
@@ -713,9 +742,14 @@ class MaterialImportController extends Controller
                 'invoice_number' => $this->nullIfBlank($request->invoice_number),
                 'invoice_date' => $this->nullIfBlank($request->invoice_date),
                 'expired_date' => $this->nullIfBlank($request->expired_date),
-                'location_id' => (int) $request->location_id,
+                'location_id' => $splits[0]['location_id'],
                 'purpose' => $this->nullIfBlank($request->purpose),
             ];
+
+            // Có tách: mã gốc chỉ còn giữ phần còn lại
+            if (count($splits) > 1) {
+                $payload['amount'] = $splits[0]['amount'];
+            }
         } else {
             // Không đạt = trả hàng: giữ nguyên mọi thông tin của lô, chỉ ghi kết luận
             $payload = [];
@@ -733,7 +767,9 @@ class MaterialImportController extends Controller
             $note .= ' Kết luận: '.$checkNote;
         }
 
-        DB::transaction(function () use ($current, $payload, $note, $passed, $checkNote) {
+        $newLots = [];
+
+        DB::transaction(function () use ($current, $payload, &$note, $passed, $checkNote, $splits, $departmentId, &$newLots) {
             DB::table(self::TABLE)->where('id', $current->id)->update($payload + [
                 // is_checked chỉ bật khi ĐẠT - lô không đạt không bao giờ vào tồn kho
                 'is_checked' => $passed ? 1 : 0,
@@ -746,6 +782,17 @@ class MaterialImportController extends Controller
                 'updated_by' => $this->actor(),
                 'updated_at' => now(),
             ]);
+
+            // Tách lô: mỗi vị trí sau sinh một mã xuất nhập mới, chép đủ thông tin lô đã kiểm tra
+            $newLots = LotSplit::createLots(
+                self::TABLE, self::ATTACHMENT_TABLE, 'material_import_id', (int) $current->id, $splits, $this->actor(),
+                fn () => MaterialCode::next($departmentId),
+                function (int $id, string $code, string $splitNote) {
+                    $this->writeHistory($id, 'Thêm mới', $splitNote);
+                    AuditTrialController::log('Thêm mới', self::TABLE, $id, 'NA', 'Nhập vật tư, mã xuất nhập: '.$code.'. '.$splitNote);
+                }
+            );
+            $note .= LotSplit::historyNote($splits, $newLots);
 
             $this->writeHistory(
                 (int) $current->id,
@@ -766,6 +813,8 @@ class MaterialImportController extends Controller
             ? 'Mã xuất nhập '.$current->code.' đã KIỂM TRA ĐẠT! Lô đã được cộng vào tồn kho và sẵn sàng để đề nghị / sử dụng.'
             : 'Mã xuất nhập '.$current->code.' KHÔNG ĐẠT - lô được trả hàng và không nhập kho.';
 
+        $message .= LotSplit::flashNote($current->code, $splits, $newLots);
+
         if ($request->ajax()) {
             return response()->json([
                 'success' => true,
@@ -773,6 +822,12 @@ class MaterialImportController extends Controller
                 'data' => [
                     'id' => (int) $current->id,
                     'book_row' => $this->bookRowHtml($departmentId, (int) $current->id),
+                    // Mã mới tách ra - trang chèn thêm vào Sổ nhập ngay dưới dòng mã gốc
+                    'new_rows' => array_map(fn ($lot) => [
+                        'id' => $lot['id'],
+                        'code' => $lot['code'],
+                        'book_row' => $this->bookRowHtml($departmentId, (int) $lot['id']),
+                    ], $newLots),
                 ],
             ]);
         }
@@ -876,9 +931,13 @@ class MaterialImportController extends Controller
             return response()->json(['success' => false, 'message' => 'Không tìm thấy file.'], 404);
         }
 
-        Storage::delete($attachment->file_path);
-        AttachmentBackup::delete($attachment->file_path, self::ATTACHMENT_FOLDER);
         DB::table(self::ATTACHMENT_TABLE)->where('id', $attachment->id)->delete();
+
+        // Các mã nhập nhiều lô / tách lô dùng chung một file: còn mã khác trỏ tới thì giữ file lại
+        if (! DB::table(self::ATTACHMENT_TABLE)->where('file_path', $attachment->file_path)->exists()) {
+            Storage::delete($attachment->file_path);
+            AttachmentBackup::delete($attachment->file_path, self::ATTACHMENT_FOLDER);
+        }
 
         AuditTrialController::log(
             'Xoá tài liệu',
@@ -1104,12 +1163,9 @@ class MaterialImportController extends Controller
      */
     private function confirmCheckRules(int $departmentId, bool $passed): array
     {
-        return [
+        // Một hoặc nhiều vị trí lưu trữ thật - nhiều vị trí thì tách lô (App\Support\LotSplit). Không đạt thì bỏ qua.
+        return ($passed ? LotSplit::rules($departmentId) : []) + [
             'check_result' => ['required', Rule::in(\App\Support\CheckStatus::RESULTS)],
-            'location_id' => [
-                $passed ? 'required' : 'nullable',
-                Rule::exists('locations', 'id')->where(fn ($q) => \App\Support\LocationShare::scope($q, $departmentId, ''))->where('status_id', 1),
-            ],
             'check_note' => [$passed ? 'nullable' : 'required', 'max:500'],
             'batch_no' => ['nullable', 'max:100'],
             'invoice_number' => ['nullable', 'max:100'],
@@ -1160,12 +1216,11 @@ class MaterialImportController extends Controller
             'check_result.in' => 'Kết quả kiểm tra không hợp lệ.',
             'check_note.required' => 'Kiểm tra Không đạt thì bắt buộc ghi lý do / kết luận.',
             'check_note.max' => 'Kết luận kiểm tra tối đa 500 ký tự.',
-            'location_id.required' => 'Vui lòng định khu vị trí lưu trữ thật trước khi xác nhận kiểm tra Đạt.',
             'location_id.exists' => 'Vị trí lưu trữ không hợp lệ: phải thuộc phòng ban đang chọn, và khi CHƯA kiểm tra thì chỉ chọn được vị trí Biệt Trữ/Chờ kiểm tra.',
             'purpose.max' => 'Mục đích sử dụng tối đa 500 ký tự.',
             'note.max' => 'Ghi chú tối đa 500 ký tự.',
             'attachments.*.max' => 'Mỗi file đính kèm không được vượt quá 10MB.',
-        ];
+        ] + LotSplit::messages();
     }
 
     public function uploadAttachment(\Illuminate\Http\Request $request)

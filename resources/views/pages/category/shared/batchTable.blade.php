@@ -285,10 +285,17 @@
                     // Ô tìm qua AJAX / mảng chỉ có option của giá trị đang chọn: tạo option trước khi đặt
                     if ($field.is('select.cbt-select') && $from.is('select')) {
                         wmsSelectedItems($from).forEach(function(picked) {
-                            wmsEnsureOption($field, picked.id, picked.text, key === 'default_location_id' ? {
+                            wmsEnsureOption($field, picked.id, picked.text, /^default_location_ids?$/.test(key) ? {
                                 zone: picked.zone_type !== undefined ? (picked.zone_type || '') : (picked.zone || '')
                             } : null);
                         });
+
+                        // Ô chọn nhiều: giữ đúng thứ tự đã chọn (định khu đầu tiên là chỗ điền sẵn trước)
+                        if ($field.prop('multiple')) {
+                            [].concat($from.val() || []).forEach(function(value) {
+                                $field.find('option').filter(function() { return this.value === String(value); }).appendTo($field);
+                            });
+                        }
                     }
 
                     $field.val($from.val()).trigger('change');

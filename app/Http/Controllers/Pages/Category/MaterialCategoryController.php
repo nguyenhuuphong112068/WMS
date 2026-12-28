@@ -141,10 +141,10 @@ class MaterialCategoryController extends Controller
                 $dmDatas->pluck('classification_id')->all()
             ),
             // Định khu tìm qua AJAX như ô Tên vật tư, chỉ dựng sẵn option của giá trị old()
-            'dmLocations' => \App\Support\CategoryLookup::locationsByIds([old('default_location_id')]),
+            'dmLocations' => \App\Support\CategoryLookup::locationsByIds((array) old('default_location_ids', [])),
             // ... và của các dòng modal Khai Vật Tư Cho Phòng vừa báo lỗi (bảng nhiều dòng)
             'dmBatchLocations' => \App\Support\CategoryLookup::locationsByIds(
-                collect((array) old('items', []))->filter(fn ($item) => is_array($item))->pluck('default_location_id')->all()
+                collect((array) old('items', []))->filter(fn ($item) => is_array($item))->pluck('default_location_ids')->flatten()->all()
             ),
             /*
             | Đơn vị các phòng KHÁC đang dùng cho từng mã + hệ số đã khai. Phòng khai đơn

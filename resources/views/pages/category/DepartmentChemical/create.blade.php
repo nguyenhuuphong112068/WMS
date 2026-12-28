@@ -35,6 +35,7 @@
         'packWeight' => true,
         'compat' => true,
         'locationType' => 'chemical',
+        'multiLocation' => true,
         'locationLabel' => 'code',
         'batchLocations' => $batchLocations ?? [],
         'unitsInUse' => $unitsInUse,

@@ -8,6 +8,7 @@ use App\Http\Controllers\Pages\MaterData\ConsumptionObjectController;
 use App\Support\AttachmentBackup;
 use App\Support\DepartmentVpp;
 use App\Support\ListRange;
+use App\Support\LotSplit;
 use App\Support\VppCode;
 use App\Support\VppPeriodicRequest;
 use App\Support\QrCode;
@@ -56,11 +57,8 @@ class VppImportController extends Controller
     /** Số nhãn tối đa cho một lần in, chặn cả ở trang in lẫn ở đây. */
     private const LABEL_MAX_COPIES = 100;
 
-    /** Số vị trí tối đa khi tách một lô lúc Xác nhận kiểm tra Đạt - xem confirmCheck(). */
-    public const SPLIT_MAX = 20;
-
-    /** Sai số khi so số lượng (cột decimal 15,4). */
-    private const AMOUNT_EPSILON = 0.00005;
+    /** Số vị trí tối đa khi tách một lô lúc Xác nhận kiểm tra Đạt - xem App\Support\LotSplit. */
+    public const SPLIT_MAX = LotSplit::MAX;
 
     /** Các trường được theo dõi khi điều chỉnh: cột => tên hiển thị trong lịch sử. */
     private const FIELDS = [
@@ -688,18 +686,8 @@ class VppImportController extends Controller
 
         $passed = $request->input('check_result') === \App\Support\CheckStatus::PASSED;
 
-        // Form cũ chỉ gửi một location_id: coi như một dòng, mã gốc giữ nguyên số lượng
-        if ($passed && ! $request->has('splits') && $request->filled('location_id')) {
-            $request->merge(['splits' => [['location_id' => $request->location_id]]]);
-        }
-
-        // Đánh lại chỉ số dòng từ 0 (lỗi báo theo splits.<i>); số lượng dòng 0 (mã gốc) do server tính
-        if ($passed && is_array($request->input('splits'))) {
-            $rows = array_values(array_filter($request->input('splits'), 'is_array'));
-            if ($rows) {
-                $rows[0]['amount'] = null;
-            }
-            $request->merge(['splits' => $rows]);
+        if ($passed) {
+            LotSplit::normalize($request);
         }
 
         $validator = Validator::make(
@@ -709,7 +697,7 @@ class VppImportController extends Controller
         );
 
         if ($passed) {
-            $this->checkSplitAmounts($validator, $request, (float) $current->amount);
+            LotSplit::checkAmounts($validator, $request, (float) $current->amount);
         }
 
         if ($validator->fails()) {
@@ -727,7 +715,11 @@ class VppImportController extends Controller
         $checkNote = $this->nullIfBlank($request->check_note);
 
         // Các vị trí cất lô: dòng 0 = mã gốc (giữ phần còn lại), mỗi dòng sau = một mã mới
-        $splits = $passed ? $this->checkSplits($request, (float) $current->amount) : [];
+        $unit = (string) DB::table('vpp_categories')
+            ->leftJoin('units', 'vpp_categories.unit_id', '=', 'units.id')
+            ->where('vpp_categories.id', $current->category_id)
+            ->value('units.short_name');
+        $splits = $passed ? LotSplit::resolve($request, (float) $current->amount, $unit) : [];
 
         if ($passed) {
             // Đạt: nhận thông tin bổ sung + định khu vị trí lưu trữ thật
@@ -761,19 +753,9 @@ class VppImportController extends Controller
             $note .= ' Kết luận: '.$checkNote;
         }
 
-        $unit = (string) DB::table('vpp_categories')
-            ->leftJoin('units', 'vpp_categories.unit_id', '=', 'units.id')
-            ->where('vpp_categories.id', $current->category_id)
-            ->value('units.short_name');
-        $locationCodes = DB::table('locations')
-            ->whereIn('id', array_column($splits, 'location_id'))
-            ->pluck('code', 'id');
-        $splitLabel = fn (array $split) => $this->number((float) $split['amount']).($unit !== '' ? ' '.$unit : '')
-            .' tại '.($locationCodes[$split['location_id']] ?? '—');
-
         $newLots = [];
 
-        DB::transaction(function () use ($current, $payload, &$note, $passed, $checkNote, $splits, $departmentId, $splitLabel, &$newLots) {
+        DB::transaction(function () use ($current, $payload, &$note, $passed, $checkNote, $splits, $departmentId, &$newLots) {
             DB::table(self::TABLE)->where('id', $current->id)->update($payload + [
                 // is_checked chỉ bật khi ĐẠT - lô không đạt không bao giờ vào tồn kho
                 'is_checked' => $passed ? 1 : 0,
@@ -788,49 +770,15 @@ class VppImportController extends Controller
             ]);
 
             // Tách lô: mỗi vị trí sau sinh một mã xuất nhập mới, chép đủ thông tin lô đã kiểm tra
-            if (count($splits) > 1) {
-                $base = (array) DB::table(self::TABLE)->where('id', $current->id)->first();
-                unset($base['id']);
-
-                $attachments = DB::table(self::ATTACHMENT_TABLE)
-                    ->where('vpp_import_id', $current->id)
-                    ->get();
-
-                foreach (array_slice($splits, 1) as $split) {
-                    $code = VppCode::next($departmentId);
-
-                    $newId = DB::table(self::TABLE)->insertGetId(array_merge($base, [
-                        'code' => $code,
-                        'amount' => $split['amount'],
-                        'location_id' => $split['location_id'],
-                        'created_by' => $this->actor(),
-                        'created_at' => now(),
-                        'updated_by' => null,
-                        'updated_at' => now(),
-                    ]));
-
-                    // File đính kèm dùng chung với mã gốc như khi nhập nhiều lô một lần (store)
-                    foreach ($attachments as $file) {
-                        $copy = (array) $file;
-                        unset($copy['id']);
-                        DB::table(self::ATTACHMENT_TABLE)->insert(array_merge($copy, [
-                            'vpp_import_id' => $newId,
-                            'created_by' => $this->actor(),
-                            'created_at' => now(),
-                            'updated_at' => now(),
-                        ]));
-                    }
-
-                    $splitNote = 'Tách từ mã xuất nhập '.$current->code.' khi kiểm tra ĐẠT: '.$splitLabel($split).'.';
-                    $this->writeHistory($newId, 'Thêm mới', $splitNote);
-                    AuditTrialController::log('Thêm mới', self::TABLE, $newId, 'NA', 'Nhập VPP, mã xuất nhập: '.$code.'. '.$splitNote);
-
-                    $newLots[] = ['id' => $newId, 'code' => $code, 'label' => $splitLabel($split)];
+            $newLots = LotSplit::createLots(
+                self::TABLE, self::ATTACHMENT_TABLE, 'vpp_import_id', (int) $current->id, $splits, $this->actor(),
+                fn () => VppCode::next($departmentId),
+                function (int $id, string $code, string $splitNote) {
+                    $this->writeHistory($id, 'Thêm mới', $splitNote);
+                    AuditTrialController::log('Thêm mới', self::TABLE, $id, 'NA', 'Nhập VPP, mã xuất nhập: '.$code.'. '.$splitNote);
                 }
-
-                $note .= ' Tách lô theo vị trí: mã gốc giữ '.$splitLabel($splits[0]).'; '
-                    .implode('; ', array_map(fn ($lot) => 'mã mới '.$lot['code'].' '.$lot['label'], $newLots)).'.';
-            }
+            );
+            $note .= LotSplit::historyNote($splits, $newLots);
 
             $this->writeHistory(
                 (int) $current->id,
@@ -851,11 +799,7 @@ class VppImportController extends Controller
             ? 'Mã xuất nhập '.$current->code.' đã KIỂM TRA ĐẠT! Lô đã được cộng vào tồn kho và sẵn sàng để đề nghị / sử dụng.'
             : 'Mã xuất nhập '.$current->code.' KHÔNG ĐẠT - lô được trả hàng và không nhập kho.';
 
-        if ($newLots) {
-            $message .= ' Đã tách theo vị trí: '.$current->code.' giữ '.$splitLabel($splits[0]).'; '
-                .implode('; ', array_map(fn ($lot) => $lot['code'].' '.$lot['label'], $newLots))
-                .'. Hãy in nhãn cho các mã mới ở Sổ nhập.';
-        }
+        $message .= LotSplit::flashNote($current->code, $splits, $newLots);
 
         if ($request->ajax()) {
             return response()->json([
@@ -973,9 +917,13 @@ class VppImportController extends Controller
             return response()->json(['success' => false, 'message' => 'Không tìm thấy file.'], 404);
         }
 
-        Storage::delete($attachment->file_path);
-        AttachmentBackup::delete($attachment->file_path, self::ATTACHMENT_FOLDER);
         DB::table(self::ATTACHMENT_TABLE)->where('id', $attachment->id)->delete();
+
+        // Các mã nhập nhiều lô / tách lô dùng chung một file: còn mã khác trỏ tới thì giữ file lại
+        if (! DB::table(self::ATTACHMENT_TABLE)->where('file_path', $attachment->file_path)->exists()) {
+            Storage::delete($attachment->file_path);
+            AttachmentBackup::delete($attachment->file_path, self::ATTACHMENT_FOLDER);
+        }
 
         AuditTrialController::log(
             'Xoá tài liệu',
@@ -1201,8 +1149,6 @@ class VppImportController extends Controller
      */
     private function confirmCheckRules(int $departmentId, bool $passed): array
     {
-        $locationRule = Rule::exists('locations', 'id')->where(fn ($q) => \App\Support\LocationShare::scope($q, $departmentId, ''))->where('status_id', 1);
-
         $rules = [
             'check_result' => ['required', Rule::in(\App\Support\CheckStatus::RESULTS)],
             'check_note' => [$passed ? 'nullable' : 'required', 'max:500'],
@@ -1215,80 +1161,10 @@ class VppImportController extends Controller
 
         // Một hoặc nhiều vị trí lưu trữ thật - nhiều vị trí thì tách lô (xem confirmCheck). Không đạt thì bỏ qua.
         if ($passed) {
-            $rules += [
-                'splits' => ['required', 'array', 'max:'.self::SPLIT_MAX],
-                'splits.*.location_id' => ['required', 'integer', $locationRule],
-                'splits.*.amount' => ['nullable', 'numeric', 'gt:0', 'max:999999999'],
-            ];
+            $rules += LotSplit::rules($departmentId);
         }
 
         return $rules;
-    }
-
-    /**
-     * Kiểm tra số lượng khi TÁCH LÔ: mỗi dòng sau dòng 0 bắt buộc có số lượng, mỗi vị trí chọn một lần,
-     * và tổng các dòng sau phải NHỎ HƠN số lượng lô (mã gốc ở dòng 0 phải còn giữ lại hàng).
-     */
-    private function checkSplitAmounts($validator, Request $request, float $lotAmount): void
-    {
-        $validator->after(function ($validator) use ($request, $lotAmount) {
-            $splits = array_values(array_filter((array) $request->input('splits', []), 'is_array'));
-            $seen = [];
-            $moved = 0.0;
-
-            foreach ($splits as $i => $split) {
-                $locationId = (int) ($split['location_id'] ?? 0);
-
-                if ($locationId && isset($seen[$locationId])) {
-                    $validator->errors()->add('splits.'.$i.'.location_id', 'Vị trí này đã chọn ở dòng trên - mỗi vị trí chỉ chọn một lần.');
-                }
-                $seen[$locationId] = true;
-
-                if ($i === 0) {
-                    continue;
-                }
-
-                $amount = trim((string) ($split['amount'] ?? ''));
-                if ($amount === '') {
-                    $validator->errors()->add('splits.'.$i.'.amount', 'Vui lòng nhập số lượng để ở vị trí này.');
-
-                    continue;
-                }
-
-                if (is_numeric($amount)) {
-                    $moved += (float) $amount;
-                }
-            }
-
-            if (count($splits) > 1 && $lotAmount - $moved <= self::AMOUNT_EPSILON) {
-                $validator->errors()->add(
-                    'splits.0.amount',
-                    'Tổng số lượng tách sang vị trí khác ('.$this->number($moved).') phải nhỏ hơn số lượng lô ('
-                    .$this->number($lotAmount).') - mã gốc phải còn giữ lại hàng.'
-                );
-            }
-        });
-    }
-
-    /**
-     * Các vị trí cất lô đã qua validate: [['location_id' => .., 'amount' => ..], ...]. Dòng 0 (mã gốc)
-     * giữ phần còn lại = số lượng lô - tổng các dòng sau.
-     */
-    private function checkSplits(Request $request, float $lotAmount): array
-    {
-        $splits = array_values(array_filter((array) $request->input('splits', []), 'is_array'));
-        $out = [];
-
-        foreach ($splits as $i => $split) {
-            $out[] = [
-                'location_id' => (int) $split['location_id'],
-                'amount' => $i === 0 ? 0.0 : round((float) $split['amount'], 4),
-            ];
-        }
-
-        $out[0]['amount'] = round($lotAmount - array_sum(array_column(array_slice($out, 1), 'amount')), 4);
-
-        return $out;
     }
 
     private function payload(Request $request): array
@@ -1333,20 +1209,11 @@ class VppImportController extends Controller
             'check_note.required' => 'Kiểm tra Không đạt thì bắt buộc ghi lý do / kết luận.',
             'check_note.max' => 'Kết luận kiểm tra tối đa 500 ký tự.',
             'location_id.required' => 'Vui lòng định khu vị trí lưu trữ thật trước khi xác nhận kiểm tra Đạt.',
-            'splits.required' => 'Vui lòng định khu vị trí lưu trữ thật trước khi xác nhận kiểm tra Đạt.',
-            'splits.array' => 'Vị trí lưu trữ không hợp lệ.',
-            'splits.max' => 'Một lô chỉ tách được tối đa '.self::SPLIT_MAX.' vị trí.',
-            'splits.*.location_id.required' => 'Vui lòng chọn vị trí lưu trữ thật.',
-            'splits.*.location_id.integer' => 'Vị trí lưu trữ không hợp lệ.',
-            'splits.*.location_id.exists' => 'Vị trí lưu trữ không hợp lệ: phải thuộc phòng ban đang chọn.',
-            'splits.*.amount.numeric' => 'Số lượng phải là số.',
-            'splits.*.amount.gt' => 'Số lượng phải lớn hơn 0.',
-            'splits.*.amount.max' => 'Số lượng quá lớn.',
             'location_id.exists' => 'Vị trí lưu trữ không hợp lệ: phải thuộc phòng ban đang chọn, và khi CHƯA kiểm tra thì chỉ chọn được vị trí Biệt Trữ/Chờ kiểm tra.',
             'purpose.max' => 'Mục đích sử dụng tối đa 500 ký tự.',
             'note.max' => 'Ghi chú tối đa 500 ký tự.',
             'attachments.*.max' => 'Mỗi file đính kèm không được vượt quá 10MB.',
-        ];
+        ] + LotSplit::messages();
     }
 
     public function uploadAttachment(\Illuminate\Http\Request $request)

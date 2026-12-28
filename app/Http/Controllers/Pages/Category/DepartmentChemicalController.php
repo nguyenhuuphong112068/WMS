@@ -22,7 +22,7 @@ use Illuminate\Validation\Rule;
  *
  * Danh mục hoá chất (chemical_categories) dùng chung toàn công ty vì nó mô tả BẢN CHẤT
  * của chất. Màn hình này khai phần CÁCH DÙNG của riêng phòng ban đang chọn: đơn vị tính,
- * hạn dùng nội bộ, ngưỡng tồn tối thiểu, định khu, điều kiện bảo quản.
+ * hạn dùng nội bộ, ngưỡng tồn tối thiểu, định khu (một hoặc nhiều), điều kiện bảo quản.
  *
  * Để trống một ô nghĩa là "theo mặc định của danh mục" - xem App\Support\DepartmentChemical.
  *
@@ -86,6 +86,8 @@ class DepartmentChemicalController extends Controller
                     'updated_at' => now(),
                 ]);
 
+                DepartmentChemical::syncLocations($id, DepartmentChemical::locationIdsFromInput($item), $this->actor());
+
                 $this->saveConversions($item, (int) $item['category_id'], $departmentId);
 
                 AuditTrialController::log(
@@ -99,10 +101,10 @@ class DepartmentChemicalController extends Controller
         });
 
         // Tương kỵ không chặn: lưu xong mới đối chiếu (đã thấy cả các dòng vừa khai) và cảnh báo
-        $warning = $this->compatibilityWarning(array_map(
-            fn ($item) => [(int) $item['category_id'], (int) ($item['default_location_id'] ?? 0)],
-            $items
-        ));
+        $warning = $this->compatibilityWarning(collect($items)->flatMap(fn ($item) => array_map(
+            fn ($locationId) => [(int) $item['category_id'], $locationId],
+            DepartmentChemical::locationIdsFromInput($item)
+        ))->all());
 
         return $this->backToTab()->with(
             'success',
@@ -143,14 +145,26 @@ class DepartmentChemicalController extends Controller
             return $this->backToTab()->withErrors($validator, 'dcUpdateErrors')->withInput();
         }
 
-        DB::table(self::TABLE)->where('id', $current->id)->update($this->payload($request->all()) + [
-            'updated_by' => $this->actor(),
-            'updated_at' => now(),
-        ]);
+        // Định khu trước khi sửa (đọc trước khi ghi đè) - để ghi Audit Trail
+        $oldLocationIds = DepartmentChemical::locationIdsOf($current);
+        $newLocationIds = DepartmentChemical::locationIdsFromInput($request->all());
 
-        $this->saveConversions($request->all(), (int) $current->category_id, $departmentId);
+        DB::transaction(function () use ($request, $current, $departmentId, $newLocationIds) {
+            DB::table(self::TABLE)->where('id', $current->id)->update($this->payload($request->all()) + [
+                'updated_by' => $this->actor(),
+                'updated_at' => now(),
+            ]);
+
+            DepartmentChemical::syncLocations((int) $current->id, $newLocationIds, $this->actor());
+
+            $this->saveConversions($request->all(), (int) $current->category_id, $departmentId);
+        });
 
         $units = DB::table('units')->pluck('name', 'id');
+        $locations = DB::table('locations')->whereIn('id', array_merge($oldLocationIds, $newLocationIds))->pluck('code', 'id');
+        $locationText = fn (array $ids) => $ids
+            ? implode(', ', array_map(fn ($id) => $locations[$id] ?? ('#'.$id), $ids))
+            : 'chưa khai';
 
         AuditTrialController::log(
             'Cập nhật',
@@ -160,20 +174,22 @@ class DepartmentChemicalController extends Controller
                 .' | kg/đơn vị: '.($current->pack_weight_kg ?? 'không khai')
                 .' | hạn: '.($current->shelf_life_months ?? 'mặc định')
                 .' | ngưỡng: '.($current->min_stock ?? 'mặc định')
-                .' | ngưỡng tối đa: '.($current->max_stock ?? 'chưa khai'),
+                .' | ngưỡng tối đa: '.($current->max_stock ?? 'chưa khai')
+                .' | định khu: '.$locationText($oldLocationIds),
             'đơn vị: '.($units[(int) $request->unit_id] ?? 'chưa khai')
                 .' | kg/đơn vị: '.($this->packWeightKg($request->all()) ?? 'không khai')
                 .' | hạn: '.($request->shelf_life_months ?: 'mặc định')
                 .' | ngưỡng: '.($request->min_stock ?: 'mặc định')
                 .' | ngưỡng tối đa: '.($request->max_stock ?: 'chưa khai')
+                .' | định khu: '.$locationText($newLocationIds)
                 .' | Lý do: '.$this->changeReason($request)
         );
 
-        // Đổi sang định khu mới mà tầng đó đã có hoá chất tương kỵ: lưu bình thường, kèm cảnh báo
-        $newLocation = (int) ($request->default_location_id ?? 0);
-        $warning = $newLocation && $newLocation !== (int) $current->default_location_id
-            ? $this->compatibilityWarning([[(int) $current->category_id, $newLocation]])
-            : null;
+        // Thêm định khu mới mà tầng đó đã có hoá chất tương kỵ: lưu bình thường, kèm cảnh báo
+        $warning = $this->compatibilityWarning(array_map(
+            fn ($locationId) => [(int) $current->category_id, $locationId],
+            array_values(array_diff($newLocationIds, $oldLocationIds))
+        ));
 
         return $this->backToTab()->with('success', 'Cập nhật '.self::LABEL.' thành công!')->with('warning', $warning);
     }
@@ -226,15 +242,8 @@ class DepartmentChemicalController extends Controller
             'min_stock' => ['nullable', 'numeric', 'min:0'],
             'max_stock' => ['nullable', 'numeric', 'min:0'],
             'storage_condition_id' => ['nullable', 'exists:storage_conditions,id'],
-            // Định khu phải là ô phòng đang chọn được cất hàng: ô của phòng (chưa giao đi) hoặc ô phòng khác giao cho (LocationShare)
-            'default_location_id' => [
-                'nullable',
-                Rule::exists('locations', 'id')
-                    ->where(fn ($q) => \App\Support\LocationShare::scope($q, $departmentId, ''))
-                    ->where('status_id', 1),
-            ],
             'note' => ['nullable', 'max:500'],
-        ];
+        ] + DepartmentChemical::locationRules($departmentId);
 
         if ($isUpdate) {
             $rules['id'] = ['required', 'exists:'.self::TABLE.',id'];
@@ -350,7 +359,6 @@ class DepartmentChemicalController extends Controller
             'min_stock' => $this->nullIfBlank($input['min_stock'] ?? null),
             'max_stock' => $this->nullIfBlank($input['max_stock'] ?? null),
             'storage_condition_id' => ! empty($input['storage_condition_id']) ? (int) $input['storage_condition_id'] : null,
-            'default_location_id' => ! empty($input['default_location_id']) ? (int) $input['default_location_id'] : null,
             'note' => $this->nullIfBlank($input['note'] ?? null),
         ];
     }
@@ -397,10 +405,9 @@ class DepartmentChemicalController extends Controller
             'min_stock.min' => 'Ngưỡng tồn tối thiểu không được âm.',
             'max_stock.numeric' => 'Ngưỡng tồn tối đa phải là số.',
             'max_stock.min' => 'Ngưỡng tồn tối đa không được âm.',
-            'default_location_id.exists' => 'Định khu không thuộc phòng ban đang chọn.',
             'storage_condition_id.exists' => 'Điều kiện bảo quản được chọn không tồn tại.',
             'note.max' => 'Ghi chú tối đa 500 ký tự.',
-        ];
+        ] + DepartmentChemical::locationMessages('hoá chất');
     }
 
     /**

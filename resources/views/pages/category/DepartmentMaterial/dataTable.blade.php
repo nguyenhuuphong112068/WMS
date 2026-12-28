@@ -112,7 +112,7 @@
                     @foreach ($datas as $row)
                         <tr data-class="dept:{{ $row->classification_id ?: 'none' }} {{ \App\Support\MaterialClassification::filterKeys($row->category_classification, $row->category_purchasing_department) }} {{ \App\Support\MaterialClassification::departmentFilterKeys($row) }}"
                             data-maker="{{ $row->manufacturer_short_name ?: $row->manufacturer_name }}"
-                            data-zone="{{ $row->location_code ? 'yes' : 'no' }}"
+                            data-zone="{{ ! empty($row->locations) ? 'yes' : 'no' }}"
                             data-stock="{{ $row->min_stock !== null && $row->max_stock !== null ? 'yes' : 'no' }}"
                             data-status="{{ $row->status_id == 1 ? '1' : '0' }}">
                             <td class="text-center">{{ $loop->iteration }}</td>
@@ -163,14 +163,14 @@
                                     <span class="md-empty">Chưa khai</span>
                                 @endif
                             </td>
-                            <td class="md-sub">
-                                @if ($row->location_code)
-                                    <div class="font-weight-bold">
-                                        {{ \App\Support\ZoneType::tag($row->location_code, $row->location_zone_type ?? null) }}
+                            <td class="md-sub" data-order="{{ collect($row->locations ?? [])->first()->code ?? '' }}">
+                                @forelse ($row->locations ?? [] as $dmLocation)
+                                    <div class="font-weight-bold" title="{{ $dmLocation->label }}">
+                                        {{ \App\Support\ZoneType::tag($dmLocation->code, $dmLocation->zone_type ?? null) }}
                                     </div>
-                                @else
+                                @empty
                                     <span class="md-empty">Chưa định khu</span>
-                                @endif
+                                @endforelse
                             </td>
                             <td class="md-sub">
                                 @if ($row->note)
@@ -206,9 +206,9 @@
                                                     'unit_id' => $row->unit_id,
                                                     'min_stock' => $row->min_stock,
                                                     'max_stock' => $row->max_stock,
-                                                    'default_location_id' => $row->default_location_id,
-                                                    'default_location_id_text' => \App\Support\CategoryLookup::locationLabel($row, 'location_code'),
-                                                    'default_location_id_zone' => $row->location_zone_type ?? '',
+                                                    'default_location_ids' => array_map(fn ($l) => (string) $l->id, $row->locations ?? []),
+                                                    'default_location_ids_text' => (object) collect($row->locations ?? [])->mapWithKeys(fn ($l) => [$l->id => $l->label])->all(),
+                                                    'default_location_ids_zone' => (object) collect($row->locations ?? [])->mapWithKeys(fn ($l) => [$l->id => $l->zone_type ?? ''])->all(),
                                                     'note' => $row->note,
                                                     'material_name' => $row->material_name,
                                                     'manufacturer_name' => $row->manufacturer_name,

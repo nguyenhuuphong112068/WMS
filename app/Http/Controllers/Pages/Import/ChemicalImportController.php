@@ -9,6 +9,7 @@ use App\Support\ChemicalCode;
 use App\Support\CompanyContext;
 use App\Support\DepartmentChemical;
 use App\Support\ListRange;
+use App\Support\LotSplit;
 use App\Support\QrCode;
 use App\Support\UnitConverter;
 use Illuminate\Http\Request;
@@ -204,6 +205,8 @@ class ChemicalImportController extends Controller
             // Tab "Chờ kiểm tra": lô vừa nhập, chưa cộng tồn, chờ bước Xác nhận kiểm tra
             'pendingRows' => $pendingRows,
             'pendingCount' => $pendingRows->count(),
+            // Định khu đã khai ở tab "Hoá Chất Của Phòng" (một hoặc nhiều) - modal Xác nhận kiểm tra điền sẵn
+            'checkDefaultLocations' => DepartmentChemical::locationChoicesByCategory($categories),
             'codePreviews' => [],
             // Báo cáo nhập tách Mua / Nhận chuyển cùng công ty / khác công ty - xem importReports()
             'reports' => $this->importReports($departmentId, $from, $to),
@@ -852,6 +855,10 @@ class ChemicalImportController extends Controller
      *                       (bắt buộc), ghi is_checked = 1. Từ đây lô mới được cộng vào
      *                       tồn kho và mới được đề nghị / sử dụng.
      *
+     *                       TÁCH LÔ THEO VỊ TRÍ (28/12/2026, giống VPP): cất ở nhiều chỗ
+     *                       thì mã gốc giữ phần còn lại, mỗi vị trí thêm sinh một mã
+     *                       xuất nhập mới - xem App\Support\LotSplit.
+     *
      *   KHÔNG ĐẠT (failed)- tương ứng TRẢ HÀNG: is_checked giữ 0 nên lô KHÔNG BAO GIỜ
      *                       vào tồn kho, không chọn để xuất được, cũng rời khỏi tab
      *                       Chờ kiểm tra. Bắt buộc ghi lý do, không hồi lại được.
@@ -860,37 +867,43 @@ class ChemicalImportController extends Controller
     {
         $departmentId = $this->departmentId();
 
+        $fail = function (string $message) use ($request) {
+            return $request->ajax()
+                ? response()->json(['success' => false, 'message' => $message])
+                : redirect()->back()->with('error', $message);
+        };
+
         $current = DB::table(self::TABLE)
             ->where('id', $request->id)
             ->where('department_id', $departmentId)
             ->first();
 
         if (! $current) {
-            return redirect()->back()->with('error', 'Không tìm thấy '.self::LABEL.' cần xác nhận kiểm tra!');
+            return $fail('Không tìm thấy '.self::LABEL.' cần xác nhận kiểm tra!');
         }
 
         if (\App\Support\CheckStatus::isFinal($current->check_result)) {
-            return redirect()->back()->with(
-                'error',
+            return $fail(
                 'Mã xuất nhập '.$current->code.' đã kiểm tra trước đó rồi (tình trạng: '
                 .\App\Support\CheckStatus::label($current->check_result).'), không kiểm tra lại được.'
             );
         }
 
         if (! $current->status_id) {
-            return redirect()->back()->with('error', 'Mã xuất nhập '.$current->code.' đang bị khoá nên chưa xác nhận kiểm tra được.');
+            return $fail('Mã xuất nhập '.$current->code.' đang bị khoá nên chưa xác nhận kiểm tra được.');
         }
 
         $importedDate = $current->imported_date ? \Carbon\Carbon::parse($current->imported_date)->format('Y-m-d') : null;
 
         $passed = $request->input('check_result') === \App\Support\CheckStatus::PASSED;
 
-        $validator = Validator::make($request->all(), [
+        if ($passed) {
+            LotSplit::normalize($request);
+        }
+
+        // Một hoặc nhiều vị trí lưu trữ thật - nhiều vị trí thì tách lô (App\Support\LotSplit). Không đạt thì bỏ qua.
+        $validator = Validator::make($request->all(), ($passed ? LotSplit::rules($departmentId) : []) + [
             'check_result' => ['required', Rule::in(\App\Support\CheckStatus::RESULTS)],
-            'location_id' => [
-                $passed ? 'required' : 'nullable',
-                Rule::exists('locations', 'id')->where(fn ($q) => \App\Support\LocationShare::scope($q, $departmentId, ''))->where('status_id', 1),
-            ],
             'check_note' => [$passed ? 'nullable' : 'required', 'max:500'],
             'batch_no' => ['nullable', 'max:100'],
             'invoice_number' => ['nullable', 'max:100'],
@@ -902,14 +915,33 @@ class ChemicalImportController extends Controller
             'check_result.in' => 'Kết quả kiểm tra không hợp lệ.',
             'check_note.required' => 'Kiểm tra Không đạt thì bắt buộc ghi lý do / kết luận.',
             'check_note.max' => 'Kết luận kiểm tra tối đa 500 ký tự.',
-            'location_id.required' => 'Vui lòng định khu vị trí lưu trữ thật trước khi xác nhận kiểm tra Đạt.',
-        ]);
+        ] + LotSplit::messages());
+
+        if ($passed) {
+            LotSplit::checkAmounts($validator, $request, (float) $current->amount);
+        }
 
         if ($validator->fails()) {
+            if ($request->ajax()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => $validator->errors()->first(),
+                    'errors' => $validator->errors(),
+                ], 422);
+            }
+
             return redirect()->back()->withErrors($validator, 'checkErrors')->withInput();
         }
 
         $checkNote = $this->nullIfBlank($request->check_note);
+
+        // Các vị trí cất lô: dòng 0 = mã gốc (giữ phần còn lại), mỗi dòng sau = một mã mới
+        $unit = (string) DB::table('chemical_department_categories')
+            ->leftJoin('units', 'chemical_department_categories.unit_id', '=', 'units.id')
+            ->where('chemical_department_categories.department_id', $departmentId)
+            ->where('chemical_department_categories.category_id', $current->category_id)
+            ->value('units.short_name');
+        $splits = $passed ? LotSplit::resolve($request, (float) $current->amount, $unit) : [];
 
         if ($passed) {
             // Đạt: nhận thông tin bổ sung + định khu vị trí lưu trữ thật
@@ -919,8 +951,13 @@ class ChemicalImportController extends Controller
                 'invoice_date' => $this->nullIfBlank($request->invoice_date),
                 'expired_date' => $this->nullIfBlank($request->expired_date),
                 'supplier_id' => $request->supplier_id ? (int) $request->supplier_id : null,
-                'location_id' => (int) $request->location_id,
+                'location_id' => $splits[0]['location_id'],
             ];
+
+            // Có tách: mã gốc chỉ còn giữ phần còn lại
+            if (count($splits) > 1) {
+                $payload['amount'] = $splits[0]['amount'];
+            }
         } else {
             // Không đạt = trả hàng: giữ nguyên mọi thông tin của lô, chỉ ghi kết luận
             $payload = [];
@@ -938,7 +975,9 @@ class ChemicalImportController extends Controller
             $note .= ' Kết luận: '.$checkNote;
         }
 
-        DB::transaction(function () use ($current, $payload, $note, $passed, $checkNote) {
+        $newLots = [];
+
+        DB::transaction(function () use ($current, $payload, &$note, $passed, $checkNote, $splits, $departmentId, &$newLots) {
             DB::table(self::TABLE)->where('id', $current->id)->update($payload + [
                 // is_checked chỉ bật khi ĐẠT - lô không đạt không bao giờ vào tồn kho
                 'is_checked' => $passed ? 1 : 0,
@@ -949,6 +988,17 @@ class ChemicalImportController extends Controller
                 'updated_by' => $this->actor(),
                 'updated_at' => now(),
             ]);
+
+            // Tách lô: mỗi vị trí sau sinh một mã xuất nhập mới, chép đủ thông tin lô đã kiểm tra
+            $newLots = LotSplit::createLots(
+                self::TABLE, self::ATTACHMENT_TABLE, 'chemical_import_id', (int) $current->id, $splits, $this->actor(),
+                fn () => $this->nextCode($departmentId),
+                function (int $id, string $code, string $splitNote) {
+                    $this->writeHistory($id, 'Thêm mới', $splitNote);
+                    AuditTrialController::log('Thêm mới', self::TABLE, $id, 'NA', 'Nhập hoá chất, mã xuất nhập: '.$code.'. '.$splitNote);
+                }
+            );
+            $note .= LotSplit::historyNote($splits, $newLots);
 
             $this->writeHistory(
                 (int) $current->id,
@@ -965,12 +1015,24 @@ class ChemicalImportController extends Controller
             $note
         );
 
-        return redirect()->back()->with(
-            'success',
-            $passed
-                ? 'Mã xuất nhập '.$current->code.' đã KIỂM TRA ĐẠT! Lô đã được cộng vào tồn kho và sẵn sàng để đề nghị / sử dụng.'
-                : 'Mã xuất nhập '.$current->code.' KHÔNG ĐẠT - lô được trả hàng và không nhập kho.'
-        );
+        $message = $passed
+            ? 'Mã xuất nhập '.$current->code.' đã KIỂM TRA ĐẠT! Lô đã được cộng vào tồn kho và sẵn sàng để đề nghị / sử dụng.'
+            : 'Mã xuất nhập '.$current->code.' KHÔNG ĐẠT - lô được trả hàng và không nhập kho.';
+
+        $message .= LotSplit::flashNote($current->code, $splits, $newLots);
+
+        // Modal gửi ngầm để lỗi hiện ngay dưới từng ô; lưu xong trang tự tải lại và hiện thông báo từ flash
+        if ($request->ajax()) {
+            session()->flash('success', $message);
+
+            return response()->json([
+                'success' => true,
+                'message' => $message,
+                'data' => ['id' => (int) $current->id, 'new_lots' => $newLots],
+            ]);
+        }
+
+        return redirect()->back()->with('success', $message);
     }
 
     /**
@@ -1113,9 +1175,13 @@ class ChemicalImportController extends Controller
             return response()->json(['success' => false, 'message' => 'Không tìm thấy file.'], 404);
         }
 
-        Storage::delete($attachment->file_path);
-        AttachmentBackup::delete($attachment->file_path, self::ATTACHMENT_FOLDER);
         DB::table(self::ATTACHMENT_TABLE)->where('id', $attachment->id)->delete();
+
+        // Các mã nhập nhiều lô / tách lô dùng chung một file: còn mã khác trỏ tới thì giữ file lại
+        if (! DB::table(self::ATTACHMENT_TABLE)->where('file_path', $attachment->file_path)->exists()) {
+            Storage::delete($attachment->file_path);
+            AttachmentBackup::delete($attachment->file_path, self::ATTACHMENT_FOLDER);
+        }
 
         AuditTrialController::log(
             'Xoá tài liệu',

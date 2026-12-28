@@ -399,7 +399,8 @@ class ChemNameController extends Controller
                 'ai.name',
                 'ai.cas_no',
                 'ai.chemical_formula',
-                'ai.threshold_kg'
+                'ai.threshold_kg',
+                'ai.app_status'
             )
             ->orderBy('ai.name', 'asc')
             ->get();

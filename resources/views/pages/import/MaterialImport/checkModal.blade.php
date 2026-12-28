@@ -5,6 +5,8 @@
 | truyền qua data-row. Đây là bước duy nhất đưa lô ra khỏi khu Biệt Trữ: bổ sung thông
 | tin lần nhập đầu còn thiếu + định khu vị trí lưu trữ thật, sau đó lô mới được cộng
 | vào tồn kho và mới được đề nghị / sử dụng.
+|
+| Vị trí lưu trữ thật nhập theo dòng, nhiều dòng = TÁCH LÔ - xem pages.import.shared.lotSplit.
 --}}
 
 @php $bag = $errors->getBag('checkErrors'); @endphp
@@ -80,7 +82,7 @@
 
                     <div class="js-check-passed-only">
                     <div class="form-row">
-                        <div class="form-group col-md-4">
+                        <div class="form-group col-md-3">
                             <label>Số lô</label>
                             <input type="text" name="batch_no" maxlength="100"
                                 class="form-control {{ $bag->has('batch_no') ? 'is-invalid' : '' }}"
@@ -89,7 +91,7 @@
                                 <div class="md-error text-danger small">{{ $bag->first('batch_no') }}</div>
                             @endif
                         </div>
-                        <div class="form-group col-md-4">
+                        <div class="form-group col-md-3">
                             <label>Số hoá đơn</label>
                             <input type="text" name="invoice_number" maxlength="100"
                                 class="form-control {{ $bag->has('invoice_number') ? 'is-invalid' : '' }}"
@@ -98,7 +100,7 @@
                                 <div class="md-error text-danger small">{{ $bag->first('invoice_number') }}</div>
                             @endif
                         </div>
-                        <div class="form-group col-md-4">
+                        <div class="form-group col-md-3">
                             <label>Ngày ký hoá đơn</label>
                             <input type="date" name="invoice_date"
                                 class="form-control {{ $bag->has('invoice_date') ? 'is-invalid' : '' }}"
@@ -107,10 +109,7 @@
                                 <div class="md-error text-danger small">{{ $bag->first('invoice_date') }}</div>
                             @endif
                         </div>
-                    </div>
-
-                    <div class="form-row">
-                        <div class="form-group col-md-4">
+                        <div class="form-group col-md-3">
                             <label>Hạn sử dụng</label>
                             <input type="date" name="expired_date"
                                 class="form-control {{ $bag->has('expired_date') ? 'is-invalid' : '' }}"
@@ -119,24 +118,9 @@
                                 <div class="md-error text-danger small">{{ $bag->first('expired_date') }}</div>
                             @endif
                         </div>
-                        <div class="form-group col-md-8">
-                            <label>Định khu vị trí lưu trữ thật <span class="text-danger">*</span></label>
-                            <select name="location_id"
-                                class="form-control imp-select {{ $bag->has('location_id') ? 'is-invalid' : '' }}"
-                                required>
-                                <option value="">-- Chọn vị trí lưu trữ --</option>
-                                @foreach ($locations as $loc)
-                                    <option value="{{ $loc->id }}" data-zone="{{ $loc->zone_type ?? '' }}" data-shelf="{{ \App\Support\CategoryLookup::shelfKey($loc) }}" {{ old('location_id') == $loc->id ? 'selected' : '' }}>
-                                        {{ $loc->code }} — {{ $loc->warehouse_name }} /
-                                        {{ $loc->shelf_name }} / {{ $loc->column_name }} / {{ $loc->tier_name }}
-                                    </option>
-                                @endforeach
-                            </select>
-                            @if ($bag->has('location_id'))
-                                <div class="md-error text-danger small">{{ $bag->first('location_id') }}</div>
-                            @endif
-                        </div>
                     </div>
+
+                    @include('pages.import.shared.lotSplit', ['lookupUrl' => route('pages.category.lookup.locations', ['type' => 'all'])])
 
                     <div class="form-group">
                         <label>Mục đích sử dụng</label>
@@ -188,8 +172,13 @@
             $form.find('[name="purpose"]').val(row.purpose || '');
             // Form kiểm tra không có ô vật tư - modal Đối Tượng lấy vật tư từ đây
             $form.data('categoryId', row.category_id || '');
-            // Select2 chỉ vẽ lại khi có sự kiện change, .val() thôi là chưa đủ
-            $form.find('[name="location_id"]').val(row.location_id || '').trigger('change');
+            impSplit.reset({
+                code: row.code,
+                total: row.amount,
+                unit: row.unit,
+                defaults: row.default_locations,
+                current: row.location
+            });
 
             $('#checkModal .mc-code').text(row.code || '—');
             $('#checkModal .mc-material').text(row.material_name || '—');
@@ -211,7 +200,6 @@
 
             // Hàng trả lại thì không định khu, cũng không cần bổ sung thông tin lô
             $modal.find('.js-check-passed-only').toggleClass('d-none', failed);
-            $modal.find('[name="location_id"]').prop('required', ! failed);
             $modal.find('.js-check-hint-failed').toggleClass('d-none', ! failed);
             $modal.find('.js-check-note-star').toggleClass('d-none', ! failed);
             $modal.find('[name="check_note"]').prop('required', failed);
@@ -232,17 +220,6 @@
         |   - thành công: gỡ dòng khỏi tab Chờ kiểm tra + giảm số đếm, thay dòng ở Sổ nhập
         |     bằng bản server vừa render (data.book_row) nếu dòng đó đang hiện ở trang này
         */
-        function checkFieldError($form, name, message) {
-            var $field = $form.find('[name="' + name + '"]');
-            if (!$field.length) return false;
-
-            $field.addClass('is-invalid');
-            $('<div class="md-error text-danger small"></div>').text(message)
-                .appendTo($field.first().closest('.form-group'));
-
-            return true;
-        }
-
         function checkAlert(message) {
             Swal.fire({
                 title: 'Không thực hiện được',
@@ -295,6 +272,24 @@
                 void $bookRow[0].offsetWidth; // chạy lại hiệu ứng nếu dòng vừa nháy
                 $bookRow.addClass('imp-row-flash');
             }
+
+            // Mã mới tách theo vị trí: chèn ngay dưới dòng mã gốc (hoặc đầu bảng nếu mã gốc không ở trang này)
+            var $anchor = $bookRow;
+            $.each(data.new_rows || [], function(_, lot) {
+                var $tr = $($.parseHTML($.trim(lot.book_row || ''))).filter('tr');
+                if (!$tr.length) return;
+
+                if ($.fn.dataTable.isDataTable($bookTable)) {
+                    $bookTable.DataTable().row.add($tr[0]).draw(false);
+                }
+                if ($anchor.length) {
+                    $anchor.after($tr);
+                } else {
+                    $bookTable.children('tbody').prepend($tr);
+                }
+                $anchor = $tr;
+                $tr.addClass('imp-row-flash');
+            });
         }
 
         $(document).on('submit', '#checkModal form', function(e) {
@@ -338,7 +333,7 @@
                     var unplaced = [];
 
                     $.each(res.errors, function(name, messages) {
-                        if (!checkFieldError($form, name, messages[0])) unplaced.push(messages[0]);
+                        if (!impSplit.fieldError($form, name, messages[0])) unplaced.push(messages[0]);
                     });
 
                     if (unplaced.length) checkAlert(unplaced.join('\n'));

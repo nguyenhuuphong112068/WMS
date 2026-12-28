@@ -34,6 +34,8 @@
         'packWeight' => false,
         'compat' => false,
         'locationType' => 'material',
+        'multiLocation' => true,
+        'locationLabel' => 'code', // chọn nhiều: thẻ chỉ hiện mã vị trí cho đủ chỗ, vẫn tìm theo cả đường dẫn
         'batchLocations' => $batchLocations ?? [],
         'unitsInUse' => $unitsInUse,
         'conversions' => $conversions,

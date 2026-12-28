@@ -441,7 +441,7 @@
 
         /* Ô chọn nhiều dựng lúc modal còn ẩn: ô tìm rộng 0 nên mất chữ gợi ý - tính lại khi modal hiện */
         $(document).on('shown.bs.modal', '.md-modal', function() {
-            $(this).find('select.cat-select[multiple]').each(function() {
+            $(this).find('select.cat-select[multiple], select.cbt-select[multiple]').each(function() {
                 if ($(this).data('select2')) $(this).trigger('change.select2');
             });
         });

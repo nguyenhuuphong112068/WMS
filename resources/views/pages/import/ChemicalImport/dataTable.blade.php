@@ -373,9 +373,16 @@
                                                         'invoice_date' => $row->invoice_date,
                                                         'expired_date' => $row->expired_date,
                                                         'supplier_id' => $row->supplier_id,
-                                                        'location_id' => $row->location_id,
-                                                        'location_id_text' => \App\Support\CategoryLookup::locationLabel($row, 'location_code'),
-                                                        'location_id_zone' => $row->location_zone_type,
+                                                        'category_id' => $row->category_id,
+                                                        // Tách lô theo vị trí: số lượng lô + định khu đã khai ở danh mục
+                                                        'amount' => (float) $row->amount,
+                                                        'unit' => $row->unit_short_name ?: $row->unit_name,
+                                                        'location' => $row->location_id ? [
+                                                            'id' => (string) $row->location_id,
+                                                            'text' => \App\Support\CategoryLookup::locationLabel($row, 'location_code'),
+                                                            'zone' => $row->location_zone_type ?? '',
+                                                        ] : null,
+                                                        'default_locations' => $checkDefaultLocations[$row->category_id] ?? [],
                                                     ]) }}">
                                                     <i class="fas fa-clipboard-check mr-1"></i> Kiểm tra
                                                 </button>

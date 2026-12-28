@@ -4,7 +4,8 @@
 | Đối chiếu theo Sơ đồ lưu trữ hoá chất theo hình đồ cảnh báo (GHS) - App\Support\ChemicalCompatibility.
 |   - Danh sách định khu (Select2 AJAX) gửi kèm category_id: chỗ cùng tầng với hoá chất tương kỵ
 |     có dòng cảnh báo màu đỏ (vẫn chọn được).
-|   - Chọn xong một định khu: gọi lookup.chemicalCompatibility, đổ kết quả vào .dc-compat.
+|   - Khai được nhiều định khu: chọn xong gọi lookup.chemicalCompatibility với mọi định khu đang chọn, server
+|     gộp theo tầng (placements), mỗi tầng một khung trong .dc-compat.
 | KHÔNG chặn khi lưu: lưu xong DepartmentChemicalController::compatibilityWarning báo thêm cảnh báo, khung này
 | để người dùng thấy trước.
 |
@@ -51,6 +52,12 @@
         background: #FEF2F2;
     }
 
+    .dc-compat-part + .dc-compat-part {
+        margin-top: 8px;
+        padding-top: 8px;
+        border-top: 1px dashed #dbe6f2;
+    }
+
     .dc-compat-head {
         font-weight: 700;
         display: flex;
@@ -58,15 +65,15 @@
         gap: 7px;
     }
 
-    .dc-compat.is-ok .dc-compat-head {
+    .dc-compat-part.is-ok .dc-compat-head {
         color: #15803D;
     }
 
-    .dc-compat.is-warn .dc-compat-head {
+    .dc-compat-part.is-warn .dc-compat-head {
         color: #B45309;
     }
 
-    .dc-compat.is-danger .dc-compat-head {
+    .dc-compat-part.is-danger .dc-compat-head {
         color: #B91C1C;
     }
 
@@ -149,8 +156,31 @@
                 'đã khai định khu');
         }
 
-        function render($box, data, isCurrent) {
+        /* Mỗi tầng một khung (placement); originals: id các định khu đang lưu của dòng */
+        function renderAll($box, placements, originals) {
             $box.removeClass('is-ok is-warn is-danger').empty();
+
+            // Chưa khai cảnh báo GHS thì tầng nào cũng cùng một câu "chưa đối chiếu được": hiện một lần
+            if (placements.length && !placements[0].comparable) placements = placements.slice(0, 1);
+
+            var worst = '';
+            placements.forEach(function(data, i) {
+                var isCurrent = (data.location_ids || []).every(function(id) {
+                    return originals.indexOf(String(id)) !== -1;
+                });
+                var $part = $('<div class="dc-compat-part">');
+                var level = render($part, data, isCurrent, i === placements.length - 1);
+
+                $box.append($part);
+                if (level === 'is-danger' || (level === 'is-warn' && worst !== 'is-danger') || (level === 'is-ok' && !worst)) worst = level;
+            });
+
+            $box.addClass(worst).prop('hidden', !placements.length);
+        }
+
+        /* Vẽ một tầng vào $box, trả về mức: '' (chưa đối chiếu được) | is-ok | is-warn (chỗ cũ) | is-danger */
+        function render($box, data, isCurrent, showMine) {
+            var level = '';
 
             var area = data.scope_label + (data.area ? ' "' + data.area + '"' : '');
 
@@ -160,13 +190,15 @@
                     $('<span>').text('Hoá chất chưa khai Cảnh Báo An Toàn thuộc Sơ đồ lưu trữ GHS ở Danh Mục Hoá Chất Công Ty nên chưa đối chiếu được tương kỵ.')
                 ));
             } else if (!data.conflicts.length) {
-                $box.addClass('is-ok').append($('<div class="dc-compat-head">').append(
+                level = 'is-ok';
+                $box.append($('<div class="dc-compat-head">').append(
                     '<i class="fas fa-check-circle"></i>',
                     $('<span>').text('Không có hoá chất tương kỵ trong cùng ' + area +
                         (data.neighbours ? ' (đang có ' + data.neighbours + ' hoá chất khác).' : '.'))
                 ));
             } else {
-                $box.addClass(isCurrent ? 'is-warn' : 'is-danger').append($('<div class="dc-compat-head">').append(
+                level = isCurrent ? 'is-warn' : 'is-danger';
+                $box.append($('<div class="dc-compat-head">').append(
                     '<i class="fas fa-exclamation-triangle"></i>',
                     $('<span>').text(isCurrent ?
                         'Định khu đang lưu nằm cùng ' + area + ' với ' + data.conflicts.length +
@@ -193,7 +225,7 @@
                 $box.append($list);
             }
 
-            if (data.warnings.length) {
+            if (showMine && data.warnings.length) {
                 var $mine = $('<div class="dc-compat-mine">').append($('<span class="md-sub mr-1">').text('Hoá chất đang khai:'));
                 data.warnings.forEach(function(code) {
                     $mine.append(chip(code));
@@ -201,18 +233,26 @@
                 $box.append($mine);
             }
 
-            $box.prop('hidden', false);
+            $box.addClass(level);
+
+            return level;
+        }
+
+        /* Mọi định khu đang chọn - ô chọn nhiều, hoặc ô một giá trị */
+        function locationsOf($form) {
+            return [].concat($form.find('[name="default_location_ids[]"], .cbt-location').first().val() || [])
+                .map(String).filter(Boolean);
         }
 
         function check($form) {
             var $box = $form.find('.dc-compat');
-            var location = String($form.find('[name="default_location_id"], .cbt-location').first().val() || '');
+            var locations = locationsOf($form);
             var category = categoryOf($form);
             var token = ($box.data('token') || 0) + 1;
 
             $box.data('token', token);
 
-            if (!location || !category) {
+            if (!locations.length || !category) {
                 $box.prop('hidden', true).empty();
                 return;
             }
@@ -222,7 +262,7 @@
 
             $.getJSON(DC_COMPAT_URL, {
                 category_id: category,
-                location_id: location
+                location_ids: locations
             }).done(function(data) {
                 if ($box.data('token') !== token) return;
 
@@ -231,8 +271,8 @@
                     return;
                 }
 
-                var original = String($form.find('[name="original_location_id"]').val() || '');
-                render($box, data, original !== '' && original === location);
+                renderAll($box, data.placements || [],
+                    String($form.find('[name="original_location_ids"]').val() || '').split(',').filter(Boolean));
             }).fail(function() {
                 if ($box.data('token') !== token) return;
                 $box.removeClass('is-ok is-warn is-danger').text('Không đối chiếu được tương kỵ, vui lòng thử lại.');
@@ -253,14 +293,14 @@
             var $form = $(this);
 
             // Danh sách định khu gửi kèm hoá chất đang khai để server gắn cảnh báo chỗ tương kỵ
-            $form.find('select[name="default_location_id"]').data('lookupParams', function() {
+            $form.find('select[name="default_location_ids[]"]').data('lookupParams', function() {
                 var category = categoryOf($form);
                 return category ? {
                     category_id: category
                 } : {};
             });
 
-            $form.on('change', '[name="default_location_id"], select[name="category_id"]', function() {
+            $form.on('change', '[name="default_location_ids[]"], select[name="category_id"]', function() {
                 scheduleCheck($form);
             });
 

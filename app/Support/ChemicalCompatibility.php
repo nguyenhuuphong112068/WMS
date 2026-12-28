@@ -14,8 +14,8 @@ use Illuminate\Support\Facades\DB;
  *
  * "Gần nhau" = cùng một cấp định khu khai ở config('chemical.incompatibility_scope') (đang dùng
  * cùng TẦNG). Hoá chất đang ở một chỗ gồm:
- *   - dòng "Hoá Chất Của Phòng" đang hoạt động có định khu ở đó
- *     (chemical_department_categories.default_location_id)
+ *   - dòng "Hoá Chất Của Phòng" đang hoạt động có khai định khu ở đó - xét MỌI định khu đã khai
+ *     (chemical_department_category_location, dòng cũ: default_location_id)
  *   - lô đang còn tồn ở đó (chemical_imports.location_id; tồn = nhập + cân bằng - xuất > 0,
  *     tính cả lô "Chờ kiểm tra" vì hàng đã nằm trên kệ)
  * Cùng một mã danh mục thì bỏ qua - một chất để cạnh chính nó.
@@ -164,21 +164,45 @@ class ChemicalCompatibility
     }
 
     /**
+     * checkPlacement() cho NHIỀU định khu của cùng một hoá chất. Các định khu cùng một vùng (cùng Tầng)
+     * cho kết quả giống nhau nên chỉ giữ một phần tử, kèm location_ids của vùng đó.
+     *
+     * @return array<int, array>  [checkPlacement() + location_ids, ...]
+     */
+    public static function checkPlacements(int $categoryId, array $locationIds): array
+    {
+        $out = [];
+
+        foreach (self::neighbourIds($locationIds) as $locationId => $neighbours) {
+            $key = min($neighbours);
+
+            if (! isset($out[$key])) {
+                $out[$key] = self::checkPlacement($categoryId, $locationId) + ['location_ids' => []];
+            }
+
+            $out[$key]['location_ids'][] = $locationId;
+        }
+
+        return array_values($out);
+    }
+
+    /**
      * Badge cảnh báo ở bảng "Hoá Chất Của Phòng": với mỗi dòng đang hoạt động đã khai định khu,
      * liệt kê hoá chất tương kỵ đang ở cùng phạm vi (scope) - tính một lượt cho cả bảng.
      *
-     * @param  iterable  $rows  dòng chemical_department_categories (id, category_id, default_location_id, status_id)
+     * @param  iterable  $rows  dòng DepartmentChemical::rowsOfDepartment() (id, category_id, status_id, locations)
      * @return array<int, array{scope_label: string, conflicts: array}>  [id dòng => ...], chỉ dòng có tương kỵ
      */
     public static function conflictsByDepartmentRows(iterable $rows): array
     {
-        $rows = collect($rows)->filter(fn ($row) => (int) $row->status_id === 1 && $row->default_location_id);
+        $rows = collect($rows)->filter(fn ($row) => (int) $row->status_id === 1 && ! empty($row->locations));
+        $locationIdsOf = fn ($row) => array_map(fn ($location) => (int) $location->id, $row->locations);
 
         if ($rows->isEmpty()) {
             return [];
         }
 
-        $neighbours = self::neighbourIds($rows->pluck('default_location_id')->all());
+        $neighbours = self::neighbourIds($rows->flatMap($locationIdsOf)->all());
         $occupantsByLocation = self::occupantsByLocation(array_merge(...array_values($neighbours)), 0);
 
         $categoryIds = $rows->pluck('category_id')->all();
@@ -201,10 +225,12 @@ class ChemicalCompatibility
             }
 
             $grouped = [];
-            foreach ($neighbours[(int) $row->default_location_id] ?? [] as $locationId) {
-                foreach ($occupantsByLocation[$locationId] ?? [] as $occupant) {
-                    if ($occupant->category_id !== $categoryId) {
-                        $grouped[$occupant->category_id] = true;
+            foreach ($locationIdsOf($row) as $ownId) {
+                foreach ($neighbours[$ownId] ?? [] as $locationId) {
+                    foreach ($occupantsByLocation[$locationId] ?? [] as $occupant) {
+                        if ($occupant->category_id !== $categoryId) {
+                            $grouped[$occupant->category_id] = true;
+                        }
                     }
                 }
             }
@@ -406,6 +432,16 @@ class ChemicalCompatibility
             ->where('category_id', '<>', $exceptCategoryId)
             ->select('category_id', 'default_location_id as location_id')
             ->get();
+
+        // Các định khu khai thêm, ngoài định khu đầu tiên (= default_location_id, đã lấy ở trên)
+        $declared = $declared->concat(DB::table(DepartmentChemical::LOCATION_TABLE.' as dcl')
+            ->join(DepartmentChemical::TABLE.' as dc', 'dcl.department_category_id', '=', 'dc.id')
+            ->whereIn('dcl.location_id', $locationIds)
+            ->where('dc.status_id', 1)
+            ->where('dc.category_id', '<>', $exceptCategoryId)
+            ->where(fn ($q) => $q->whereNull('dc.default_location_id')->orWhereColumn('dc.default_location_id', '<>', 'dcl.location_id'))
+            ->select('dc.category_id', 'dcl.location_id')
+            ->get());
 
         foreach ($declared as $row) {
             $out[(int) $row->location_id][] = (object) [

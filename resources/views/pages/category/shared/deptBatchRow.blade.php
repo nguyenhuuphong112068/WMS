@@ -19,7 +19,9 @@
         ? collect()
         : collect($bag->keys())->filter(fn($key) => str_starts_with($key, 'items.' . $index . '.'));
     $convErrors = $rowErrors->filter(fn($key) => str_starts_with($key, 'items.' . $index . '.conversions'));
-    $locationId = (string) ($row['default_location_id'] ?? '');
+    $locationField = $cfg['multiLocation'] ? 'default_location_ids' : 'default_location_id';
+    $locationIds = array_filter(array_map('strval', (array) ($row[$locationField] ?? [])), fn($id) => $id !== '');
+    $locationInvalid = $rowErrors->contains(fn($key) => str_starts_with($key, 'items.' . $index . '.' . $locationField));
     $shelfDefault = (string) ($row['category_shelf'] ?? '');
 @endphp
 <tbody class="cbt-item cuc-scope {{ $rowErrors->isNotEmpty() ? 'has-error' : '' }}">
@@ -108,15 +110,18 @@
                 value="{{ $row['max_stock'] ?? '' }}" placeholder="—">
         </td>
         <td>
-            <select name="items[{{ $index }}][default_location_id]" data-fill="default_location_id" data-zone-filter
+            <select name="items[{{ $index }}][{{ $locationField }}]{{ $cfg['multiLocation'] ? '[]' : '' }}"
+                data-fill="{{ $locationField }}" data-zone-filter @if ($cfg['multiLocation']) multiple data-loc3d @endif
                 data-lookup-url="{{ $cfg['locationLookupUrl'] }}"
-                class="form-control cbt-select cbt-location {{ $err('default_location_id') }}">
+                class="form-control cbt-select cbt-location {{ $locationInvalid ? 'is-invalid' : '' }}">
                 <option value="">-- Chưa định khu --</option>
-                @if ($locationId !== '' && isset($cfg['locationLabels'][$locationId]))
-                    <option value="{{ $locationId }}" data-zone="{{ $cfg['locationLabels'][$locationId]['zone'] }}" selected>
-                        {{ $cfg['locationLabels'][$locationId]['text'] }}
-                    </option>
-                @endif
+                @foreach ($locationIds as $locationId)
+                    @if (isset($cfg['locationLabels'][$locationId]))
+                        <option value="{{ $locationId }}" data-zone="{{ $cfg['locationLabels'][$locationId]['zone'] }}" selected>
+                            {{ $cfg['locationLabels'][$locationId]['text'] }}
+                        </option>
+                    @endif
+                @endforeach
             </select>
         </td>
         <td>

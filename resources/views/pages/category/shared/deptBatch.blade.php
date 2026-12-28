@@ -18,6 +18,8 @@
 |   shelf          : có cột Hạn Dùng Nội Bộ        packWeight: có ô Khối lượng quy đổi (hoá chất)
 |   compat         : khung cảnh báo tương kỵ ở định khu (hoá chất - DepartmentChemical/compatibility)
 |   locationType   : material|chemical|standard (lọc định khu)
+|   multiLocation  : true = ô Định Khu chọn được nhiều (default_location_ids[] - hoá chất, vật tư, có nút chọn
+|                    trên 3D), mặc định một định khu (default_location_id - chất chuẩn)
 |   locationLabel  : 'path' (mặc định: Kho / Kệ / Cột / Tầng / mã) | 'code' (chỉ mã vị trí)
 |   batchLocations : định khu của các dòng vừa báo lỗi (dựng sẵn option)
 |   unitsInUse / conversions : như shared/unitConversion
@@ -44,6 +46,7 @@
         ]])
         ->all();
 
+    $cfg['multiLocation'] = ! empty($cfg['multiLocation']);
     $cfg['deptCriteria'] = $cfg['deptCriteria'] ?? [];
     $cfg['columns'] = 7 + ($cfg['classifications'] !== null ? 1 : 0) + count($cfg['deptCriteria']) + ($cfg['shelf'] ? 1 : 0);
 @endphp
@@ -172,7 +175,9 @@
                                     </th>
                                     <th colspan="{{ $cfg['shelf'] ? 3 : 2 }}"></th>
                                     <th>
-                                        <select class="form-control cbt-select cbt-location" data-fill="default_location_id"
+                                        <select class="form-control cbt-select cbt-location"
+                                            data-fill="{{ $cfg['multiLocation'] ? 'default_location_ids' : 'default_location_id' }}"
+                                            @if ($cfg['multiLocation']) multiple data-loc3d @endif
                                             data-zone-filter
                                             data-lookup-url="{{ $cfg['locationLookupUrl'] }}">
                                             <option value="">-- Định khu --</option>
@@ -232,6 +237,19 @@
 
         .cbt-table .cbt-pack .form-control {
             height: 30px;
+        }
+
+        /* Ô định khu chọn nhiều: thẻ mã vị trí gọn trong bảng, dài thì cuộn trong ô */
+        .cbt-table .cbt-location[multiple] + .select2-container .select2-selection--multiple {
+            max-height: 96px;
+            overflow-y: auto;
+        }
+
+        .cbt-table .cbt-location[multiple] + .select2-container .select2-selection__choice {
+            max-width: 100%;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            font-size: 0.78rem;
         }
 
         .cbt-table .cbt-compat {

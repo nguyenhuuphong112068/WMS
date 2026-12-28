@@ -246,29 +246,29 @@
                                     <span class="md-empty">Chưa khai</span>
                                 @endif
                             </td>
-                            <td class="md-sub">
-                                @if ($row->location_code)
-                                    <div class="font-weight-bold">
-                                        {{ \App\Support\ZoneType::tag($row->location_code, $row->location_zone_type ?? null) }}
+                            <td class="md-sub" data-order="{{ collect($row->locations ?? [])->first()->code ?? '' }}">
+                                @forelse ($row->locations ?? [] as $dcLocation)
+                                    <div class="font-weight-bold" title="{{ $dcLocation->label }}">
+                                        {{ \App\Support\ZoneType::tag($dcLocation->code, $dcLocation->zone_type ?? null) }}
                                     </div>
-                                    @if ($incompat = ($dcConflicts ?? [])[$row->id] ?? null)
-                                        @php
-                                            $incompatTitle = collect($incompat['conflicts'])->take(15)
-                                                ->map(fn ($c) => $c['code'] . ' ' . $c['chem_name'] . ': '
-                                                    . collect($c['pairs'])->map(fn ($p) => \App\Support\ChemicalCompatibility::shortLabel($p[0]) . ' × ' . \App\Support\ChemicalCompatibility::shortLabel($p[1]))->unique()->implode('; '))
-                                                ->implode("\n")
-                                                . (count($incompat['conflicts']) > 15 ? "\n… và " . (count($incompat['conflicts']) - 15) . ' hoá chất khác' : '');
-                                        @endphp
-                                        <span class="dc-incompat" role="button" tabindex="0"
-                                            title="{{ $incompatTitle }}&#10;(Bấm để lọc các mã liên quan)"
-                                            data-self="{{ $row->category_code }}"
-                                            data-codes="{{ collect($incompat['conflicts'])->pluck('code')->implode(',') }}">
-                                            <i class="fas fa-exclamation-triangle"></i>
-                                            Tương kỵ cùng {{ mb_strtolower($incompat['scope_label']) }} ({{ count($incompat['conflicts']) }})
-                                        </span>
-                                    @endif
-                                @else
+                                @empty
                                     <span class="md-empty">Chưa định khu</span>
+                                @endforelse
+                                @if ($incompat = ($dcConflicts ?? [])[$row->id] ?? null)
+                                    @php
+                                        $incompatTitle = collect($incompat['conflicts'])->take(15)
+                                            ->map(fn ($c) => $c['code'] . ' ' . $c['chem_name'] . ': '
+                                                . collect($c['pairs'])->map(fn ($p) => \App\Support\ChemicalCompatibility::shortLabel($p[0]) . ' × ' . \App\Support\ChemicalCompatibility::shortLabel($p[1]))->unique()->implode('; '))
+                                            ->implode("\n")
+                                            . (count($incompat['conflicts']) > 15 ? "\n… và " . (count($incompat['conflicts']) - 15) . ' hoá chất khác' : '');
+                                    @endphp
+                                    <span class="dc-incompat" role="button" tabindex="0"
+                                        title="{{ $incompatTitle }}&#10;(Bấm để lọc các mã liên quan)"
+                                        data-self="{{ $row->category_code }}"
+                                        data-codes="{{ collect($incompat['conflicts'])->pluck('code')->implode(',') }}">
+                                        <i class="fas fa-exclamation-triangle"></i>
+                                        Tương kỵ cùng {{ mb_strtolower($incompat['scope_label']) }} ({{ count($incompat['conflicts']) }})
+                                    </span>
                                 @endif
                             </td>
                             <td class="md-sub">
@@ -310,9 +310,9 @@
                                                     'min_stock' => $row->min_stock,
                                                     'max_stock' => $row->max_stock,
                                                     'storage_condition_id' => $row->storage_condition_id,
-                                                    'default_location_id' => $row->default_location_id,
-                                                    'default_location_id_text' => \App\Support\CategoryLookup::locationLabel($row, 'location_code'),
-                                                    'default_location_id_zone' => $row->location_zone_type ?? '',
+                                                    'default_location_ids' => array_map(fn ($l) => (string) $l->id, $row->locations ?? []),
+                                                    'default_location_ids_text' => (object) collect($row->locations ?? [])->mapWithKeys(fn ($l) => [$l->id => $l->label])->all(),
+                                                    'default_location_ids_zone' => (object) collect($row->locations ?? [])->mapWithKeys(fn ($l) => [$l->id => $l->zone_type ?? ''])->all(),
                                                     'note' => $row->note,
                                                     'category_code' => $row->category_code,
                                                     'chem_name' => $row->chem_name,

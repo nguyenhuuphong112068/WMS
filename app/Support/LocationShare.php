@@ -33,7 +33,8 @@ class LocationShare
             'imports' => 'chemical_imports', 'exports' => 'chemical_exports', 'exports_status' => true,
             'balancings' => 'chemical_balancings', 'categories' => 'chemical_categories',
             'names' => 'chem_names', 'name_fk' => 'chem_names_id', 'unit_from' => 'department',
-            'department_table' => 'chemical_department_categories', 'internal_expiry' => true, 'label' => 'Hoá chất',
+            'department_table' => 'chemical_department_categories',
+            'location_table' => 'chemical_department_category_location', 'internal_expiry' => true, 'label' => 'Hoá chất',
         ],
         'standard' => [
             'imports' => 'standard_imports', 'exports' => 'standard_exports', 'exports_status' => false,
@@ -45,13 +46,15 @@ class LocationShare
             'imports' => 'material_imports', 'exports' => 'material_exports', 'exports_status' => true,
             'balancings' => 'material_balancings', 'categories' => 'material_categories',
             'names' => 'material_names', 'name_fk' => 'material_names_id', 'unit_from' => 'department',
-            'department_table' => 'material_department_categories', 'internal_expiry' => false, 'label' => 'Vật tư',
+            'department_table' => 'material_department_categories',
+            'location_table' => 'material_department_category_location', 'internal_expiry' => false, 'label' => 'Vật tư',
         ],
         'vpp' => [
             'imports' => 'vpp_imports', 'exports' => 'vpp_exports', 'exports_status' => true,
             'balancings' => 'vpp_balancings', 'categories' => 'vpp_categories',
             'names' => 'vpp_names', 'name_fk' => 'vpp_names_id', 'unit_from' => 'category',
-            'department_table' => 'vpp_department_categories', 'internal_expiry' => false, 'label' => 'VPP',
+            'department_table' => 'vpp_department_categories',
+            'location_table' => 'vpp_department_category_location', 'internal_expiry' => false, 'label' => 'VPP',
         ],
     ];
 
@@ -241,21 +244,23 @@ class LocationShare
             }
         }
 
-        // VPP khai được nhiều định khu (DepartmentVpp::LOCATION_TABLE): đếm thêm các định khu không phải định
-        // khu đầu tiên (định khu đầu tiên = default_location_id, đã đếm ở trên)
-        $extra = DB::table(DepartmentVpp::LOCATION_TABLE.' as dvl')
-            ->join(DepartmentVpp::TABLE.' as dvc', 'dvl.department_category_id', '=', 'dvc.id')
-            ->whereIn('dvl.location_id', $locationIds)
-            ->where('dvc.status_id', 1)
-            ->where(fn ($q) => $q->whereNull('dvc.default_location_id')->orWhereColumn('dvc.default_location_id', '<>', 'dvl.location_id'))
-            ->groupBy('dvl.location_id', 'dvc.department_id')
-            ->select('dvl.location_id', 'dvc.department_id', DB::raw('COUNT(*) as total'))
-            ->get();
+        // Hoá chất / Vật tư / VPP khai được nhiều định khu (HasDepartmentLocations): đếm thêm các định khu
+        // không phải định khu đầu tiên (định khu đầu tiên = default_location_id, đã đếm ở trên)
+        foreach (array_filter(self::MODULES, fn ($m) => isset($m['location_table'])) as $m) {
+            $extra = DB::table($m['location_table'].' as dvl')
+                ->join($m['department_table'].' as dvc', 'dvl.department_category_id', '=', 'dvc.id')
+                ->whereIn('dvl.location_id', $locationIds)
+                ->where('dvc.status_id', 1)
+                ->where(fn ($q) => $q->whereNull('dvc.default_location_id')->orWhereColumn('dvc.default_location_id', '<>', 'dvl.location_id'))
+                ->groupBy('dvl.location_id', 'dvc.department_id')
+                ->select('dvl.location_id', 'dvc.department_id', DB::raw('COUNT(*) as total'))
+                ->get();
 
-        foreach ($extra as $row) {
-            $loc = (int) $row->location_id;
-            $dept = (int) $row->department_id;
-            $out[$loc][$dept] = ($out[$loc][$dept] ?? 0) + (int) $row->total;
+            foreach ($extra as $row) {
+                $loc = (int) $row->location_id;
+                $dept = (int) $row->department_id;
+                $out[$loc][$dept] = ($out[$loc][$dept] ?? 0) + (int) $row->total;
+            }
         }
 
         return $out;

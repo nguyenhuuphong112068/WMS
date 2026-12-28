@@ -174,8 +174,8 @@ class ChemicalCategoryController extends Controller
             'dcConflicts' => \App\Support\ChemicalCompatibility::conflictsByDepartmentRows($dcDatas),
             'dcCategories' => DepartmentChemical::categoryOptions($dcDatas->pluck('category_id')->all()),
             // Định khu tìm qua AJAX, chỉ dựng sẵn option của giá trị old()
-            'dcLocations' => \App\Support\CategoryLookup::locationsByIds([old('default_location_id')]),
-            'dcBatchLocations' => \App\Support\CategoryLookup::locationsByIds($oldItems->pluck('default_location_id')->all()),
+            'dcLocations' => \App\Support\CategoryLookup::locationsByIds((array) old('default_location_ids', [])),
+            'dcBatchLocations' => \App\Support\CategoryLookup::locationsByIds($oldItems->pluck('default_location_ids')->flatten()->all()),
             'dcStorageConditions' => DepartmentChemical::storageConditionOptions(),
             'dcUnits' => DepartmentChemical::unitOptions($dcDatas->pluck('unit_id')->all()),
             /*
