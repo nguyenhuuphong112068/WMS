@@ -69,7 +69,8 @@
                         <i class="fas fa-info-circle mr-1"></i>
                         Hệ thống coi hai hoá chất là "để gần nhau" khi cùng <b>{{ $scScope['label'] }}</b>
                         (tính cả định khu đã khai ở Hoá Chất Của Phòng và lô đang còn tồn). Hoá chất có nhiều cảnh
-                        báo thì chỉ cần một cặp rơi vào ô ✕ là tương kỵ.
+                        báo thì chỉ cần một cặp rơi vào ô ✕ là tương kỵ. Cùng một hoá chất chỉ khác nguồn
+                        (nhà sản xuất) hoặc hàm lượng thì không xét.
                         @if ($scOthers)
                             Cảnh báo
                             <b>{{ implode(', ', array_map(fn ($code) => \App\Support\ChemicalCompatibility::shortLabel($code), $scOthers)) }}</b>

@@ -18,7 +18,9 @@ use Illuminate\Support\Facades\DB;
  *     (chemical_department_category_location, dòng cũ: default_location_id)
  *   - lô đang còn tồn ở đó (chemical_imports.location_id; tồn = nhập + cân bằng - xuất > 0,
  *     tính cả lô "Chờ kiểm tra" vì hàng đã nằm trên kệ)
- * Cùng một mã danh mục thì bỏ qua - một chất để cạnh chính nó.
+ * Cùng một mã danh mục thì bỏ qua - một chất để cạnh chính nó. Khác mã nhưng CÙNG CHẤT, chỉ khác nguồn
+ * (nhà sản xuất) cũng bỏ qua: cùng Tên hoá chất, hoặc hai tên khai cùng thành phần hoạt chất
+ * (substanceKeys()), không phân biệt hàm lượng (Perchloric acid 70% / 0.1 N là một chất).
  *
  * KHÔNG CHẶN khi xếp: đặt vào tầng đã có sẵn hoá chất tương kỵ vẫn lưu được, chỉ hiện cảnh báo
  * (ô chọn định khu, khung cảnh báo modal, thông báo sau khi lưu). Sơ đồ 3D Tồn Kho Hoá Chất đánh
@@ -158,7 +160,7 @@ class ChemicalCompatibility
         $occupants = self::occupantsNear($neighbourIds, $categoryId);
 
         $result['neighbours'] = count($occupants);
-        $result['conflicts'] = self::conflictsOf($warnings, $occupants);
+        $result['conflicts'] = self::conflictsOf($warnings, $category['substance'] ?? '', $occupants);
 
         return $result;
     }
@@ -238,7 +240,7 @@ class ChemicalCompatibility
             $conflicts = [];
             foreach (array_keys($grouped) as $otherId) {
                 $other = $categories[$otherId] ?? null;
-                $pairs = $other ? self::pairs($warnings, $other['warnings']) : [];
+                $pairs = $other && $other['substance'] !== $categories[$categoryId]['substance'] ? self::pairs($warnings, $other['warnings']) : [];
 
                 if ($pairs) {
                     $conflicts[] = ['code' => $other['code'], 'chem_name' => $other['chem_name'], 'pairs' => $pairs];
@@ -282,7 +284,7 @@ class ChemicalCompatibility
                 }
             }
 
-            $conflicts = self::conflictsOf($category['warnings'], self::groupOccupants($occupants));
+            $conflicts = self::conflictsOf($category['warnings'], $category['substance'], self::groupOccupants($occupants));
 
             if ($conflicts) {
                 $item['warning'] = 'Tương kỵ: '.implode('; ', array_map(
@@ -530,9 +532,10 @@ class ChemicalCompatibility
     /**
      * Đối chiếu nhóm cảnh báo của hoá chất đang xếp với các hoá chất xung quanh.
      *
+     * @param  string  $substance  khoá chất của hoá chất đang xếp (substanceKeys) - cùng chất thì bỏ qua
      * @param  array  $grouped  [categoryId => [occupant...]] (kết quả groupOccupants)
      */
-    private static function conflictsOf(array $warnings, array $grouped): array
+    private static function conflictsOf(array $warnings, string $substance, array $grouped): array
     {
         if (! $warnings || ! $grouped) {
             return [];
@@ -544,7 +547,7 @@ class ChemicalCompatibility
 
         foreach ($grouped as $categoryId => $places) {
             $other = $categories[$categoryId] ?? null;
-            $pairs = $other ? self::pairs($warnings, $other['warnings']) : [];
+            $pairs = $other && $other['substance'] !== $substance ? self::pairs($warnings, $other['warnings']) : [];
 
             if (! $pairs) {
                 continue;
@@ -583,7 +586,35 @@ class ChemicalCompatibility
         return $conflicts;
     }
 
-    /** Mã danh mục + tên + nhóm cảnh báo: [id => {code, chem_name, warnings}] */
+    /**
+     * Khoá nhận diện "cùng chất" của từng mã danh mục: [categoryId => khoá]. Hai mã cùng khoá là một chất
+     * chỉ khác nguồn / hàm lượng nên không xét tương kỵ. Khoá = bộ hoạt chất khai ở Tên hoá chất; tên chưa
+     * khai hoạt chất thì chỉ giống chính tên đó.
+     *
+     * @return array<int, string>
+     */
+    public static function substanceKeys(array $categoryIds): array
+    {
+        $categoryIds = array_values(array_unique(array_filter(array_map('intval', $categoryIds))));
+
+        if (! $categoryIds) {
+            return [];
+        }
+
+        $nameIds = DB::table('chemical_categories')->whereIn('id', $categoryIds)->pluck('chem_names_id', 'id');
+
+        $ingredients = DB::table('chem_name_active_ingredient')
+            ->whereIn('chem_names_id', $nameIds->unique()->values()->all())
+            ->orderBy('active_ingredients_id')
+            ->select('chem_names_id', 'active_ingredients_id')
+            ->get()
+            ->groupBy('chem_names_id')
+            ->map(fn ($rows) => 'h'.$rows->pluck('active_ingredients_id')->unique()->implode('-'));
+
+        return $nameIds->map(fn ($nameId) => $ingredients[$nameId] ?? 'n'.$nameId)->all();
+    }
+
+    /** Mã danh mục + tên + nhóm cảnh báo + khoá chất: [id => {code, chem_name, warnings, substance}] */
     private static function categories(array $ids): array
     {
         $ids = array_values(array_unique(array_filter(array_map('intval', $ids))));
@@ -591,6 +622,8 @@ class ChemicalCompatibility
         if (! $ids) {
             return [];
         }
+
+        $substances = self::substanceKeys($ids);
 
         return DB::table('chemical_categories')
             ->leftJoin('chem_names', 'chemical_categories.chem_names_id', '=', 'chem_names.id')
@@ -601,6 +634,7 @@ class ChemicalCompatibility
                 'code' => (string) $row->code,
                 'chem_name' => (string) ($row->chem_name ?? ''),
                 'warnings' => self::decode($row->safety_warning),
+                'substance' => $substances[(int) $row->id] ?? 'c'.$row->id,
             ]])
             ->all();
     }

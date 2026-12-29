@@ -200,9 +200,12 @@ class ChemicalInventoryController extends Controller
             ($lot = \App\Support\AccessLegacyCode::chemicalLot($row->note)) ? 'XN '.$lot : null,
         ]));
 
+        // Khoá "cùng chất": sơ đồ Theo định khu không xét tương kỵ giữa hai mã chỉ khác nguồn
+        $substances = \App\Support\ChemicalCompatibility::substanceKeys($datas->pluck('category_id')->all());
+
         return response()->json([
             'rows' => $datas->map(fn ($row) => $this->rowPayload($row, $classOf($row->category_id), $files->get($row->id))
-                + ['access' => $access($row)])
+                + ['access' => $access($row), 'substance' => $substances[$row->category_id] ?? null])
                 ->values(),
             'summaries' => $this->stockByChemical($datas)
                 ->map(fn ($sum) => $this->summaryPayload($sum, $classOf($sum->category_id))

@@ -15,7 +15,7 @@
 |
 | Tham số: $zgId (id khung), $zgItem (tên loại hàng, chữ thường), $zgCode (nhãn cột mã).
 | $zgCompat (chỉ Hoá Chất) = App\Support\ChemicalCompatibility::clientConfig(): đối chiếu tương kỵ GHS giữa các lô
-| CÒN TỒN nằm cùng tầng (rows[].sw = nhóm cảnh báo của lô) - ô có tương kỵ viền đỏ + dấu ⚠, chip lọc "Tương kỵ",
+| CÒN TỒN nằm cùng tầng (rows[].sw = nhóm cảnh báo của lô; rows[].substance giống nhau = cùng chất khác nguồn, bỏ qua) - ô có tương kỵ viền đỏ + dấu ⚠, chip lọc "Tương kỵ",
 | hộp chi tiết liệt kê hoá chất tương kỵ; node.conflicts dùng chung cho 3D / Mặt bằng (zone3d).
 |
 | KHỐI "CHƯA XẾP VỊ TRÍ" thu gọn / mở được (nhớ theo trình duyệt), ô tìm kiếm lọc cả thẻ trong khối.
@@ -484,6 +484,11 @@
                 return Object.keys(stat.cats).length;
             }
 
+            /** Hai mã danh mục cùng một chất, chỉ khác nguồn (nhà sản xuất) hoặc hàm lượng: không xét tương kỵ */
+            function sameSubstance(a, b) {
+                return !!a.substance && a.substance === b.substance;
+            }
+
             /**
              * Tương kỵ GHS giữa các lô CÒN TỒN nằm cùng phạm vi (compat.scope, đang dùng: cùng tầng). Gắn vào từng
              * node: conflicts = [{ownId, own, ownCode, ownPlaces, otherId, other, otherCode, places, pairs: [[thuộc tính
@@ -505,7 +510,7 @@
                         if (!r.category_id || !r.sw || !r.sw.length) return;
                         var g = groups[n.scopeKey] = groups[n.scopeKey] || {};
                         var c = g[r.category_id] = g[r.category_id] ||
-                            { id: r.category_id, name: r.name || '—', code: r.category_code || '', sw: r.sw, nodes: [], places: {} };
+                            { id: r.category_id, name: r.name || '—', code: r.category_code || '', sw: r.sw, substance: r.substance, nodes: [], places: {} };
                         if (c.nodes.indexOf(n) < 0) c.nodes.push(n);
                         c.places[n.code] = true;
                     });
@@ -534,6 +539,7 @@
                     var cats = values(groups[key]);
                     for (var i = 0; i < cats.length; i++) {
                         for (var j = i + 1; j < cats.length; j++) {
+                            if (sameSubstance(cats[i], cats[j])) continue;
                             var ab = pairsOf(cats[i], cats[j]);
                             if (!ab.length) continue;
                             flag(cats[i], cats[j], ab);
@@ -1074,7 +1080,7 @@
                     values(index).forEach(function(m) {
                         if (m.scopeKey !== n.scopeKey) return;
                         m.items.forEach(function(x) {
-                            if (!x.sw || !x.sw.length || (r.category_id && x.category_id === r.category_id)) return;
+                            if (!x.sw || !x.sw.length || (r.category_id && x.category_id === r.category_id) || sameSubstance(r, x)) return;
                             var hit = r.sw.some(function(a) {
                                 return x.sw.some(function(b) { return compatPairs[a] && compatPairs[a][b]; });
                             });

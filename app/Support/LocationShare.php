@@ -369,8 +369,11 @@ class LocationShare
 
         $labels = self::departmentLabels($lots->pluck('department_id')->all());
         $today = now()->format('Y-m-d');
+        $substances = $module === 'chemical'
+            ? ChemicalCompatibility::substanceKeys($lots->pluck('category_id')->all())
+            : [];
 
-        return $lots->map(function ($lot) use ($labels, $today, $module) {
+        return $lots->map(function ($lot) use ($labels, $today, $module, $substances) {
             $expired = ! empty($lot->internal_expired_date) ? $lot->internal_expired_date : $lot->expired_date;
             $expired = $expired ? substr((string) $expired, 0, 10) : null;
             $state = $expired && $expired < $today ? 'expired' : 'in';
@@ -386,6 +389,7 @@ class LocationShare
                 'sw' => $module === 'chemical'
                     ? ChemicalCompatibility::comparableCodes(ChemicalCompatibility::decode($lot->safety_warning ?? null))
                     : [],
+                'substance' => $substances[$lot->category_id] ?? null,
                 'remaining' => round($lot->remaining, 6),
                 'unit' => $lot->unit_short_name ?: $lot->unit_name,
                 'expired' => $expired,
