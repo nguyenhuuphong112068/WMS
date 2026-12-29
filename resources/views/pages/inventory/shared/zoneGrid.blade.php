@@ -31,9 +31,9 @@
 @include('pages.inventory.shared.zoneMapStyles')
 @include('pages.inventory.shared.zone3d')
 {{-- nút camera ở ô tìm (thường đã nạp qua ô quét mã của tab Theo mã xuất nhập; @once nên không nạp lại) --}}
-@include('pages.shared.cameraScan')
-
 @php
+    // Nút quét mã: chỉ phòng bật "In nhãn"; Chất Chuẩn / VPP không in nhãn nên truyền zgScan = false
+    $zgScan = ($zgScan ?? true) && \App\Support\LabelPrint::enabled();
     $zgItem = $zgItem ?? 'hoá chất';
     $zgCode = $zgCode ?? 'Mã xuất nhập';
     $zgAssign = ! empty($zgAssign) ? $zgAssign + ['token' => csrf_token(), 'max' => 200, 'except' => []] : null;
@@ -46,6 +46,9 @@
         })
         ->all();
 @endphp
+@if ($zgScan)
+    @include('pages.shared.cameraScan')
+@endif
 
 <div class="mz-root" id="{{ $zgId }}" data-item="{{ $zgItem }}" data-code-label="{{ $zgCode }}"
     data-zone-types="{{ json_encode($zgZoneTypes) }}" @if ($zgAssign) data-assign="{{ json_encode($zgAssign) }}" @endif
@@ -79,9 +82,11 @@
                 <i class="fas fa-search"></i>
                 <input type="text" class="form-control form-control-sm mz-search-input" autocomplete="off"
                     placeholder="Tìm vị trí, kệ/tủ, mã hoặc tên {{ $zgItem }}...">
-                <button type="button" class="btn btn-outline-primary btn-camera-scan" title="Quét mã trên nhãn bằng camera">
-                    <i class="fas fa-camera"></i>
-                </button>
+                @if ($zgScan)
+                    <button type="button" class="btn btn-outline-primary btn-camera-scan" title="Quét mã trên nhãn bằng camera">
+                        <i class="fas fa-camera"></i>
+                    </button>
+                @endif
             </div>
             <button type="button" class="btn btn-sm btn-outline-secondary mz-toggle-all">
                 <i class="fas fa-compress mr-1"></i> Thu gọn tất cả

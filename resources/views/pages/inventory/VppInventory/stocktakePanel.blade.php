@@ -107,19 +107,12 @@
         <span class="md-sub">{{ $stProgress['percent'] }}%</span>
     </div>
 
-    {{-- Quét QR trên nhãn lô để nhảy thẳng tới dòng cần đếm - xem pages.shared.cameraScan --}}
+    {{-- VPP không in nhãn nên ô này chỉ để gõ tìm, không quét mã --}}
     <div class="st-toolbar">
-        <div class="st-scan scan-box">
-            <i class="fas fa-qrcode text-primary"></i>
+        <div class="st-scan">
+            <i class="fas fa-search text-primary"></i>
             <input type="text" id="stSearch" class="form-control form-control-sm" autocomplete="off" spellcheck="false"
-                placeholder="Quét QR / gõ mã xuất nhập, VPP, vị trí..."
-                title="Gõ để lọc bảng. Quét mã QR trên nhãn lô (hoặc gõ mã rồi Enter) để nhảy thẳng tới dòng cần đếm.">
-            <button type="button" class="btn btn-outline-primary btn-sm btn-camera-scan" title="Quét mã QR bằng camera">
-                <i class="fas fa-camera"></i>
-            </button>
-            <button type="button" class="btn btn-primary btn-sm btn-st-find" title="Tìm dòng cần đếm">
-                <i class="fas fa-search"></i>
-            </button>
+                placeholder="Tìm mã xuất nhập, VPP, vị trí..." title="Gõ để lọc bảng">
         </div>
 
         <span class="st-chip is-active" data-st-filter="">Tất cả</span>
@@ -139,7 +132,6 @@
             </div>
         </details>
 
-        <div class="st-scan-result" id="stScanResult"></div>
     </div>
 
     <form action="{{ route('pages.inventory.vppStocktake.count') }}" method="POST" id="stCountForm">

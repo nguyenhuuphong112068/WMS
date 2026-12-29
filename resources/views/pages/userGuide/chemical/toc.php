@@ -35,7 +35,15 @@ return [
         ['id' => 'nhap-hoa-chat', 'file' => 'importCheck', 'title' => 'Nhập Hoá Chất & Kiểm Tra', 'icon' => 'fas fa-dolly',
             'path' => 'Nhập › Hoá Chất › tab Nhập hoá chất',
             'route' => 'pages.import.chemicalImport.list', 'pane' => 'impPaneCheck', 'perm' => 'import_chemical_view', 'chips' => [$byDept],
-            'keywords' => 'phieu nhap cho kiem tra biet tru dat khong dat nha cung cap'],
+            // Hộp Nhập (ô Code NSX) + hộp Xác nhận kiểm tra đang tách lô - cần một lô Chờ kiểm tra ở QC-B1
+            'extraShots' => [
+                ['name' => 'nhap-hoa-chat-form', 'tab' => ['impPaneCheck'], 'dept' => 9, 'js' => '__ug.clickCreate()', 'clip' => '.modal.show .modal-content', 'maxHeight' => 1400, 'pad' => 0],
+                ['name' => 'nhap-hoa-chat-kiem-tra', 'tab' => ['impPaneCheck'], 'clip' => '#checkModal .modal-content', 'pad' => 0, 'maxHeight' => 1400, 'afterJs' => 1500,
+                    'js' => "(async () => { const w = ms => new Promise(r => setTimeout(r, ms)); __ug.click('#impPaneCheck .btn-imp-check'); await w(1500);"
+                        ." if ($('#checkModal .imp-split-row').length < 2) { __ug.click('#checkModal .js-split-add'); await w(800); }"
+                        ." $('#checkModal .imp-split-row').eq(1).find('.js-split-amount').val(40).trigger('input'); await w(400); return true; })()"],
+            ],
+            'keywords' => 'phieu nhap cho kiem tra biet tru dat khong dat nha cung cap code nsx tach lo nhieu vi tri'],
         ['id' => 'so-nhap', 'file' => 'importBook', 'title' => 'Sổ Nhập Hoá Chất', 'icon' => 'fas fa-book',
             'path' => 'Nhập › Hoá Chất › tab Sổ nhập hoá chất',
             'route' => 'pages.import.chemicalImport.list', 'pane' => 'impPaneBook', 'params' => ['tab' => 'book'], 'perm' => 'import_chemical_view',
@@ -43,10 +51,12 @@ return [
             'shots' => [['name' => 'so-nhap', 'url' => '/import/chemicalImport?tab=book&book_from=2026-01-01&book_to=2026-12-31', 'tab' => ['impPaneBook'], 'clip' => '.content-wrapper', 'maxHeight' => 640, 'pad' => 0,
                 'js' => "(async () => { for (let i = 0; i < 30 && document.querySelectorAll('#impPaneBook tbody .lbl-pick').length < 3; i++) await new Promise(r => setTimeout(r, 400)); document.querySelectorAll('#impPaneBook tbody .lbl-pick').forEach((b, i) => { if (i < 3) { b.checked = true; b.dispatchEvent(new Event('change', { bubbles: true })); } }); return true; })()",
                 'highlight' => ['.lbl-batch-bar']]],
-            // Trang in nhãn phụ (chỉ nhãn) và thanh công cụ trang in nhãn (ảnh dùng chung ở shared/labelPrint) - mở thẳng trang in của phiếu nhập 11250 (QC-B1)
+            // Trang in nhãn phụ (chỉ nhãn) và thanh công cụ trang in nhãn (ảnh dùng chung ở shared/labelPrint) - mở thẳng trang in của phiếu nhập 12549 (QC-B1)
             'extraShots' => [
-                ['name' => 'so-nhap-nhan-phu', 'url' => '/import/chemicalImport/subLabel?id=11250', 'tab' => [], 'clip' => '#labelItems .label', 'pad' => 10, 'afterJs' => 3000],
-                ['name' => 'so-nhap-in-nhan', 'url' => '/import/chemicalImport/label?id=11250', 'tab' => [], 'clip' => '.toolbar', 'pad' => 0, 'afterJs' => 15000, 'width' => 1400],
+                ['name' => 'so-nhap-nhan-phu', 'url' => '/import/chemicalImport/subLabel?id=12549', 'tab' => [], 'clip' => '#labelItems .label', 'pad' => 10, 'afterJs' => 3000],
+                ['name' => 'so-nhap-in-nhan', 'url' => '/import/chemicalImport/label?id=12549', 'tab' => [], 'clip' => '.toolbar', 'pad' => 0, 'afterJs' => 15000, 'width' => 1400],
+                // Trang in nhãn gộp 3 mã (?ids=), như khi tick 3 dòng ở Sổ nhập rồi bấm In nhãn lô
+                ['name' => 'so-nhap-in-nhan-gop', 'url' => '/import/chemicalImport/label?ids=12549,12550,12578', 'tab' => [], 'clip' => 'body', 'maxHeight' => 380, 'pad' => 0, 'afterJs' => 15000],
             ],
             'keywords' => 'in nhan phu qr dieu chinh khoa may in zebra mang loai nhap'],
         ['id' => 'bao-cao-nhap', 'file' => 'importReport', 'title' => 'Báo Cáo Nhập Hoá Chất', 'icon' => 'fas fa-chart-bar',
@@ -59,7 +69,7 @@ return [
             'extraShots' => [
                 // Bấm Đổi lô trên dòng cuối: danh sách mã xuất nhập khác của cùng hoá chất (FEFO rồi FIFO)
                 ['name' => 'su-dung-doi-lo', 'url' => '/export/chemicalExport', 'tab' => ['expPaneDraft'], 'clip' => '#createModal .modal-content', 'pad' => 0, 'afterJs' => 1500,
-                    'js' => "(async () => { const w = ms => new Promise(r => setTimeout(r, ms)); __ug.click('.btn-md-create'); await w(700); $('.btn-open-exp-picker').trigger('click'); await w(1200); const rows = $('.exp-picker-row'); let pick = null; const seen = {}; rows.each(function () { const n = $(this).find('.font-weight-bold').first().text().trim(); if (seen[n] && !pick) pick = this; seen[n] = seen[n] || this; }); $(pick || rows.get(0)).find('.exp-picker-check').prop('checked', true).trigger('change'); $('#expPickerConfirm').trigger('click'); await w(900); $('#expRowsBody .exp-lot-switch').last().trigger('click'); await w(500); return true; })()"],
+                    'js' => "(async () => { const w = ms => new Promise(r => setTimeout(r, ms)); __ug.click('.btn-md-create'); await w(700); $('.btn-open-exp-picker').trigger('click'); for (let i = 0; i < 40 && !$('#expPickerModal .exp-picker-row:visible').length; i++) await w(500); await w(300); const rows = $('#expPickerModal .exp-picker-row:visible'); let pick = null; const seen = {}; rows.each(function () { const n = $(this).find('.font-weight-bold').first().text().trim(); if (seen[n] && !pick) pick = this; seen[n] = seen[n] || this; }); $(pick || rows.get(0)).find('.exp-picker-check').prop('checked', true).trigger('change'); $('#expPickerConfirm').trigger('click'); await w(900); $('#expRowsBody .exp-lot-switch').last().trigger('click'); await w(500); return true; })()"],
             ], 'file' => 'use', 'title' => 'Sử Dụng Hoá Chất & Phiếu Tạm', 'icon' => 'fas fa-vials',
             'path' => 'Đề Nghị - Sử Dụng › Hoá Chất › tab Sử Dụng Hoá Chất',
             'route' => 'pages.export.chemicalExport.list', 'pane' => 'expPaneDraft', 'perm' => 'export_chemical_view', 'chips' => [$byDept],

@@ -195,7 +195,7 @@
 
                     <button type="button" class="btn btn-primary vu-btn-picker"
                         title="Mở / đóng bảng các lô còn tồn của phòng">
-                        <i class="fas fa-list-check"></i> Chọn Từ Tồn Kho
+                        <i class="fas fa-tasks"></i> Chọn Từ Tồn Kho
                         <span class="vu-badge">{{ number_format($vuSelectable) }} lô</span>
                     </button>
 

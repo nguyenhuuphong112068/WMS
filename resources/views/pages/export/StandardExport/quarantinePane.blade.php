@@ -222,7 +222,7 @@
 ])
 
 <div class="table-responsive">
-    <table id="expQuarantineTable" class="table table-bordered table-hover w-100 md-table" data-server-paged>
+    <table id="expQuarantineTable" class="table table-bordered table-hover w-100 md-table" data-server-paged data-server-search>
         <thead>
             <tr>
                 @if ($qrRemovedTab)

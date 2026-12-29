@@ -73,12 +73,7 @@
         background: var(--primary-soft);
     }
     .st-scan input { width: 250px; height: 29px; font-size: .82rem; font-weight: 600; letter-spacing: .3px; background: #fff; }
-    .st-scan .btn { height: 29px; padding: 0 9px; display: inline-flex; align-items: center; font-size: .82rem; }
 
-    .st-scan-result { display: none; width: 100%; margin: -2px 0 8px; padding: 4px 10px; border-radius: var(--border-radius-md); font-size: .8rem; }
-    .st-scan-result.is-shown { display: block; }
-    .st-scan-result.ok { background: #DCFCE7; border: 1px solid #86EFAC; color: #15803D; }
-    .st-scan-result.fail { background: #FEE2E2; border: 1px solid #FCA5A5; color: #B91C1C; }
 
     /* Dòng vừa quét ra - tô sáng để mắt bắt được ngay giữa bảng dài */
     .st-row.st-hit > td { background: var(--primary-soft) !important; }
@@ -191,94 +186,6 @@
             stApply();
         });
         $(document).on('input', '#stSearch', stApply);
-
-        /* ---------- Quét QR trên nhãn lô để nhảy tới dòng cần đếm ---------- */
-        // Gõ vào ô này là lọc bảng như bình thường; QUÉT (máy đọc mã rời hoặc camera đều
-        // kết thúc bằng phím Enter - xem pages.shared.cameraScan) thì bỏ hết bộ lọc, nhảy
-        // thẳng tới đúng dòng của mã vừa quét và đặt con trỏ vào ô số đếm của dòng đó.
-        function stScanResult(kind, build) {
-            var $box = $('#stScanResult').removeClass('ok fail').addClass('is-shown ' + kind).empty();
-            build($box);
-        }
-
-        function stScanFind() {
-            var $input = $('#stSearch');
-            var code = ($input.val() || '').trim();
-
-            if (!code) {
-                stScanResult('fail', function ($box) {
-                    $box.append($('<i>').addClass('fas fa-exclamation-circle mr-1'))
-                        .append(document.createTextNode('Hãy quét mã QR trên nhãn lô hoặc gõ mã rồi nhấn Enter.'));
-                });
-                return;
-            }
-
-            // Bỏ mọi bộ lọc đang bật để dòng vừa quét chắc chắn hiện ra
-            stFilter = '';
-            $('[data-st-filter]').removeClass('is-active').filter('[data-st-filter=""]').addClass('is-active');
-            $input.val('');
-            stApply();
-
-            var $rows = $('#stCountForm .st-row');
-            var needle = code.toUpperCase();
-
-            // Ưu tiên khớp đúng mã xuất nhập (nội dung mã QR), không có mới tìm gần đúng
-            var $hit = $rows.filter(function () {
-                return ($(this).attr('data-st-code') || '').toUpperCase() === needle;
-            });
-
-            if (!$hit.length) {
-                $hit = $rows.filter(function () {
-                    return ($(this).data('st-search') || '').toString().indexOf(code.toLowerCase()) >= 0;
-                });
-            }
-
-            $rows.removeClass('st-hit');
-
-            if (!$hit.length) {
-                stScanResult('fail', function ($box) {
-                    $box.append($('<i>').addClass('fas fa-exclamation-circle mr-1'))
-                        .append(document.createTextNode('Không có mã '))
-                        .append($('<b>').text(code))
-                        .append(document.createTextNode(
-                            ' trong phiếu kiểm kê kỳ này. Lô đã dùng hết trước khi mở phiếu, thuộc phòng ban khác, hoặc nhãn không phải nhãn VPP.'));
-                });
-                $input.focus();
-                return;
-            }
-
-            var $row = $hit.first().addClass('st-hit');
-            var $actual = $row.find('.st-actual');
-
-            $row.get(0).scrollIntoView({ behavior: 'smooth', block: 'center' });
-
-            // Phiếu đã chốt thì không còn ô nhập, chỉ tô sáng dòng cho dễ đối chiếu
-            if ($actual.length) {
-                $actual.focus().select();
-            }
-
-            stScanResult('ok', function ($box) {
-                $box.append($('<i>').addClass('fas fa-check-circle mr-1'))
-                    .append(document.createTextNode('Đã tới dòng '))
-                    .append($('<b>').text($row.attr('data-st-code')))
-                    .append(document.createTextNode(' · ' + ($row.attr('data-st-name') || '')))
-                    .append(document.createTextNode(
-                        $actual.length ? ' — nhập số đếm thực tế rồi quét mã tiếp theo.' : '.'));
-
-                if ($hit.length > 1) {
-                    $box.append(document.createTextNode(' (' + $hit.length + ' dòng khớp, đang ở dòng đầu tiên)'));
-                }
-            });
-        }
-
-        $(document).on('keydown', '#stSearch', function (e) {
-            if (e.key !== 'Enter') return;
-
-            e.preventDefault();
-            stScanFind();
-        });
-
-        $(document).on('click', '.btn-st-find', stScanFind);
 
         // Chốt kiểm kê: hỏi lại rồi gửi chính biểu mẫu đếm sang route complete
         $(document).on('click', '#stCompleteBtn', function (e) {

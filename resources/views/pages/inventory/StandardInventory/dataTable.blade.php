@@ -214,31 +214,6 @@
                         @endforeach
                     </div>
 
-                    @include('pages.shared.barcodeSearch', [
-                        'scanTitle' => 'Quét mã vạch',
-                        'scanTables' => [
-                            ['id' => 'mdTable', 'column' => 1, 'pane' => 'invPaneCode', 'label' => 'Theo mã ống chuẩn'],
-                            [
-                                'id' => 'invExpiringTable',
-                                'column' => 1,
-                                'pane' => 'invPaneExpiring',
-                                'label' => 'Cận Hạn Dùng',
-                            ],
-                            [
-                                'id' => 'invInternalTable',
-                                'column' => 1,
-                                'pane' => 'invPaneInternal',
-                                'label' => 'Chưa có hạn nội bộ',
-                            ],
-                            [
-                                'id' => 'invWeightTable',
-                                'column' => 1,
-                                'pane' => 'invPaneWeight',
-                                'label' => 'Kiểm soát Khối lượng',
-                            ],
-                        ],
-                    ])
-
                     @include('pages.shared.standardGroupFilter', ['sgrTarget' => 'mdTable'])
 
                     <div class="table-responsive">
@@ -554,6 +529,7 @@
                         'zgId' => 'invZoneMap',
                         'zgItem' => 'chất chuẩn',
                         'zgCode' => 'Ống chuẩn',
+                        'zgScan' => false,
                     ])
 
                     @php

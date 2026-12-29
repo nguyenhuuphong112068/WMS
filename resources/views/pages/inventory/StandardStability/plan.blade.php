@@ -90,7 +90,7 @@
         </span>
         <span class="plan-stat {{ $planTodo > 0 ? 'is-todo' : '' }}"
             title="Quá hạn {{ $stateCounts['overdue'] }} mốc · Sắp đến hạn {{ $stateCounts['due'] }} mốc">
-            <i class="fas fa-list-check"></i> Cần làm <b>{{ $planTodo }}</b>
+            <i class="fas fa-tasks"></i> Cần làm <b>{{ $planTodo }}</b>
         </span>
     </div>
 </form>

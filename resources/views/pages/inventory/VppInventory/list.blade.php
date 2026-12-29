@@ -102,7 +102,5 @@
         'period' => $period,
     ])
     @include('pages.inventory.VppInventory.stocktakeDetail')
-    {{-- Modal camera cho ô quét QR của tab Kiểm Kê Định Kỳ --}}
-    @include('pages.shared.cameraScan')
     @include('pages.shared.attachmentListModal')
 @endsection

@@ -6,8 +6,15 @@
 <p>Hộp thoại <b>Khai Hoá Chất Cho Phòng</b> là một bảng, <b>mỗi dòng là một hoá chất</b>; bấm <b>Lưu</b> một lần là khai được tất cả.</p>
 <ol class="ug-steps">
     <li>Bấm nút <b>Thêm mới</b> trên tab.</li>
-    <li>Gõ mã / tên / nhà sản xuất vào ô tìm trên thanh công cụ rồi chọn: mỗi lần chọn thêm một dòng, ô vẫn mở để chọn tiếp
-        (bấm ra ngoài để đóng). Chỉ tìm thấy hoá chất đã duyệt mà phòng <b>chưa khai</b>; mã đã có dòng thì không thêm lần hai.</li>
+    <li>Đưa hoá chất vào bảng bằng một trong hai cách:
+        <ul>
+            <li>Gõ mã / tên / nhà sản xuất vào ô tìm trên thanh công cụ rồi chọn: mỗi lần chọn thêm một dòng, ô vẫn mở để chọn tiếp
+                (bấm ra ngoài để đóng).</li>
+            <li>Bấm <span class="btn btn-sm btn-outline-primary ug-ui"><i class="fas fa-cubes mr-1"></i> Chọn nhiều từ danh mục công ty</span>:
+                hộp <b>Chọn Hoá Chất Từ Danh Mục Công Ty</b> lọc theo <b>Tìm kiếm</b> (mã, tên, số CAS, nhà sản xuất), <b>Nhà sản xuất</b>,
+                <b>Nhóm NĐ 24/2026</b>; tick nhiều hoá chất (ô tick ở đầu cột chọn mọi dòng đang hiện) rồi bấm <b>Thêm vào bảng</b>.</li>
+        </ul>
+        Chỉ có hoá chất đã duyệt mà phòng <b>chưa khai</b>; mã đã có dòng thì không thêm lần hai (ô tick bị khoá).</li>
     <li>Hàng <b>Điền nhanh cho mọi dòng</b> (dưới tiêu đề bảng): chọn Đơn vị hoặc Định khu ở đây là áp cho mọi dòng đang có và
         điền sẵn cho dòng thêm sau. Đơn vị tính của dòng mới vẫn ưu tiên đơn vị các phòng khác đang dùng cho mã đó.</li>
     <li>Sửa từng dòng nếu cần, bấm <span class="btn btn-sm btn-outline-danger ug-ui"><i class="fas fa-trash-alt"></i></span> để bỏ dòng, rồi bấm <b>Lưu</b>.</li>
@@ -29,7 +36,7 @@
     ['Hạn Dùng Nội Bộ (tháng)', false, 'Để trống thì lấy hạn dùng mặc định của danh mục (gợi ý <i>DM: n</i> trong ô).'],
     ['Ngưỡng Tồn Tối Thiểu', false, 'Tồn xuống dưới mức này thì màn Tồn Kho báo <b>Sắp hết</b> và hoá chất vào <a href="#can-du-tru">Danh sách cần mua hàng</a>. Để trống thì cảnh báo khi tồn còn dưới 20% lượng nhập.'],
     ['Ngưỡng Tồn Tối Đa', false, 'Tồn vượt mức này thì màn Nhập và Mua Hàng cảnh báo trữ quá nhiều.'],
-    ['Định Khu', false, 'Chỗ dự kiến để hoá chất. Ô chỉ hiện <b>mã vị trí</b> (vd. <i>QC2-INS-068/02/01/01.1</i>), vẫn gõ được tên kho / kệ / cột / tầng để tìm. Chỗ nào cùng tầng với hoá chất tương kỵ có thêm dòng lý do màu đỏ (vẫn chọn được).'],
+    ['Định Khu', false, 'Chỗ dự kiến để hoá chất, chọn được <b>một hoặc nhiều</b> vị trí (gõ để tìm, hoặc bấm <b>Chọn trên 3D</b> để chọn ô trên kệ: bấm ô để chọn / bỏ, chọn được ở nhiều kệ, rồi bấm <b>Chọn N vị trí</b>). Ô chỉ hiện <b>mã vị trí</b> (vd. <i>QC2-INS-068/02/01/01.1</i>), vẫn gõ được tên kho / kệ / cột / tầng để tìm. Chỗ nào cùng tầng với hoá chất tương kỵ có thêm dòng lý do màu đỏ (vẫn chọn được); cảnh báo tương kỵ xét <b>từng tầng</b> đã khai. Cột Định Khu trên bảng liệt kê mọi vị trí. Định khu đầu tiên điền sẵn khi nhập; khi <a href="#nhap-hoa-chat">kiểm tra Đạt</a> và tách lô, nút Thêm vị trí điền lần lượt các định khu tiếp theo.'],
     ['Ghi Chú', false, 'Ví dụ: chỉ dùng cho kiểm nghiệm vi sinh.'],
 ]])
 

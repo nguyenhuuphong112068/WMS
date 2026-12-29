@@ -123,7 +123,7 @@
                     ])
 
                     <div class="table-responsive">
-                        <table id="mdTable" class="table table-bordered table-hover w-100" data-server-paged>
+                        <table id="mdTable" class="table table-bordered table-hover w-100" data-server-paged data-server-search>
                             <thead>
                                 <tr>
                                     <th class="text-center" style="width:45px">STT</th>

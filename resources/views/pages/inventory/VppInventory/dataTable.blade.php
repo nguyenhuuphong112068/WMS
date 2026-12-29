@@ -324,6 +324,7 @@
                         'zgId' => 'invZoneMap',
                         'zgItem' => 'VPP',
                         'zgCode' => 'Mã xuất nhập',
+                        'zgScan' => false,
                         // Định khu nhanh + Thêm VPP vào ô + Đổi vị trí - VppInventoryController::assignLocation / moveLocation
                         'zgAssign' => user_can('inventory_vpp_location') ? [
                             'url' => route('pages.inventory.vppInventory.assignLocation'),

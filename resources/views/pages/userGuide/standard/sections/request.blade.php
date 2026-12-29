@@ -29,7 +29,7 @@
     <li>Thêm từng dòng: chất chuẩn, số lượng đề nghị, đơn vị, tên sản phẩm, chỉ tiêu, kiểm nghiệm viên, ghi chú; nhập ngày mong muốn.
         Ô <b>Chất Chuẩn</b> chỉ gồm chuẩn phòng đã khai ở <a href="#chuan-cua-phong">Chất Chuẩn Của Phòng</a> (kho phòng chỉ có ống
         của các chuẩn này); gõ mã, tên hoặc nhà sản xuất để tìm, mỗi kết quả hiện nhà sản xuất ngay dưới tên để phân biệt các chuẩn
-        trùng tên. Hoặc bấm <span class="btn btn-sm btn-outline-info ug-ui"><i class="fas fa-boxes-stacked mr-1"></i> Danh mục chuẩn tồn của phòng</span>
+        trùng tên. Hoặc bấm <span class="btn btn-sm btn-outline-info ug-ui"><i class="fas fa-boxes mr-1"></i> Danh mục chuẩn tồn của phòng</span>
         để tick nhiều chuẩn cùng lúc, hoặc bấm <span class="btn btn-sm btn-outline-success ug-ui"><i class="fas fa-box-open mr-1"></i> Theo sản phẩm - chỉ tiêu</span>
         để thêm các chất chuẩn của một gói đã khai ở <a href="#theo-san-pham">Danh sách chất chuẩn theo sản phẩm</a>:
         chọn gói, xem cột <b>Tồn</b> (tồn của phòng và số ống còn), bỏ tick chất chuẩn không cần rồi bấm <b>Thêm Vào Đề Nghị</b>. Mỗi chất chuẩn thành một dòng, điền sẵn

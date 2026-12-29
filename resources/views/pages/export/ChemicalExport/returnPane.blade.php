@@ -86,7 +86,7 @@
 
 <div class="table-responsive">
     @if ($rtHistory)
-        <table id="expReturnTable" class="table table-bordered table-hover w-100 md-table" data-server-paged>
+        <table id="expReturnTable" class="table table-bordered table-hover w-100 md-table" data-server-paged data-server-search>
             <thead>
                 <tr>
                     <th class="text-center" style="width:50px">STT</th>
@@ -159,7 +159,7 @@
             </tbody>
         </table>
     @else
-        <table id="expReturnTable" class="table table-bordered table-hover w-100 md-table" data-server-paged>
+        <table id="expReturnTable" class="table table-bordered table-hover w-100 md-table" data-server-paged data-server-search>
             <thead>
                 <tr>
                     <th class="text-center" style="width:50px">STT</th>

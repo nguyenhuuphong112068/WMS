@@ -301,8 +301,10 @@
         // Controller chỉ gửi về đúng một trang nên phải TẮT phân trang và sắp xếp mặc
         // định của DataTables - bật vào sẽ thành hai tầng phân trang chồng nhau, và
         // sắp xếp lại chỉ đúng trong trang đang xem nên làm người dùng hiểu sai thứ tự.
-        // Ô Tìm kiếm của DataTables vẫn giữ để lọc nhanh trong trang; muốn tìm trên
-        // toàn bộ dữ liệu thì dùng ô Tìm kiếm của bộ lọc (chạy ở server).
+        //
+        // Bảng đã có ô Tìm kiếm của bộ lọc (shared/rangeFilter, chạy ở server trên toàn bộ dữ
+        // liệu) gắn thêm data-server-search: không dựng ô Tìm kiếm của DataTables nữa, mỗi
+        // bảng chỉ còn MỘT ô tìm kiếm. API search() vẫn chạy cho quét mã / lọc phân loại.
         window.mdInitTables = function(root) {
             $(root ? $(root) : $(document)).find('#mdTable, table.md-table')
                 .not('[data-no-datatable]').each(function() {
@@ -367,6 +369,12 @@
                         }
                     }
                 };
+
+                if ($(this).is('[data-server-search]')) {
+                    options.dom = (serverPaged ? '' : "<'row'<'col-sm-12'l>>") +
+                        "<'row'<'col-sm-12'tr>>" +
+                        (serverPaged ? '' : "<'row'<'col-sm-12 col-md-5'i><'col-sm-12 col-md-7'p>>");
+                }
 
                 // Bảng data-deferred: dòng nạp sau bằng AJAX (pages/shared/deferredRows)
                 $(this).DataTable(mdDeferred.is(this) ? mdDeferred.extend(this, options) : options);

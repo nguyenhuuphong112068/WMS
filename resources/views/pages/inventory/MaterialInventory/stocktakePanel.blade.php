@@ -107,8 +107,10 @@
         <span class="md-sub">{{ $stProgress['percent'] }}%</span>
     </div>
 
-    {{-- Quét QR trên nhãn lô để nhảy thẳng tới dòng cần đếm - xem pages.shared.cameraScan --}}
+    {{-- Quét QR trên nhãn lô để nhảy thẳng tới dòng cần đếm - xem pages.shared.cameraScan.
+         Phòng không bật "In nhãn" chỉ còn ô gõ tìm --}}
     <div class="st-toolbar">
+        @if (\App\Support\LabelPrint::enabled())
         <div class="st-scan scan-box">
             <i class="fas fa-qrcode text-primary"></i>
             <input type="text" id="stSearch" class="form-control form-control-sm" autocomplete="off" spellcheck="false"
@@ -121,6 +123,13 @@
                 <i class="fas fa-search"></i>
             </button>
         </div>
+        @else
+        <div class="st-scan">
+            <i class="fas fa-search text-primary"></i>
+            <input type="text" id="stSearch" class="form-control form-control-sm" autocomplete="off" spellcheck="false"
+                placeholder="Tìm mã xuất nhập, vật tư, vị trí..." title="Gõ để lọc bảng">
+        </div>
+        @endif
 
         <span class="st-chip is-active" data-st-filter="">Tất cả</span>
         <span class="st-chip" data-st-filter="waiting">Chưa đếm</span>

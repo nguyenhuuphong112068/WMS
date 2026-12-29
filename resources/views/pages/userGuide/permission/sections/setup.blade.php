@@ -38,9 +38,9 @@
         trạng thái, mọi ô kéo qua nhận cùng trạng thái đó; mỗi ô vẫn lưu ngay. Cột Admin không bị bỏ tick khi kéo.</li>
     <li>Khi cuộn xuống, hàng tên nhóm quyền giữ ở ngay dưới thanh trên cùng để luôn biết ô đang xem thuộc nhóm nào.</li>
     <li>Tick một quyền con thì quyền cha được tick theo; bỏ quyền cha thì các quyền con bị bỏ theo.</li>
-    <li>Khối <b>Dữ Liệu Gốc</b>: mỗi phạm vi (Vật Tư / Hoá Chất / Chất Chuẩn / Dùng Chung) có 3 quyền <b>Xem</b>,
-        <b>Thêm/Sửa/Khoá</b>, <b>Duyệt/Từ Chối</b>; dưới mỗi quyền là quyền con của từng màn hình (Tên Vật Tư, Đơn Vị Tính...).
-        Phạm vi VPP chỉ còn quyền Xem / Thêm-Sửa-Khoá chung, không có màn hình riêng. Các quyền <i>Trình Ký Liên Phòng Ban</i> và
+    <li>Khối <b>Dữ Liệu Gốc</b>: mỗi phạm vi (Vật Tư / VPP / Hoá Chất / Chất Chuẩn / Dùng Chung) có 3 quyền <b>Xem</b>,
+        <b>Thêm/Sửa/Khoá</b>, <b>Duyệt/Từ Chối</b>; dưới mỗi quyền là quyền con của từng màn hình (Tên Vật Tư, Tên VPP, Đơn Vị Tính...).
+        Phạm vi VPP có một màn hình là <b>Tên VPP</b> (có bước duyệt). Các quyền <i>Trình Ký Liên Phòng Ban</i> và
         <i>Trình Ký Liên Phòng Ban VPP</i> vẫn còn trong bảng nhưng hai màn hình này đã ẩn khỏi menu: đề nghị liên phòng ban ký cố
         định 2 bước Quản Lý Bộ Phận, tick hay bỏ các quyền đó không ảnh hưởng gì.
         Muốn cho một nhóm làm việc ở một màn hình, tick quyền con của màn hình đó (quyền phạm vi được tick theo).</li>

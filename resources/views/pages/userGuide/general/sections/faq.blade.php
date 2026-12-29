@@ -43,6 +43,27 @@
                 <td style="font-weight: 400">Hết phiên, đăng nhập lại. Phần nhập dở chưa lưu sẽ mất.</td>
             </tr>
             <tr>
+                <td>Trang báo lỗi "{{ \App\Support\HttpErrorMessage::for(419) }}"</td>
+                <td style="font-weight: 400">Trang mở quá lâu nên mã bảo vệ của biểu mẫu đã hết hạn. Tải lại trang (<span class="ug-key">F5</span>)
+                    rồi nhập và lưu lại; phần nhập dở chưa lưu sẽ mất.</td>
+            </tr>
+            <tr>
+                <td>"{{ \App\Support\HttpErrorMessage::for(403) }}" / "{{ \App\Support\HttpErrorMessage::for(404) }}"</td>
+                <td style="font-weight: 400">Tài khoản thiếu quyền ở phòng ban đang chọn, hoặc dữ liệu đã bị xoá / thuộc phòng khác. Kiểm tra
+                    phòng đang chọn ở ô cuối cột icon, rồi nhờ quản trị viên xem lại
+                    <a href="{{ route('pages.userGuide.show', 'permission') }}#thiet-lap">phân quyền</a>.</td>
+            </tr>
+            <tr>
+                <td>"{{ \App\Support\HttpErrorMessage::for(413) }}"</td>
+                <td style="font-weight: 400">Dữ liệu gửi lên (thường là tệp đính kèm) vượt giới hạn của máy chủ. Bớt số tệp hoặc nén tệp rồi gửi lại.
+                    Một tệp vượt giới hạn của ô thì ô đó báo <i>"... vượt quá dung lượng tối đa n MB mỗi tệp."</i></td>
+            </tr>
+            <tr>
+                <td>"{{ \App\Support\HttpErrorMessage::for(500) }}"</td>
+                <td style="font-weight: 400">Lỗi phía hệ thống, chi tiết đã được ghi lại cho quản trị viên. Thử lại một lần; vẫn lỗi thì báo quản
+                    trị viên kèm thời điểm, màn hình và thao tác vừa làm.</td>
+            </tr>
+            <tr>
                 <td>"Mật khẩu xác nhận không đúng. Thao tác ... đã bị huỷ..."</td>
                 <td style="font-weight: 400">Gõ lại mật khẩu đăng nhập của bạn ở ô Mật Khẩu Xác Nhận rồi ký lại. Không có gì bị thay đổi
                     ở lần ký sai.</td>

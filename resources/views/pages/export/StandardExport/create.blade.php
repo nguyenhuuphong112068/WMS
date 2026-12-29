@@ -318,9 +318,6 @@
     }
 </style>
 
-{{-- Modal quét camera dùng chung - đặt ngoài #createModal để không lồng modal trong modal --}}
-@include('pages.shared.cameraScan')
-
 <script>
     document.addEventListener('DOMContentLoaded', function() {
         var downloadBaseUrl = "{{ route('pages.import.standardImport.downloadAttachment', ['id' => '___ID___']) }}";

@@ -8,7 +8,12 @@
 |
 | Lọc chạy ngay ở trình duyệt trên toàn bộ dòng của bảng (kể cả dòng ở trang sau),
 | không gọi Controller và không tải lại trang.
+|
+| CHỈ HIỆN ở phòng bật cờ "In nhãn" (App\Support\LabelPrint) - phòng không in nhãn thì không
+| có mã để quét. Module Chất Chuẩn và VPP không in nhãn nên không include ô này.
 --}}
+
+@if (\App\Support\LabelPrint::enabled())
 
 @php
     $scanTables = $scanTables ?? [['id' => 'mdTable', 'column' => 1, 'pane' => '', 'label' => 'Danh sách']];
@@ -361,3 +366,4 @@
         });
     </script>
 @endonce
+@endif

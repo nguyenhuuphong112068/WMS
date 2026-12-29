@@ -81,17 +81,10 @@
                         'rfPlaceholder' => 'Mã ống chuẩn, tên chất chuẩn, số lô, chỉ tiêu...',
                     ])
 
-                    @include('pages.shared.barcodeSearch', [
-                        'scanTitle' => 'Quét mã vạch',
-                        'scanTables' => [
-                            ['id' => 'mdTable', 'column' => 1, 'pane' => 'expPaneBook', 'label' => 'Sổ sử dụng chất chuẩn'],
-                        ],
-                    ])
-
                     @include('pages.shared.standardGroupFilter', ['sgrTarget' => 'mdTable'])
 
                     <div class="table-responsive">
-                        <table id="mdTable" class="table table-bordered table-hover w-100" data-server-paged>
+                        <table id="mdTable" class="table table-bordered table-hover w-100" data-server-paged data-server-search>
                             <thead>
                                 <tr>
                                     <th class="text-center" style="width: 50px">STT</th>

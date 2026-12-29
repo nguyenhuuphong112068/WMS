@@ -31,7 +31,7 @@
     ['Tỉ Trọng d (g/ml)', false, 'Dùng để quy đổi giữa kg và lít (ví dụ khi đối chiếu ngưỡng PL IV).'],
     ['Điều Kiện Bảo Quản', false, 'Chọn từ Dữ Liệu Gốc.'],
     ['Phân Loại NĐ 24/2026', false, 'Hiện ngay dưới tên sau khi chọn, hệ thống tự suy từ hoạt chất thành phần. Muốn đổi thì sửa ở Dữ Liệu Gốc.'],
-    ['Cảnh Báo An Toàn', false, 'Ô chọn nhiều nhóm GHS (lỏng dễ cháy, ăn mòn, oxy hoá, độc...), mỗi nhóm kèm hình đồ. In ra dải giữa của nhãn dán lô và dùng để xét tương kỵ. Nút <b>Sơ đồ tương kỵ</b> trên thanh công cụ mở sơ đồ lưu trữ GHS.'],
+    ['Cảnh Báo An Toàn', false, 'Ô chọn nhiều nhóm GHS, mỗi nhóm kèm hình đồ: ' . collect(config('chemical.safety_warnings'))->map(fn ($l) => '<i>' . e($l) . '</i>')->implode(', ') . '. In ra dải giữa của nhãn dán lô và dùng để xét tương kỵ. Hoá chất ăn mòn mà không rõ thuộc nhóm axit hay bazơ thì chọn <b>Ăn mòn (chung)</b>: nhóm này luôn tương kỵ với cả <i>Ăn mòn nhóm axit</i> và <i>Ăn mòn nhóm bazơ</i>. Nút <b>Sơ đồ tương kỵ</b> trên thanh công cụ mở sơ đồ lưu trữ GHS.'],
     ['Hàm Lượng Hoạt Chất (%)', false, 'Chỉ có ở form <b>Sửa</b>. Dùng khi đối chiếu ngưỡng PL IV: khối lượng hoạt chất = khối lượng hoá chất × %.'],
 ]])
 

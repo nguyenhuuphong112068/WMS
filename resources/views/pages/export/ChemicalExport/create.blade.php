@@ -53,6 +53,11 @@
         margin-bottom: 22px;
     }
 
+    /* Phòng không in nhãn: không có ô quét mã, chỉ còn khối chọn từ tồn kho */
+    #createModal .exp-pick-grid.is-single {
+        grid-template-columns: minmax(220px, 280px);
+    }
+
     #createModal .exp-pick-grid .exp-scan {
         margin-bottom: 0;
     }
@@ -390,7 +395,9 @@
                         <span class="exp-step">1</span> Chọn hoá chất cần dùng
                     </div>
 
-                    <div class="exp-pick-grid">
+                    @php $expScan = \App\Support\LabelPrint::enabled(); @endphp
+                    <div class="exp-pick-grid {{ $expScan ? '' : 'is-single' }}">
+                        @if ($expScan)
                         {{-- Cách 1: quét mã vạch trên nhãn lô (máy đọc mã rời, camera, hoặc gõ tay mã) --}}
                         <div class="exp-scan scan-box">
                             <label><i class="fas fa-barcode mr-1"></i> Cách 1 · Quét mã xuất nhập</label>
@@ -407,13 +414,14 @@
                             </div>
                             <div class="exp-scan-result"></div>
                         </div>
+                        @endif
 
                         {{-- Cách 2: chọn nhiều lô từ danh mục tồn kho của phòng --}}
                         <div class="exp-method">
-                            <label><i class="fas fa-boxes-stacked mr-1"></i> Cách 2 · Tồn kho của phòng</label>
+                            <label><i class="fas fa-boxes-stacked mr-1"></i> {{ $expScan ? 'Cách 2 · ' : '' }}Tồn kho của phòng</label>
                             <button type="button" class="btn btn-primary btn-open-exp-picker"
                                 title="Chọn 1 hoặc nhiều lô còn tồn, còn hạn dùng của phòng">
-                                <i class="fas fa-list-check"></i> Chọn Từ Tồn Kho
+                                <i class="fas fa-tasks"></i> Chọn Từ Tồn Kho
                                 <span class="exp-method-badge">{{ number_format($expSelectableCount) }} lô</span>
                             </button>
                         </div>
@@ -455,7 +463,7 @@
                     </div>
                     <div class="exp-empty" id="expRowsEmpty">
                         <i class="fas fa-flask"></i>
-                        Chưa chọn hoá chất nào. Quét mã hoặc bấm <b>Chọn Từ Tồn Kho</b> ở trên để thêm.
+                        Chưa chọn hoá chất nào. {{ $expScan ? 'Quét mã hoặc bấm' : 'Bấm' }} <b>Chọn Từ Tồn Kho</b> ở trên để thêm.
                     </div>
 
                     <div class="md-hint mt-3">
@@ -482,7 +490,9 @@
 </div>
 
 {{-- Modal quét camera dùng chung - đặt ngoài #createModal để không lồng modal trong modal --}}
-@include('pages.shared.cameraScan')
+@if (\App\Support\LabelPrint::enabled())
+    @include('pages.shared.cameraScan')
+@endif
 
 @if ($bag->any())
     <script>

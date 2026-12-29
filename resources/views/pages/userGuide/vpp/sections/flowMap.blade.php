@@ -177,7 +177,7 @@
                     <td class="m-cell DM pass"></td>
                     <td class="m-cell TK pass"></td>
                     <td class="m-cell SD"><div class="m-flow">
-                        <a class="m-src m-node" data-to="0" href="#su-dung-vpp"><b>Bấm Sử dụng VPP</b><span>quét mã · chọn từ tồn kho</span></a>
+                        <a class="m-src m-node" data-to="0" href="#su-dung-vpp"><b>Bấm Sử dụng VPP</b><span>chọn lô từ tồn kho</span></a>
                         <div class="m-act"><span>lưu</span></div>
                         <a class="m-doc m-node done" data-n="0" href="#so-cap-phat"><span class="k">tab Sổ sử dụng VPP</span><span class="s">Đã ghi sổ</span></a>
                     </div></td>

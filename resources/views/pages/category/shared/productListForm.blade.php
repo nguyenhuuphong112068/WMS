@@ -80,7 +80,7 @@
                             <div class="input-group-append">
                                 <button type="button" class="btn btn-outline-primary btn-pl-pick"
                                     title="Mở danh mục {{ $plNoun }} của phòng để chọn nhiều cùng lúc">
-                                    <i class="fas fa-list-check mr-1"></i> Danh mục phòng
+                                    <i class="fas fa-tasks mr-1"></i> Danh mục phòng
                                 </button>
                             </div>
                         </div>
@@ -144,7 +144,7 @@
         <div class="modal-dialog modal-dialog-centered modal-lg" style="max-width: 860px" role="document">
             <div class="modal-content">
                 <div class="modal-header">
-                    <h5 class="modal-title"><i class="fas fa-list-check"></i> Danh mục {{ $plNoun }} của phòng</h5>
+                    <h5 class="modal-title"><i class="fas fa-tasks"></i> Danh mục {{ $plNoun }} của phòng</h5>
                     <button type="button" class="close" data-dismiss="modal"><span>&times;</span></button>
                 </div>
                 <div class="modal-body">

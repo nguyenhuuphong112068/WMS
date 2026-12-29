@@ -40,7 +40,14 @@ return [
         ['id' => 'cho-kiem-tra', 'file' => 'importCheck', 'title' => 'Tab Nhập Vật Tư (Chờ Kiểm Tra)', 'icon' => 'fas fa-clipboard-check',
             'path' => 'Nhập › Vật Tư › tab Nhập Vật Tư',
             'route' => 'pages.import.materialImport.list', 'pane' => 'impPaneCheck', 'perm' => 'import_material_view',
-            'keywords' => 'biet tru dat khong dat tra hang'],
+            // Hộp Xác nhận kiểm tra đang tách lô - cần một lô Chờ kiểm tra (phòng có phiếu nhập vật tư)
+            'extraShots' => [
+                ['name' => 'cho-kiem-tra-form', 'tab' => ['impPaneCheck'], 'dept' => 6, 'clip' => '#checkModal .modal-content', 'pad' => 0, 'maxHeight' => 1400, 'afterJs' => 1500,
+                    'js' => "(async () => { const w = ms => new Promise(r => setTimeout(r, ms)); __ug.click('#impPaneCheck .btn-imp-check'); await w(1500);"
+                        ." if ($('#checkModal .imp-split-row').length < 2) { __ug.click('#checkModal .js-split-add'); await w(800); }"
+                        ." $('#checkModal .imp-split-row').eq(1).find('.js-split-amount').val(40).trigger('input'); await w(400); return true; })()"],
+            ],
+            'keywords' => 'biet tru dat khong dat tra hang tach lo nhieu vi tri them vi tri'],
         ['id' => 'nhap-vat-tu', 'file' => 'importBook', 'title' => 'Nhập Vật Tư & Sổ Nhập', 'icon' => 'fas fa-dolly',
             'path' => 'Nhập › Vật Tư › tab Sổ nhập vật tư',
             'route' => 'pages.import.materialImport.list', 'pane' => 'impPaneBook', 'perm' => 'import_material_view', 'chips' => [$byDept],

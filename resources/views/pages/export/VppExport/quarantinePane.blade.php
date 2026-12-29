@@ -367,7 +367,7 @@
 ])
 
 <div class="table-responsive">
-    <table id="meQuarantineTable" class="table table-bordered table-hover w-100 md-table">
+    <table id="meQuarantineTable" class="table table-bordered table-hover w-100 md-table" data-server-search>
         <thead>
             <tr>
                 @if ($qrRemovedTab)

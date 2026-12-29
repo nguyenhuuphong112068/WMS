@@ -17,7 +17,7 @@
 <h3>FEFO / FIFO</h3>
 <p>Khi cấp phát liên phòng ban, hệ thống đề xuất lô theo nguyên tắc <b>hết hạn trước - xuất trước</b> (FEFO). Lô không có hạn dùng thì
     theo <b>nhập trước - xuất trước</b> (FIFO). Một dòng đề nghị có thể được cấp từ nhiều lô nếu lô đầu không đủ. Khi bấm
-    <a href="#su-dung-vpp">Sử dụng VPP</a>, người dùng tự quét / chọn lô cần dùng.</p>
+    <a href="#su-dung-vpp">Sử dụng VPP</a>, người dùng tự chọn lô cần dùng từ tồn kho của phòng.</p>
 
 <h3>Ký điện tử bằng mật khẩu</h3>
 <p>Các thao tác <span class="ug-chip is-warn">Ký bằng mật khẩu</span> (ký duyệt, từ chối, quyết định loại bỏ, huỷ...) bắt buộc <b>nhập lại mật khẩu đăng nhập</b> ngay trong hộp xác nhận. Đây là chữ ký điện tử theo

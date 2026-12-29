@@ -33,7 +33,7 @@
     <div class="ug-flow-step">
         <span class="ug-flow-no">4</span>
         <b>Sử dụng</b>
-        Nút <a href="#su-dung-vpp">Sử dụng VPP</a>: quét / chọn lô, Lưu là trừ tồn ngay và ghi vào <a href="#so-cap-phat">Sổ sử dụng VPP</a>
+        Nút <a href="#su-dung-vpp">Sử dụng VPP</a>: chọn lô từ tồn kho, Lưu là trừ tồn ngay và ghi vào <a href="#so-cap-phat">Sổ sử dụng VPP</a>
     </div>
     <div class="ug-flow-step">
         <span class="ug-flow-no">5</span>

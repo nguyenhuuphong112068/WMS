@@ -22,7 +22,7 @@
         </thead>
         <tbody>
             <tr>
-                <td><i class="fas fa-right-left mr-1"></i> Đề nghị liên phòng ban</td>
+                <td><i class="fas fa-exchange-alt mr-1"></i> Đề nghị liên phòng ban</td>
                 <td style="font-weight: 400">Các dòng VPP của đề nghị bộ phận đã <b>gửi đi</b> (đến HC-Kho VPP và đến phòng ban khác), tính theo
                     ngày gửi phiếu. Mỗi bộ phận có 2 cột <b>SL ĐN</b> (số lượng đề nghị) và <b>SL Nhận</b> (số lượng bộ phận đã nhận).
                     Phiếu <i>Lưu tạm</i>, <i>Chờ ký</i> hoặc <i>Đã huỷ</i> chưa tới phòng nhận nên không tính.</td>

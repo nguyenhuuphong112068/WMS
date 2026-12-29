@@ -103,7 +103,9 @@
     ])
     @include('pages.inventory.MaterialInventory.stocktakeDetail')
     @include('pages.inventory.MaterialInventory.nextMonthDetail')
-    {{-- Modal camera cho ô quét QR của tab Kiểm Kê Định Kỳ --}}
-    @include('pages.shared.cameraScan')
+    {{-- Modal camera cho ô quét QR của tab Kiểm Kê Định Kỳ - chỉ phòng bật "In nhãn" --}}
+    @if (\App\Support\LabelPrint::enabled())
+        @include('pages.shared.cameraScan')
+    @endif
     @include('pages.shared.attachmentListModal')
 @endsection

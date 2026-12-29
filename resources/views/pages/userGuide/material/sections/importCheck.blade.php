@@ -10,6 +10,11 @@
     <li>Chọn <b>Kết quả kiểm tra</b>: <b>Đạt</b> hoặc <b>Không đạt</b>.</li>
     <li><b>Đạt</b>: bắt buộc chọn <b>Định khu vị trí lưu trữ thật</b>. Có thể bổ sung số lô, số hoá đơn, ngày ký hoá đơn,
         hạn sử dụng, mục đích sử dụng.</li>
+    @include('pages.userGuide.shared.lotSplit', [
+        'ugSplitDept' => '<a href="#vat-tu-cua-phong">Vật Tư Của Phòng</a>',
+        'ugSplitBook' => '<a href="#nhap-vat-tu">Sổ nhập vật tư</a>',
+        'ugSplitShot' => ['src' => 'img/userGuide/material/cho-kiem-tra-form.png', 'caption' => 'Hộp thoại Xác nhận kiểm tra lô vật tư: tách lô theo vị trí'],
+    ])
     <li><b>Không đạt</b>: bắt buộc ghi <b>Kết luận kiểm tra</b> (lý do).</li>
     <li>Bấm xác nhận. Dòng được cập nhật ngay trên sổ nhập mà không cần tải lại trang.</li>
 </ol>

@@ -61,15 +61,19 @@ return [
             'keywords' => 'phieu nhap ma xuat nhap in nhan qr han su dung hoa don'],
     ],
     'Đề Nghị - Sử Dụng › VPP' => [
-        ['id' => 'su-dung-vpp', 'file' => 'useTab', 'title' => 'Sử Dụng VPP (Ghi Sổ)', 'icon' => 'fas fa-hand-holding-medical',
+        ['id' => 'su-dung-vpp', 'file' => 'useTab', 'shotDept' => 31, 'title' => 'Sử Dụng VPP (Ghi Sổ)', 'icon' => 'fas fa-hand-holding-medical',
             'path' => 'Đề Nghị - Sử Dụng › VPP › tab Sổ sử dụng VPP',
             'route' => 'pages.export.vppExport.list', 'pane' => 'mePaneBook', 'params' => ['tab' => 'book'], 'perm' => 'export_vpp_view',
             // Nút Sử dụng VPP nằm trên tab Sổ: ảnh màn hình viền đỏ nút, ảnh hộp thoại là hộp Sử Dụng VPP
             'shots' => [
                 ['name' => 'su-dung-vpp', 'tab' => ['mePaneBook'], 'clip' => '.content-wrapper', 'highlight' => ['.btn-vpp-use'], 'maxHeight' => 420, 'pad' => 0],
-                ['name' => 'su-dung-vpp-form', 'tab' => ['mePaneBook'], 'js' => "__ug.click('.btn-vpp-use')", 'clip' => '.modal.show .modal-content', 'maxHeight' => 1400, 'pad' => 0],
+                // Mở bảng Chọn Từ Tồn Kho rồi thêm 2 lô đầu cho thấy cả 2 khối
+                ['name' => 'su-dung-vpp-form', 'tab' => ['mePaneBook'], 'clip' => '.modal.show .modal-content', 'maxHeight' => 1400, 'pad' => 0, 'afterJs' => 800,
+                    'js' => "(async () => { const w = ms => new Promise(r => setTimeout(r, ms)); __ug.click('.btn-vpp-use'); await w(1200);"
+                        ." __ug.click('#vppUseModal .vu-btn-picker'); await w(600);"
+                        ." [...document.querySelectorAll('#vppUseModal .vu-pick:not(:disabled)')].slice(0, 2).forEach(b => b.click()); await w(400); return true; })()"],
             ],
-            'keywords' => 'su dung vpp ghi so quet ma chon tu ton kho tru ton muc dich nguoi su dung'],
+            'keywords' => 'su dung vpp ghi so chon tu ton kho tru ton muc dich nguoi su dung'],
         ['id' => 'de-nghi-vpp', 'file' => 'vpp', 'shotDept' => 20, 'title' => 'Đề Nghị VPP Đến Hành Chánh', 'icon' => 'fas fa-paperclip',
             // Tab con Danh sách VPP cần đề nghị Hành Chính + hộp thoại cách Thêm vào đề nghị nháp
             'extraShots' => [
@@ -139,7 +143,7 @@ return [
     ],
     'Hỗ trợ' => [
         ['id' => 'tra-cuu', 'file' => 'publicLookup', 'title' => 'Tra Cứu Không Cần Đăng Nhập', 'icon' => 'fas fa-search-location',
-            'keywords' => 'tim vi tri vat tu dang nhap mat bang 3d quet ma camera'],
+            'keywords' => 'tim vi tri vpp khong dang nhap mat bang 3d quet ma camera'],
         ['id' => 'loi-thuong-gap', 'file' => 'faq', 'title' => 'Lỗi Thường Gặp', 'icon' => 'fas fa-question-circle'],
     ],
 ];

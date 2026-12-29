@@ -38,7 +38,7 @@
     ['Đơn Vị Tính', true, 'Đơn vị phòng dùng để nhập, xuất và ghi tồn cho vật tư này.'],
     ['Ngưỡng Tồn Tối Thiểu', false, 'Tồn xuống dưới mức này thì vật tư tự vào <a href="#can-du-tru">Danh sách cần mua hàng</a>. Để trống nếu chưa đặt.'],
     ['Ngưỡng Tồn Tối Đa', false, 'Tồn vượt mức này thì màn Nhập và Mua Hàng cảnh báo trữ quá nhiều.'],
-    ['Định Khu', false, 'Vị trí <b>dự kiến</b> để vật tư; chỉ dùng để điền sẵn khi nhập. Vị trí thật của từng lô chọn lúc kiểm tra.'],
+    ['Định Khu', false, 'Vị trí <b>dự kiến</b> để vật tư, chọn được <b>một hoặc nhiều</b> vị trí (gõ để tìm, hoặc bấm <b>Chọn trên 3D</b> để chọn ô trên kệ: bấm ô để chọn / bỏ, chọn được ở nhiều kệ, rồi bấm <b>Chọn N vị trí</b>). Cột Định Khu trên bảng liệt kê mọi vị trí đã khai. Định khu đầu tiên điền sẵn khi nhập; khi <a href="#cho-kiem-tra">kiểm tra Đạt</a> và tách lô, nút Thêm vị trí điền lần lượt các định khu tiếp theo. Vị trí thật của từng lô chọn lúc kiểm tra.'],
     ['Ghi Chú', false, 'Ví dụ: chỉ dùng cho tổ Hoá Lý.'],
 ]])
 

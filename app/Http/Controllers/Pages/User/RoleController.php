@@ -102,8 +102,9 @@ class RoleController extends Controller
             'kinds' => ['required', 'array', 'min:1'],
             'kinds.*' => ['in:' . implode(',', array_keys(PermissionMatrix::ROLE_KINDS))],
         ], [
-            'kinds.required' => 'Vui lòng chọn ít nhất một loại phụ trách (Vật Tư / Hoá Chất / Chất Chuẩn).',
-            'kinds.min' => 'Vui lòng chọn ít nhất một loại phụ trách (Vật Tư / Hoá Chất / Chất Chuẩn).',
+            // Liệt kê theo ROLE_KINDS để câu báo luôn khớp các ô Loại Phụ Trách (kể cả VPP)
+            'kinds.required' => 'Vui lòng chọn ít nhất một loại phụ trách (' . implode(' / ', PermissionMatrix::ROLE_KINDS) . ').',
+            'kinds.min' => 'Vui lòng chọn ít nhất một loại phụ trách (' . implode(' / ', PermissionMatrix::ROLE_KINDS) . ').',
             'kinds.*.in' => 'Loại phụ trách không hợp lệ.',
             'name.required' => 'Vui lòng nhập tên nhóm quyền.',
             'name.unique' => 'Tên nhóm quyền này đã tồn tại.',

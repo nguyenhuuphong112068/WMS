@@ -272,7 +272,8 @@
         }
 
         $(document).on('keydown', '#stSearch', function (e) {
-            if (e.key !== 'Enter') return;
+            // Ô chỉ để gõ tìm (phòng không bật "In nhãn") thì không có nút tìm mã
+            if (e.key !== 'Enter' || !$('.btn-st-find').length) return;
 
             e.preventDefault();
             stScanFind();
