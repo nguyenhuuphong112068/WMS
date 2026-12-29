@@ -7,18 +7,14 @@
 | Trang in App\Http\Controllers\General\LotReportController (route lotReport), mở khi bấm
 | vào một mã xuất nhập (C-/M-/P-…) hoặc mã ống chuẩn ở bất kỳ trang nào (layout.lotLink).
 |
-| Mỗi loại hàng một khối:
-| - title / title_en : 2 dòng tiêu đề phiếu (tiếng Việt in hoa + tiếng Anh).
-| - ref_sop / format : "Số SOP tham khảo" + "Số biểu mẫu" ở góc trên phải, CHỈ phiếu chất chuẩn.
-|                      Hoá chất, vật tư, VPP không in hai số này (người dùng chốt 29/12/2026).
+| Mỗi loại hàng một khối: title / title_en là 2 dòng tiêu đề phiếu (tiếng Việt in hoa + tiếng
+| Anh). Phiếu không in số SOP / số biểu mẫu (người dùng chốt 29/12/2026).
 */
 
 return [
     'standard' => [
         'title' => 'PHIẾU SỬ DỤNG CHẤT CHUẨN',
         'title_en' => 'ANALYTICAL STANDARD USAGE REGISTER',
-        'ref_sop' => 'QC-SOP-013',
-        'format' => 'QC/F/051-05',
     ],
     'chemical' => [
         'title' => 'PHIẾU SỬ DỤNG HOÁ CHẤT',

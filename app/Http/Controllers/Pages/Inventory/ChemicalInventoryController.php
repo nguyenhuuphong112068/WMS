@@ -61,6 +61,8 @@ use Illuminate\Validation\Rule;
  */
 class ChemicalInventoryController extends Controller
 {
+    use \App\Http\Controllers\Concerns\ImportExportStockReport;
+
     /** Hạn dùng còn dưới ngần này ngày là "Sắp hết hạn". */
     private const NEAR_EXPIRY_DAYS = 30;
 
@@ -156,6 +158,17 @@ class ChemicalInventoryController extends Controller
                 ? (string) $request->input('tab', session('activeTab'))
                 : null,
         ]);
+    }
+
+    /** Khai báo riêng của Báo cáo nhập xuất tồn - xem Concerns\ImportExportStockReport. */
+    private function reportConfig(): array
+    {
+        return [
+            'module' => 'chemical',
+            'noun' => 'hoá chất',
+            'name' => 'chem_name',
+            'count_by' => 'name',
+        ];
     }
 
     /** Mốc lọc của tab "Cận Hạn Dùng" kèm ngày chặn (Y-m-d) tính từ hôm nay. */
@@ -1233,7 +1246,7 @@ class ChemicalInventoryController extends Controller
      * gọn hơn một câu join có SUM kèm điều kiện, và số liệu khớp đúng cách
      * ChemicalExportController đang kiểm tra tồn.
      */
-    private function stockByCode(int $departmentId, string $from, string $to)
+    private function stockByCode(int $departmentId, string $from, string $to, bool $movedOnly = true)
     {
         $used = $this->usedByImport($departmentId, $from, $to);
         $balanced = $this->balancedByImport($departmentId, $from, $to);
@@ -1407,7 +1420,7 @@ class ChemicalInventoryController extends Controller
 
                 return $row;
             })
-            ->filter(fn ($row) => $this->movedInPeriod($row))
+            ->filter(fn ($row) => ! $movedOnly || $this->movedInPeriod($row))
             ->values()
             ->pipe(fn ($rows) => $this->withGroupTotals($rows));
     }

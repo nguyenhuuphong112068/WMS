@@ -43,6 +43,8 @@ Route::prefix('/inventory')
 
         Route::prefix('/chemicalInventory')->name('chemicalInventory.')->controller(ChemicalInventoryController::class)->group(function () {
             Route::get('', 'index')->name('list');
+            // Báo cáo nhập xuất tồn trong kỳ (trang in, mở ở tab mới)
+            Route::get('report', 'report')->name('report');
             // Dữ liệu JSON của các bảng tồn - trang chỉ trả khung, bảng nạp bằng AJAX
             Route::get('data', 'data')->name('data');
             Route::get('zones', 'zones')->name('zones');
@@ -82,6 +84,8 @@ Route::prefix('/inventory')
 
         Route::prefix('/standardInventory')->name('standardInventory.')->controller(StandardInventoryController::class)->group(function () {
             Route::get('', 'index')->name('list');
+            // Báo cáo nhập xuất tồn trong kỳ (trang in, mở ở tab mới)
+            Route::get('report', 'report')->name('report');
             // Dữ liệu JSON cho modal "Chi Tiết Con Số" (bấm badge trên bảng tồn)
             Route::get('movements', 'movements')->name('movements');
             Route::post('balancing', 'balancing')->name('balancing');
@@ -99,6 +103,8 @@ Route::prefix('/inventory')
 
         Route::prefix('/materialInventory')->name('materialInventory.')->controller(MaterialInventoryController::class)->group(function () {
             Route::get('', 'index')->name('list');
+            // Báo cáo nhập xuất tồn trong kỳ (trang in, mở ở tab mới)
+            Route::get('report', 'report')->name('report');
             // Dữ liệu JSON cho modal Biểu Đồ Nhập - Xuất - Tồn của một vật tư
             Route::get('chart', 'chart')->name('chart');
             // Dữ liệu JSON cho modal "Chi Tiết Con Số" (bấm badge trên bảng tồn)
@@ -116,6 +122,8 @@ Route::prefix('/inventory')
         // VPP - nhân bản từ nhóm /materialInventory (module VPP tách khỏi Vật Tư, bộ bảng vpp_*)
         Route::prefix('/vppInventory')->name('vppInventory.')->controller(VppInventoryController::class)->group(function () {
             Route::get('', 'index')->name('list');
+            // Báo cáo nhập xuất tồn trong kỳ (trang in, mở ở tab mới)
+            Route::get('report', 'report')->name('report');
             // Dữ liệu JSON cho modal Biểu Đồ Nhập - Xuất - Tồn của một VPP
             Route::get('chart', 'chart')->name('chart');
             // Dữ liệu JSON cho modal "Chi Tiết Con Số" (bấm badge trên bảng tồn)

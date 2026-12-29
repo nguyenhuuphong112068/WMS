@@ -80,6 +80,8 @@
                         <i class="fas fa-search mr-1"></i> Xem kỳ
                     </button>
 
+                    @include('pages.inventory.shared.reportButton', ['reportRoute' => 'pages.inventory.materialInventory.report'])
+
                     {{-- Bấm mốc nhanh là điền sẵn hai ô ngày rồi gửi luôn, không phải chọn tay --}}
                     <div class="inv-period-quick">
                         @foreach ($invPeriodPresets as $preset)

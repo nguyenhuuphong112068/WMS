@@ -40,6 +40,8 @@ use Illuminate\Validation\Rule;
  */
 class VppInventoryController extends Controller
 {
+    use \App\Http\Controllers\Concerns\ImportExportStockReport;
+
     private const NEAR_EXPIRY_DAYS = 30;
 
     private const EXPIRING_SOON_MONTHS = 6;
@@ -107,6 +109,17 @@ class VppInventoryController extends Controller
             'expiringFilters' => $this->expiringFilters(),
             'lowStockPercent' => (int) round(self::LOW_STOCK_RATIO * 100),
         ]);
+    }
+
+    /** Khai báo riêng của Báo cáo nhập xuất tồn - xem Concerns\ImportExportStockReport. */
+    private function reportConfig(): array
+    {
+        return [
+            'module' => 'vpp',
+            'noun' => 'VPP',
+            'name' => 'material_name',
+            'labels' => ['used' => 'Sử dụng trong kỳ', 'cancelled' => 'Cách ly / Huỷ trong kỳ'],
+        ];
     }
 
     /** Mốc lọc của tab "Cận hạn dùng" kèm ngày chặn (Y-m-d) tính từ hôm nay. */
@@ -509,7 +522,7 @@ class VppInventoryController extends Controller
      |  TÍNH TỒN
      ========================================================== */
 
-    private function stockByCode(int $departmentId, string $from, string $to)
+    private function stockByCode(int $departmentId, string $from, string $to, bool $movedOnly = true)
     {
         $used = $this->usedByImport($departmentId, $from, $to);
         $balanced = $this->balancedByImport($departmentId, $from, $to);
@@ -621,7 +634,7 @@ class VppInventoryController extends Controller
 
                 return $row;
             })
-            ->filter(fn ($row) => $this->movedInPeriod($row))
+            ->filter(fn ($row) => ! $movedOnly || $this->movedInPeriod($row))
             ->values()
             ->pipe(fn ($rows) => $this->withGroupTotals($rows));
     }

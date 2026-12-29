@@ -20,12 +20,9 @@ use Illuminate\Support\Facades\DB;
  * PHIẾU THEO DÕI SỬ DỤNG CỦA MỘT MÃ XUẤT NHẬP / MÃ ỐNG CHUẨN
  *
  * Mở từ bất kỳ trang nào khi bấm vào mã (layout.lotLink tự biến mã thành liên kết), dạng
- * trang in A4 ngang. Có 2 mẫu, tiêu đề khai ở config/lot_report.php:
- *
- *   - Chất chuẩn (pages.lotReport.show): giữ đúng cấu trúc phiếu giấy "Phiếu sử dụng chất
- *     chuẩn" QC/F/051, KHÔNG đổi theo mẫu của ba loại còn lại.
- *   - Hoá chất / Vật tư / VPP (pages.lotReport.register): thẻ theo dõi có thông tin và cột
- *     riêng theo nghiệp vụ từng loại (chemicalInfo..., COLUMNS), cột Nhập / Xuất / Tồn luỹ kế.
+ * trang in A4 ngang (pages.lotReport.show, tiêu đề khai ở config/lot_report.php). Bốn loại hàng
+ * chung một mẫu, thông tin và cột riêng theo nghiệp vụ từng loại (standardInfo..., COLUMNS),
+ * cột Nhập / Xuất / Tồn luỹ kế.
  *
  * Bảng theo dõi: dòng đầu là phiếu NHẬP, các dòng sau là cân đối / sử dụng / huỷ / chuyển
  * phòng ban / trả về kho theo thứ tự thời gian.
@@ -52,10 +49,22 @@ class LotReportController extends Controller
     private const NA = 'NA';
 
     /**
-     * Cột của bảng theo dõi mẫu register: [khoá, tiếng Việt, tiếng Anh, bề rộng mm (null = phần còn lại), kiểu].
-     * Khoá không có sẵn ở row() thì lấy từ 'cells' của dòng. Kiểu 'num' in kèm đơn vị ở tiêu đề cột.
+     * Cột của bảng theo dõi: [khoá, tiếng Việt, tiếng Anh, bề rộng mm (null = phần còn lại), kiểu].
+     * Giá trị riêng từng loại hàng đưa vào dòng qua $cells của row(). Kiểu 'num' in kèm đơn vị ở tiêu đề cột.
      */
     private const COLUMNS = [
+        'standard' => [
+            ['date', 'Ngày', 'Date', 19, 'center'],
+            ['label', 'Hoạt động', 'Activity', 21, 'act'],
+            ['in', 'Nhập', 'In', 18, 'num'],
+            ['out', 'Xuất', 'Out', 18, 'num'],
+            ['balance', 'Tồn', 'Balance', 18, 'num'],
+            ['testing', 'Chỉ tiêu', 'Test', 32, ''],
+            ['sample', 'Tên mẫu', 'Sample name', null, ''],
+            ['sample_batch', 'Số lô mẫu', 'Sample batch No.', 26, ''],
+            ['user', 'Người thực hiện', 'Performed by', 29, ''],
+            ['remark', 'Ghi chú', 'Remark', 36, ''],
+        ],
         'chemical' => [
             ['date', 'Ngày', 'Date', 19, 'center'],
             ['label', 'Hoạt động', 'Activity', 21, 'act'],
@@ -142,33 +151,23 @@ class LotReportController extends Controller
 
         $user = session('user') ?? [];
 
-        $data = [
-            'kind' => $kind,
+        return view('pages.lotReport.show', [
             'form' => config('lot_report.'.$kind),
             'import' => $import,
             'unit' => $unit,
-            'printedBy' => $user['fullName'] ?? '',
-            'printedAt' => now()->format('d/m/Y'),
-        ];
-
-        if ($kind === 'standard') {
-            return view('pages.lotReport.show', $data + [
-                'info' => $this->standardInfo($import, $totals, $unit),
-                'rows' => $rows,
-            ]);
-        }
-
-        return view('pages.lotReport.register', $data + [
+            'codeLabel' => $kind === 'standard' ? ['Mã ống chuẩn', 'RS vial ID'] : ['Mã xuất nhập', 'Lot ID'],
             'info' => $this->{$kind.'Info'}($import, $unit),
             'pictograms' => $kind === 'chemical' ? ChemicalCompatibility::decode($import->safety_warning) : [],
             'columns' => self::COLUMNS[$kind],
             'rows' => $this->runningBalance($rows),
             'totals' => $totals,
+            'printedBy' => $user['fullName'] ?? '',
+            'printedAt' => now()->format('d/m/Y'),
         ]);
     }
 
     /**
-     * Thêm cột Nhập / Xuất / Tồn luỹ kế cho mẫu register. Cân đối nằm ở cột Nhập (giữ dấu),
+     * Thêm cột Nhập / Xuất / Tồn luỹ kế. Cân đối nằm ở cột Nhập (giữ dấu),
      * Trả về kho nằm ở cột Xuất với dấu âm, nên cộng dọc từng cột ra đúng Tổng nhập / Tổng xuất.
      */
     private function runningBalance(array $rows): array
@@ -203,11 +202,18 @@ class LotReportController extends Controller
             'standard_imports.department_id',
             'standard_imports.category_id'
         )
+            // Điều kiện bảo quản của phòng, phòng chưa khai thì theo danh mục công ty
+            ->leftJoin('storage_conditions as dept_storage', DepartmentStandard::UNIT_ALIAS.'.storage_condition_id', '=', 'dept_storage.id')
+            ->leftJoin('storage_conditions', 'standard_categories.storage_condition_id', '=', 'storage_conditions.id')
             ->where('standard_imports.id', $id)
             ->select(
                 'standard_imports.*',
                 'standard_categories.code as category_code',
+                'standard_categories.cas_no as category_cas_no',
+                'standard_names.cas_no as name_cas_no',
                 'standard_names.name as item_name',
+                'dept_storage.name as department_storage',
+                'storage_conditions.name as category_storage',
                 'manufacturers.name as manufacturer_name',
                 'deparments.name as department_name',
                 'source.code as source_code',
@@ -318,8 +324,12 @@ class LotReportController extends Controller
             ->first();
     }
 
-    /** Hai cột thông tin phiếu chất chuẩn: [nhãn tiếng Việt, tiếng Anh, giá trị], đúng các ô của phiếu giấy QC/F/051. */
-    private function standardInfo($import, array $totals, string $unit): array
+    /*
+     | Hai khung thông tin [tiêu đề Việt, tiêu đề Anh, các dòng [nhãn Việt, nhãn Anh, giá trị]].
+     | Khung trái là mặt hàng (danh mục), khung phải là lô nhập.
+     */
+
+    private function standardInfo($import, string $unit): array
     {
         $group = collect(config('standard.groups'))->firstWhere('code', $import->group_code);
         $packaging = DB::table('standard_exports')
@@ -330,29 +340,39 @@ class LotReportController extends Controller
             ->value('specification');
 
         return [
-            'left' => [
-                ['Tên', 'Name', $import->item_name],
-                ['Loại chuẩn', 'Type of Standard', $group['short'] ?? $import->group_code],
-                ['Số lô', 'Batch', $import->batch_no],
+            ['Thông tin chất chuẩn', 'Standard information', [
+                ['Mã danh mục', 'Catalog No.', $import->category_code],
+                ['Số CAS', 'CAS No.', $import->category_cas_no ?: $import->name_cas_no],
+                ['Loại chuẩn', 'Type of standard', $group ? $group['short'].' - '.$group['name'] : $import->group_code],
+                ['Nguồn gốc', 'Origin', $import->manufacturer_name],
                 ['Hàm lượng', 'Content/Potency', $import->potency],
-                ['Nước/Mất khối lượng do sấy', 'Water/LOD', $import->moisture],
-                ['Qui cách', 'Packaging', $packaging ?: trim($this->number($import->amount).' '.$unit)],
-            ],
-            'right' => [
-                ['Mã ống chuẩn', 'RS vial ID', $import->code],
+                ['Nước/Mất KL do sấy', 'Water/LOD', $import->moisture],
+                ['Điều kiện bảo quản', 'Storage condition', $import->department_storage ?: $import->category_storage],
+                ['Bộ phận', 'Department', $import->department_name],
+            ]],
+            ['Thông tin lô nhập', 'Receipt information', [
+                ['Số lô', 'Batch No.', $import->batch_no],
                 ['Số phiếu KN', 'Certificate No.', $import->coa_no],
-                ['Hạn sử dụng', 'Expiry Date', $this->date($import->expired_date)],
-                ['Tổng lượng nhập', 'Total of Imported', $this->qty($totals['in'], $unit)],
-                ['Tổng lượng xuất', 'Total of exported', $this->qty($totals['out'], $unit)],
-                ['Tồn', 'Inventory', $this->qty($totals['stock'], $unit)],
-            ],
+                ['Qui cách', 'Packaging', $packaging ?: trim($this->number($import->amount).' '.$unit)],
+                ['Ngày nhập', 'Received date', $this->date($import->imported_date)],
+                ['Hạn sử dụng', 'Expiry date', $this->standardExpiry($import)],
+                ['Hạn dùng nội bộ', 'Internal expiry date', $this->date($import->internal_expired_date)],
+                ['Vị trí lưu trữ', 'Storage location', $this->location($import->location_id)],
+                ['Kiểm tra nhập kho', 'Receiving check', $this->checkResult($import)],
+            ]],
         ];
     }
 
-    /*
-     | Mẫu register: hai khung thông tin [tiêu đề Việt, tiêu đề Anh, các dòng [nhãn Việt, nhãn Anh, giá trị]].
-     | Khung trái là mặt hàng (danh mục), khung phải là lô nhập.
-     */
+    /** Chuẩn chưa có hạn cố định thì ghi "Check online"; hạn retest ghi kèm loại hạn. */
+    private function standardExpiry($import): string
+    {
+        if (! $import->expired_date) {
+            return in_array($import->expiry_type, ['check online', 'undetermined', 'unlimited'], true)
+                ? 'Chưa xác định (Check online)' : self::NA;
+        }
+
+        return $this->date($import->expired_date).($import->expiry_type === 'retest' ? ' (Retest)' : '');
+    }
 
     private function chemicalInfo($import, string $unit): array
     {
@@ -516,7 +536,6 @@ class LotReportController extends Controller
             (string) $import->imported_date,
             'Nhập',
             (float) $import->amount,
-            $kind === 'standard' ? $this->standardPurpose(null, null, null) : [],
             $this->person($import->imported_by ?: $import->created_by),
             implode('; ', $remark),
             [
@@ -537,9 +556,8 @@ class LotReportController extends Controller
                 (string) $row->balancing_at,
                 'Cân đối',
                 (float) $row->balancing_amount,
-                [['Mục đích', 'Purpose', 'Cân đối số lượng nhập']],
                 $this->person($row->balancing_by),
-                null,
+                $kind === 'standard' ? 'Cân đối số lượng nhập' : null,
                 ['purpose' => 'Cân đối số lượng nhập']
             ))
             ->all();
@@ -561,13 +579,13 @@ class LotReportController extends Controller
                 (string) $row->created_at,
                 $this->exportLabel($row->type),
                 -abs((float) $row->amount),
-                match ($row->type) {
-                    'cancel' => [['Lý do', 'Reason', $row->reason]],
-                    'transfer_out' => [['Phòng nhận', 'To department', $row->to_department]],
-                    default => $this->standardPurpose($row->testing, $row->product_name, $row->batch_no),
-                },
                 $this->person($row->created_by),
-                $row->type === 'export' ? $row->reason : null
+                $row->type === 'transfer_out' ? $this->transferTo($row->to_department) : $row->reason,
+                [
+                    'testing' => $row->testing,
+                    'sample' => $row->product_name,
+                    'sample_batch' => $row->batch_no,
+                ]
             ))
             ->all();
     }
@@ -593,7 +611,6 @@ class LotReportController extends Controller
                     $row->exported_date.' '.$time,
                     $this->exportLabel($row->type),
                     -(float) $row->amount,
-                    [],
                     $this->person($row->exported_by ?: $row->created_by),
                     null,
                     [
@@ -663,7 +680,6 @@ class LotReportController extends Controller
                     (string) $row->created_at,
                     $this->exportLabel($row->type),
                     -(float) $row->amount,
-                    [],
                     $this->person($row->used_by ?: $row->created_by),
                     $row->checked_by ? 'Người kiểm tra: '.$this->person($row->checked_by) : null,
                     [
@@ -681,15 +697,6 @@ class LotReportController extends Controller
         return 'Chuyển đến '.($department ?: 'phòng khác');
     }
 
-    private function standardPurpose(?string $testing, ?string $sample, ?string $batch): array
-    {
-        return [
-            ['Chỉ tiêu', 'Test', $testing],
-            ['Tên mẫu', 'Sample Name', $sample],
-            ['Số lô', 'Sample Batch No.', $batch],
-        ];
-    }
-
     private function exportLabel(?string $type): string
     {
         return match ($type) {
@@ -704,10 +711,9 @@ class LotReportController extends Controller
      * Một dòng bảng theo dõi. signed > 0 là cộng tồn, < 0 là trừ tồn; cột Số lượng in trị
      * tuyệt đối (dòng Cân đối giữ dấu để thấy điều chỉnh tăng / giảm).
      *
-     * $purpose là các ô "Mục đích" của phiếu chất chuẩn; $cells là giá trị theo cột (COLUMNS)
-     * của mẫu register.
+     * $cells là giá trị các cột riêng của từng loại hàng (COLUMNS).
      */
-    private function row(string $metric, string $at, string $label, float $signed, array $purpose, ?string $user, ?string $remark, array $cells = []): array
+    private function row(string $metric, string $at, string $label, float $signed, ?string $user, ?string $remark, array $cells = []): array
     {
         $at = trim($at);
 
@@ -717,14 +723,11 @@ class LotReportController extends Controller
             'date' => $this->date($at),
             'label' => $label,
             'signed' => $signed,
-            'tone' => $metric === 'balanced' ? 'balanced' : ($signed < 0 ? 'out' : 'in'),
             'amount' => ($metric === 'balanced' && $signed > 0 ? '+' : '')
                 .$this->number($metric === 'balanced' ? $signed : abs($signed)),
-            'purpose' => array_map(fn ($pair) => [$pair[0], $pair[1], $this->text($pair[2])], $purpose),
             'user' => $this->text($user),
             'remark' => $this->text($remark),
-            'cells' => array_map(fn ($value) => $this->text($value), $cells),
-        ];
+        ] + array_map(fn ($value) => $this->text($value), $cells);
     }
 
     private function sortByTime(array $rows): array
@@ -763,10 +766,5 @@ class LotReportController extends Controller
         $text = rtrim(rtrim(number_format($value, 4, ',', '.'), '0'), ',');
 
         return $text;
-    }
-
-    private function qty(string $number, string $unit): string
-    {
-        return trim($number.' '.$unit);
     }
 }

@@ -42,6 +42,8 @@ use Illuminate\Validation\Rule;
  */
 class MaterialInventoryController extends Controller
 {
+    use \App\Http\Controllers\Concerns\ImportExportStockReport;
+
     private const NEAR_EXPIRY_DAYS = 30;
 
     private const EXPIRING_SOON_MONTHS = 6;
@@ -112,6 +114,18 @@ class MaterialInventoryController extends Controller
             'lowStockPercent' => (int) round(self::LOW_STOCK_RATIO * 100),
             'balancingMaxPercent' => MaterialBalancingLimit::percent(),
         ]);
+    }
+
+    /** Khai báo riêng của Báo cáo nhập xuất tồn - xem Concerns\ImportExportStockReport. */
+    private function reportConfig(): array
+    {
+        return [
+            'module' => 'material',
+            'noun' => 'vật tư',
+            'name' => 'material_name',
+            'sub' => fn ($row) => implode(' · ', array_filter([$row->manufacturer_short_name, $row->technical_specification])),
+            'labels' => ['used' => 'Sử dụng trong kỳ', 'cancelled' => 'Cách ly / Huỷ trong kỳ'],
+        ];
     }
 
     /** Mốc lọc của tab "Cận hạn dùng" kèm ngày chặn (Y-m-d) tính từ hôm nay. */
@@ -542,7 +556,7 @@ class MaterialInventoryController extends Controller
      |  TÍNH TỒN
      ========================================================== */
 
-    private function stockByCode(int $departmentId, string $from, string $to)
+    private function stockByCode(int $departmentId, string $from, string $to, bool $movedOnly = true)
     {
         $used = $this->usedByImport($departmentId, $from, $to);
         $balanced = $this->balancedByImport($departmentId, $from, $to);
@@ -659,7 +673,7 @@ class MaterialInventoryController extends Controller
 
                 return $row;
             })
-            ->filter(fn ($row) => $this->movedInPeriod($row))
+            ->filter(fn ($row) => ! $movedOnly || $this->movedInPeriod($row))
             ->values()
             ->pipe(fn ($rows) => $this->withGroupTotals($rows));
     }
