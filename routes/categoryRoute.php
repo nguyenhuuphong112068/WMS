@@ -72,9 +72,11 @@ Route::prefix('/category')
         // Cấu hình riêng của từng phòng ban cho vật tư dùng chung - không có bước duyệt,
         // phòng nào tự khai của phòng đó.
         //
-        // Không có route hiển thị: nội dung nằm ở tab "Vật Tư Của Phòng" của trang
+        // Không có route hiển thị (trừ trang in report): nội dung nằm ở tab "Vật Tư Của Phòng" của trang
         // /category/materialCategory, các thao tác bên dưới gọi từ chính tab đó.
         Route::prefix('/departmentMaterial')->name('departmentMaterial.')->controller(DepartmentMaterialController::class)->group(function () {
+            // Báo cáo danh mục vật tư của phòng (trang in, lọc / chia nhóm theo phân loại)
+            Route::get('report', 'report')->name('report');
             Route::post('store', 'store')->name('store');
             Route::post('update', 'update')->name('update');
             Route::post('deActive', 'deActive')->name('deActive');
@@ -85,6 +87,8 @@ Route::prefix('/category')
         // VPP - nhân bản từ nhóm /departmentMaterial (module VPP tách khỏi Vật Tư, bộ bảng vpp_*)
         // VPP Của Phòng: dòng do hệ thống tạo theo danh mục chung (DepartmentVpp::syncRows) - chỉ sửa
         Route::prefix('/departmentVpp')->name('departmentVpp.')->controller(DepartmentVppController::class)->group(function () {
+            // Báo cáo danh mục VPP của phòng (trang in, lọc / chia nhóm theo phân loại)
+            Route::get('report', 'report')->name('report');
             Route::post('update', 'update')->name('update');
             // "Đề nghị dự trù VPP" từ tab VPP Của Phòng - hiện ở tab Dự Trù VPP
             Route::post('watchlistRemember', 'watchlistRemember')->name('watchlistRemember');
@@ -149,6 +153,8 @@ Route::prefix('/category')
         // Không có route hiển thị: nội dung nằm ở tab "Hoá Chất Của Phòng" của trang
         // /category/chemicalCategory, các thao tác bên dưới gọi từ chính tab đó.
         Route::prefix('/departmentChemical')->name('departmentChemical.')->controller(DepartmentChemicalController::class)->group(function () {
+            // Báo cáo danh mục hoá chất của phòng (trang in, lọc / chia nhóm theo phân loại)
+            Route::get('report', 'report')->name('report');
             Route::post('store', 'store')->name('store');
             Route::post('update', 'update')->name('update');
             Route::post('deActive', 'deActive')->name('deActive');
@@ -179,6 +185,8 @@ Route::prefix('/category')
         // Không có route hiển thị: nội dung nằm ở tab "Chất Chuẩn Của Phòng" của trang
         // /category/standardCategory, các thao tác bên dưới gọi từ chính tab đó.
         Route::prefix('/departmentStandard')->name('departmentStandard.')->controller(DepartmentStandardController::class)->group(function () {
+            // Báo cáo danh mục chất chuẩn của phòng (trang in, lọc / chia nhóm theo phân loại)
+            Route::get('report', 'report')->name('report');
             Route::post('store', 'store')->name('store');
             Route::post('update', 'update')->name('update');
             Route::post('deActive', 'deActive')->name('deActive');

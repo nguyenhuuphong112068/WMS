@@ -2,11 +2,14 @@
 
 namespace App\Http\Controllers\Pages\Category;
 
+use App\Http\Controllers\Concerns\DepartmentCategoryReport;
 use App\Http\Controllers\Concerns\RequiresChangeReason;
 use App\Http\Controllers\Concerns\StoresBatchItems;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Pages\AuditTrail\AuditTrialController;
+use App\Support\AccessLegacyCode;
 use App\Support\CategoryUnitConversion;
+use App\Support\ChemicalClassification;
 use App\Support\ChemicalCompatibility;
 use App\Support\DepartmentChemical;
 use Illuminate\Http\Request;
@@ -39,6 +42,7 @@ use Illuminate\Validation\Rule;
  */
 class DepartmentChemicalController extends Controller
 {
+    use DepartmentCategoryReport;
     use RequiresChangeReason;
     use StoresBatchItems;
 
@@ -419,6 +423,63 @@ class DepartmentChemicalController extends Controller
     private function backToTab()
     {
         return redirect()->back()->with('activeTab', 'department');
+    }
+
+    /** Khai báo riêng của trang in danh mục phòng - xem Concerns\DepartmentCategoryReport. */
+    private function reportConfig(int $departmentId): array
+    {
+        // Điều kiện bảo quản / hạn dùng đang có hiệu lực: phòng khai riêng, không khai thì theo danh mục
+        $rows = DepartmentChemical::rowsOfDepartment($departmentId)->each(function ($row) {
+            $row->storage = $row->storage_condition_name ?? $row->category_storage_condition_name;
+        });
+        $codes = ChemicalClassification::codesByCategory();
+        $accessCodes = AccessLegacyCode::byChemicalCategory();
+
+        return [
+            'module' => 'chemical',
+            'noun' => 'hoá chất',
+            'rows' => $rows,
+            'criteria' => [
+                'nd24' => [
+                    'label' => 'Phụ lục / Nhóm hoá chất',
+                    'options' => collect(ChemicalClassification::labels())->map(fn ($name, $code) => $code.' - '.$name)->all()
+                        + ['none' => 'Chưa phân loại'],
+                ],
+                'special' => ['label' => ChemicalClassification::SPECIAL_CONTROL_LABEL, 'options' => ['yes' => 'Có', 'no' => 'Không']],
+                'storage' => $this->reportStorageCriterion($rows->pluck('storage')),
+            ],
+            'columns' => [
+                'cas' => ['label' => 'Số CAS', 'width' => 21],
+                'maker' => ['label' => 'Nhà sản xuất', 'width' => 23],
+                'unit' => ['label' => 'Đơn vị', 'width' => 13, 'class' => 'mid'],
+                'density' => ['label' => 'Tỉ trọng d (g/ml)', 'width' => 14, 'class' => 'num'],
+                'class' => ['label' => 'Phân loại', 'width' => 20],
+                'shelf' => ['label' => 'Hạn dùng nội bộ (tháng)', 'width' => 17, 'class' => 'mid'],
+                'min' => ['label' => 'Tồn tối thiểu', 'width' => 14, 'class' => 'num'],
+                'max' => ['label' => 'Tồn tối đa', 'width' => 14, 'class' => 'num'],
+                'locations' => ['label' => 'Định khu', 'width' => 28],
+                'storage' => ['label' => 'Điều kiện bảo quản', 'width' => 30],
+            ],
+            'row' => function ($row) use ($codes, $accessCodes) {
+                $groups = $codes[$row->category_id] ?? [];
+                $special = ChemicalClassification::isSpecialControl($groups);
+
+                return [
+                    'name' => $row->chem_name,
+                    'sub' => $row->category_type,
+                    'criteria' => ['nd24' => $groups, 'special' => [$special ? 'yes' : 'no'], 'storage' => array_filter([$row->storage])],
+                    'cells' => [
+                        'cas' => preg_split('/\s*[,;]\s*/', (string) $row->cas_no, -1, PREG_SPLIT_NO_EMPTY),
+                        'density' => $row->category_density === null ? '' : rtrim(rtrim($row->category_density, '0'), '.'),
+                        'class' => implode(', ', $groups),
+                        'shelf' => ($row->shelf_life_months ?? $row->category_shelf_life_months) ?: '',
+                        'storage' => $row->storage,
+                    ],
+                    // Chữ có trên bảng nhưng không in ra báo cáo, chỉ để ô Tìm kiếm dò ra cùng số dòng
+                    'search' => [$special ? 'Kiểm soát đặc biệt' : '', $accessCodes[$row->category_id] ?? []],
+                ];
+            },
+        ];
     }
 
     private function departmentId(): int

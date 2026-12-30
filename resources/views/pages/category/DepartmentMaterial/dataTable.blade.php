@@ -20,6 +20,13 @@
                     </button>
                 @endperm
 
+                @include('pages.category.shared.departmentReportButton', [
+                    'reportRoute' => $mdRoute . 'report',
+                    'reportTable' => 'dmTable',
+                    'reportNoun' => 'vật tư',
+                    'reportFilters' => ['class' => 'dmClassFilter', 'maker' => 'dmMakerFilter', 'zone' => 'dmZoneFilter', 'stock' => 'dmStockFilter', 'status' => 'dmStatusFilter'],
+                ])
+
                 <div class="dm-filter">
                     <label for="dmClassFilter"><i class="fas fa-filter mr-1"></i> Phân loại</label>
                     <select id="dmClassFilter" class="form-control form-control-sm dm-filter-select" multiple

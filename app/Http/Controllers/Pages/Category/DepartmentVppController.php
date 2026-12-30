@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers\Pages\Category;
 
+use App\Http\Controllers\Concerns\DepartmentCategoryReport;
 use App\Http\Controllers\Concerns\RequiresChangeReason;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Pages\AuditTrail\AuditTrialController;
 use App\Support\DepartmentVpp;
+use App\Support\VppClassification;
 use App\Support\VppWatchlist;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -37,6 +39,7 @@ use Illuminate\Validation\Rule;
  */
 class DepartmentVppController extends Controller
 {
+    use DepartmentCategoryReport;
     use RequiresChangeReason;
 
     private const TABLE = 'vpp_department_categories';
@@ -241,6 +244,39 @@ class DepartmentVppController extends Controller
     private function backToTab()
     {
         return redirect()->back()->with('activeTab', 'department');
+    }
+
+    /** Khai báo riêng của trang in danh mục phòng - xem Concerns\DepartmentCategoryReport. */
+    private function reportConfig(int $departmentId): array
+    {
+        $rows = DepartmentVpp::rowsOfDepartment($departmentId);
+
+        return [
+            'module' => 'vpp',
+            'noun' => 'VPP',
+            'rows' => $rows,
+            'criteria' => ['dept' => $this->reportDepartmentCriterion($rows)]
+                + $this->reportFormCriteria(VppClassification::formGroups()),
+            'columns' => [
+                'group' => ['label' => 'Nhóm mua hàng', 'width' => 40],
+                'class' => ['label' => 'Phân loại của phòng', 'width' => 38],
+                'unit' => ['label' => 'Đơn vị', 'width' => 15, 'class' => 'mid'],
+                'min' => ['label' => 'Tồn tối thiểu', 'width' => 14, 'class' => 'num'],
+                'max' => ['label' => 'Tồn tối đa', 'width' => 14, 'class' => 'num'],
+                'locations' => ['label' => 'Định khu', 'width' => 28],
+            ],
+            'row' => fn ($row) => [
+                'name' => $row->material_name,
+                // Dòng phòng không khoá riêng: tình trạng đi theo mã ở danh mục chung
+                'active' => $row->category_status_id != 0,
+                'criteria' => ['dept' => array_filter([$row->classification_id])]
+                    + $this->reportKeys(VppClassification::filterKeys($row->category_classification)),
+                'cells' => [
+                    'group' => implode(', ', array_column(VppClassification::chips($row->category_classification), 'short')),
+                    'class' => $row->classification_name,
+                ],
+            ],
+        ];
     }
 
     private function departmentId(): int

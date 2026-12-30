@@ -40,12 +40,20 @@
     <div class="card-body">
 
         <div class="md-toolbar">
-            @perm('category_standard_dept_manage')
-                <button type="button" class="btn btn-primary btn-md-create" data-modal="#dsCreateModal">
-                    <i class="fas fa-plus mr-1"></i> Thêm mới chất chuẩn phòng
-                </button>
-            @endperm
-
+            <div class="d-flex flex-wrap align-items-center" style="gap: 10px">
+                @perm('category_standard_dept_manage')
+                    <button type="button" class="btn btn-primary btn-md-create" data-modal="#dsCreateModal">
+                        <i class="fas fa-plus mr-1"></i> Thêm mới chất chuẩn phòng
+                    </button>
+                @endperm
+                @include('pages.category.shared.departmentReportButton', [
+                    'reportRoute' => $mdRoute . 'report',
+                    'reportTable' => 'dsTable',
+                    'reportNoun' => 'chất chuẩn',
+                    'reportFilters' => ['class' => 'sgrSelect-dsTable'],
+                    'reportClass' => 'type',
+                ])
+            </div>
         </div>
 
         @include('pages.shared.standardGroupFilter', ['sgrTarget' => 'dsTable'])

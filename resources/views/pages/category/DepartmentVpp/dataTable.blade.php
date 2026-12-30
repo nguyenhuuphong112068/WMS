@@ -11,6 +11,12 @@
 
         <div class="md-toolbar">
             <div class="d-flex align-items-center flex-wrap" style="gap: 10px">
+                @include('pages.category.shared.departmentReportButton', [
+                    'reportRoute' => $mdRoute . 'report',
+                    'reportTable' => 'dmTable',
+                    'reportNoun' => 'VPP',
+                    'reportFilters' => ['class' => 'dmClassFilter', 'zone' => 'dmZoneFilter', 'stock' => 'dmStockFilter', 'status' => 'dmStatusFilter'],
+                ])
 
                 <div class="dm-filter">
                     <label for="dmClassFilter"><i class="fas fa-filter mr-1"></i> Phân loại</label>

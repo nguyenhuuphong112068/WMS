@@ -2,11 +2,16 @@
 
 namespace App\Http\Controllers\Pages\Category;
 
+use App\Http\Controllers\Concerns\DepartmentCategoryReport;
 use App\Http\Controllers\Concerns\RequiresChangeReason;
 use App\Http\Controllers\Concerns\StoresBatchItems;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Pages\AuditTrail\AuditTrialController;
+use App\Support\AccessLegacyCode;
+use App\Support\CategoryLookup;
 use App\Support\CategoryUnitConversion;
+use App\Support\DepartmentStandard;
+use App\Support\StandardCode;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -39,6 +44,7 @@ use Illuminate\Validation\Rule;
  */
 class DepartmentStandardController extends Controller
 {
+    use DepartmentCategoryReport;
     use RequiresChangeReason;
     use StoresBatchItems;
 
@@ -348,6 +354,59 @@ class DepartmentStandardController extends Controller
     private function backToTab()
     {
         return redirect()->back()->with('activeTab', 'department');
+    }
+
+    /** Khai báo riêng của trang in danh mục phòng - xem Concerns\DepartmentCategoryReport. */
+    private function reportConfig(int $departmentId): array
+    {
+        // Chất chuẩn mỗi dòng một định khu: đưa về cùng dạng danh sách với các loại hàng khác
+        $rows = DepartmentStandard::rowsOfDepartment($departmentId)->each(function ($row) {
+            $row->locations = $row->location_code
+                ? [(object) ['code' => $row->location_code, 'label' => CategoryLookup::locationLabel($row, 'location_code')]]
+                : [];
+        });
+        $accessCodes = AccessLegacyCode::byStandardCategory();
+
+        return [
+            'module' => 'standard',
+            'noun' => 'chất chuẩn',
+            'rows' => $rows,
+            'criteria' => [
+                'type' => [
+                    'label' => 'Phân nhóm chuẩn',
+                    'options' => array_map(fn ($group) => $group['short'].' - '.$group['name'], config('standard.groups'))
+                        + ['none' => 'Chưa phân nhóm'],
+                ],
+                'storage' => $this->reportStorageCriterion($rows->pluck('storage_condition_name')),
+            ],
+            'columns' => [
+                'maker' => ['label' => 'Nguồn gốc / NSX', 'width' => 32],
+                'cas' => ['label' => 'Số CAS', 'width' => 24],
+                'unit' => ['label' => 'Đơn vị', 'width' => 13, 'class' => 'mid'],
+                'class' => ['label' => 'Phân nhóm chuẩn', 'width' => 24],
+                'shelf' => ['label' => 'Hạn dùng nội bộ (tháng)', 'width' => 17, 'class' => 'mid'],
+                'min' => ['label' => 'Tồn tối thiểu', 'width' => 14, 'class' => 'num'],
+                'max' => ['label' => 'Tồn tối đa', 'width' => 14, 'class' => 'num'],
+                'locations' => ['label' => 'Định khu', 'width' => 28],
+                'storage' => ['label' => 'Điều kiện bảo quản', 'width' => 32],
+            ],
+            'row' => function ($row) use ($accessCodes) {
+                $groups = StandardCode::decodeGroups($row->groups);
+
+                return [
+                    'name' => $row->standard_name,
+                    'criteria' => ['type' => $groups, 'storage' => array_filter([$row->storage_condition_name])],
+                    'cells' => [
+                        'cas' => $row->cas_no,
+                        'class' => implode(', ', array_map(fn ($key) => config('standard.groups')[$key]['short'], $groups)),
+                        'shelf' => ($row->shelf_life_months ?? $row->category_shelf_life_months) ?: '',
+                        'storage' => $row->storage_condition_name,
+                    ],
+                    // Nhãn "CAS:" và mã cũ có trên bảng nhưng không in ra báo cáo, chỉ để ô Tìm kiếm dò ra cùng số dòng
+                    'search' => [$row->cas_no ? 'CAS:' : '', $accessCodes[$row->category_id] ?? []],
+                ];
+            },
+        ];
     }
 
     private function departmentId(): int

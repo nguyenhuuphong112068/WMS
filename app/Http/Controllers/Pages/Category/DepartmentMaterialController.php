@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Pages\Category;
 
+use App\Http\Controllers\Concerns\DepartmentCategoryReport;
 use App\Http\Controllers\Concerns\RequiresChangeReason;
 use App\Http\Controllers\Concerns\StoresBatchItems;
 use App\Http\Controllers\Controller;
@@ -43,6 +44,7 @@ use Illuminate\Validation\Rule;
  */
 class DepartmentMaterialController extends Controller
 {
+    use DepartmentCategoryReport;
     use RequiresChangeReason;
     use StoresBatchItems;
 
@@ -418,6 +420,45 @@ class DepartmentMaterialController extends Controller
     private function backToTab()
     {
         return redirect()->back()->with('activeTab', 'department');
+    }
+
+    /** Khai báo riêng của trang in danh mục phòng - xem Concerns\DepartmentCategoryReport. */
+    private function reportConfig(int $departmentId): array
+    {
+        $rows = DepartmentMaterial::rowsOfDepartment($departmentId);
+
+        return [
+            'module' => 'material',
+            'noun' => 'vật tư',
+            'rows' => $rows,
+            'criteria' => ['dept' => $this->reportDepartmentCriterion($rows)]
+                + $this->reportFormCriteria(MaterialClassification::departmentFormGroups())
+                + $this->reportFormCriteria(MaterialClassification::formGroups()),
+            'columns' => [
+                'maker' => ['label' => 'Nhà sản xuất', 'width' => 24],
+                'part' => ['label' => 'Part Number', 'width' => 27],
+                'spec' => ['label' => 'Thông tin kỹ thuật', 'width' => 44],
+                'class' => ['label' => 'Phân loại', 'width' => 25],
+                'unit' => ['label' => 'Đơn vị', 'width' => 13, 'class' => 'mid'],
+                'min' => ['label' => 'Tồn tối thiểu', 'width' => 14, 'class' => 'num'],
+                'max' => ['label' => 'Tồn tối đa', 'width' => 14, 'class' => 'num'],
+                'locations' => ['label' => 'Định khu', 'width' => 28],
+            ],
+            'row' => fn ($row) => [
+                'name' => $row->material_name,
+                'criteria' => ['dept' => array_filter([$row->classification_id])]
+                    + $this->reportKeys(MaterialClassification::departmentFilterKeys($row).' '
+                        .MaterialClassification::filterKeys($row->category_classification, $row->category_purchasing_department)),
+                'cells' => [
+                    'part' => $row->category_part_number,
+                    'spec' => $row->category_technical_specification,
+                    'class' => implode(', ', array_filter([
+                        $row->classification_name,
+                        ...array_column(MaterialClassification::departmentChips($row), 'short'),
+                    ])),
+                ],
+            ],
+        ];
     }
 
     private function departmentId(): int

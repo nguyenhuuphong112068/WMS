@@ -107,6 +107,13 @@
                         <i class="fas fa-plus mr-1"></i> Khai hoá chất
                     </button>
                 @endperm
+                @include('pages.category.shared.departmentReportButton', [
+                    'reportRoute' => $mdRoute . 'report',
+                    'reportTable' => 'dcTable',
+                    'reportNoun' => 'hoá chất',
+                    'reportFilters' => ['class' => 'clsSelect-dcTable'],
+                    'reportClass' => 'nd24',
+                ])
                 <button type="button" class="btn btn-outline-primary" data-toggle="modal"
                     data-target="#classifyGuideModal">
                     <i class="fas fa-info-circle mr-1"></i> Chú thích Phụ lục &amp; Nhóm

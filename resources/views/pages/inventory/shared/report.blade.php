@@ -431,7 +431,7 @@
                             <th style="width: 15mm">{{ $labels[$kind] }}</th>
                         @endforeach
                         <th style="width: 17mm">Tồn cuối kỳ</th>
-                        <th style="width: 19mm">Hạn gần nhất</th>
+                        <th style="width: 19mm" title="Hạn dùng gần nhất trong các mã còn tồn">Hạn dùng</th>
                     </tr>
                 </thead>
                 <tbody>
