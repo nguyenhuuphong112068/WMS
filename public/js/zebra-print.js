@@ -176,6 +176,7 @@
      *   widthMm, heightMm,            kích thước KHUNG nhãn (nội dung)
      *   mediaWidthMm, mediaHeightMm,  kích thước CUỘN nhãn thực (mặc định = khung);
      *                                 lớn hơn khung thì khung được canh giữa tem
+     *   marginTopMm,                  lề trên của khung (mặc định canh giữa theo chiều cao)
      *   dpi=203, copies=1, threshold=180
      * }
      */
@@ -220,6 +221,11 @@
             g.mediaWDots = mediaWDots;
             g.mediaHDots = mediaHDots;
 
+            var spareY = mediaHDots - g.heightDots;
+            g.offsetYDots = opts.marginTopMm == null
+                ? Math.round(spareY / 2)
+                : Math.min(spareY, Math.max(0, mmToDots(opts.marginTopMm, dpi)));
+
             return g;
         }).catch(function (e) {
             if (host.parentNode) document.body.removeChild(host);
@@ -233,7 +239,7 @@
 
         return elementToGraphic(element, opts).then(function (g) {
             var offsetX = Math.max(0, Math.round((g.mediaWDots - g.widthDots) / 2));
-            var offsetY = Math.max(0, Math.round((g.mediaHDots - g.heightDots) / 2));
+            var offsetY = g.offsetYDots;
 
             return [
                 '^XA',
@@ -277,6 +283,7 @@
             body.append('height', g.heightDots);
             body.append('media_width', g.mediaWDots);
             body.append('media_height', g.mediaHDots);
+            body.append('offset_y', g.offsetYDots);
             body.append('hex', g.hex);
 
             return fetch(opts.device.printUrl, {

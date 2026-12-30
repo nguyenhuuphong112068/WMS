@@ -17,6 +17,7 @@
     $lblHeight = $label['height_mm'];
     $mediaW = $label['media_width_mm'] ?? $lblWidth;
     $mediaH = $label['media_height_mm'] ?? $lblHeight;
+    $marginTop = $label['margin_top_mm'] ?? ($mediaH - $lblHeight) / 2;
 
     // $qrSize = cạnh phần MÃ QR (mm), chưa tính vùng trắng. Bề rộng ảnh SVG phải cộng
     // thêm viền để phần mã in ra đúng $qrSize mm dù QR bao nhiêu module.
@@ -296,7 +297,7 @@
                 margin: 0;
             }
 
-            /* Giấy = khổ cuộn tem; khung canh giữa -> lề trắng đều (tem - khung) / 2 */
+            /* Giấy = khổ cuộn tem; khung canh giữa theo bề ngang, lề trên theo margin_top_mm */
             html, body {
                 width: {{ $mediaW }}mm;
                 height: {{ $mediaH }}mm;
@@ -304,7 +305,7 @@
             }
 
             .label {
-                margin: {{ ($mediaH - $lblHeight) / 2 }}mm {{ ($mediaW - $lblWidth) / 2 }}mm;
+                margin: {{ $marginTop }}mm {{ ($mediaW - $lblWidth) / 2 }}mm {{ $mediaH - $lblHeight - $marginTop }}mm;
                 box-shadow: none;
             }
         }
@@ -322,6 +323,7 @@
         'lblHeight' => $lblHeight,
         'mediaW' => $mediaW,
         'mediaH' => $mediaH,
+        'marginTop' => $marginTop,
         'dpi' => $label['dpi'] ?? 203,
     ])
 

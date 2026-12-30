@@ -31,6 +31,7 @@ class LabelPrinterController extends Controller
             'height' => ['required', 'integer', 'min:1'],
             'media_width' => ['required', 'integer', 'min:1'],
             'media_height' => ['required', 'integer', 'min:1'],
+            'offset_y' => ['nullable', 'integer', 'min:0'],
             'hex' => ['required', 'string'],
         ]);
 

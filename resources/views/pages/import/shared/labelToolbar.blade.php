@@ -33,6 +33,7 @@
 |   $maxCopies   số nhãn tối đa cho một lần in
 |   $lblWidth    chiều rộng nhãn (mm)
 |   $lblHeight   chiều cao nhãn (mm)
+|   $marginTop   (tuỳ chọn) lề trên của khung trên cuộn tem (mm), mặc định canh giữa
 |   $dpi         (tuỳ chọn) độ phân giải đầu in Zebra, mặc định 203
 |   $printerNote (tuỳ chọn) câu nhắc thêm về máy in
 --}}
@@ -41,6 +42,7 @@
     $lblDpi = $dpi ?? 203;
     $lblMediaW = $mediaW ?? $lblWidth;
     $lblMediaH = $mediaH ?? $lblHeight;
+    $lblMarginTop = $marginTop ?? ($lblMediaH - $lblHeight) / 2;
     $lblBatch = (bool) ($batch ?? false);
 
     // Máy in mạng của phòng ban đang chọn - không đưa IP máy in ra trình duyệt
@@ -406,6 +408,12 @@
             display: none !important;
         }
 
+        /* Không khoá chiều cao trang: lề trên của nhãn đẩy body xuống, cao đúng khổ tem là
+           tràn thêm một tem trắng khi in 1 nhãn */
+        html, body {
+            height: auto !important;
+        }
+
         #labelStack .label {
             page-break-after: always;
             break-after: page;
@@ -477,7 +485,7 @@
     <p class="note">
         Khung nhãn {{ $lblWidth }}x{{ $lblHeight }}mm @ {{ $lblDpi }} dpi.
         @if ($lblMediaW != $lblWidth || $lblMediaH != $lblHeight)
-            Khung canh giữa cuộn tem {{ $lblMediaW }}x{{ $lblMediaH }}mm.
+            Cuộn tem {{ $lblMediaW }}x{{ $lblMediaH }}mm, lề trên {{ $lblMarginTop }}mm.
         @endif
         {{ $printerNote ?? '' }}
         <b>In ra máy Zebra</b>: gửi thẳng, không cần chỉnh gì. <b>In bằng trình duyệt</b>: trong hộp thoại
@@ -499,6 +507,7 @@
         var LBL_H = {{ (float) $lblHeight }};
         var MEDIA_W = {{ (float) $lblMediaW }};
         var MEDIA_H = {{ (float) $lblMediaH }};
+        var MARGIN_TOP = {{ isset($marginTop) ? (float) $marginTop : 'null' }};   // null = canh giữa tem
         var DPI = {{ (int) $lblDpi }};
         var PRINTER_KEY = 'wms.zebra.printerUid';
 
@@ -853,6 +862,7 @@
                 heightMm: LBL_H,
                 mediaWidthMm: MEDIA_W,
                 mediaHeightMm: MEDIA_H,
+                marginTopMm: MARGIN_TOP,
                 dpi: device.dpi || DPI,
                 copies: job.copies(),
                 token: TOKEN

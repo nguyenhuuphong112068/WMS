@@ -39,14 +39,16 @@ return [
 
     /*
      | NHÃN LOẠI BỎ - CHỜ HUỶ - in ở tab "Cách ly - Loại bỏ - Huỷ › Đã loại bỏ - chờ huỷ" của Sử Dụng
-     | Chất Chuẩn (pages.export.shared.quarantineLabel). Cùng khung với nhãn cấp phát vật tư: khung 58x38mm
-     | canh giữa cuộn tem 60x40mm.
+     | Chất Chuẩn (pages.export.shared.quarantineLabel). Cùng khung với nhãn cấp phát vật tư: khung 58x37.5mm
+     | trên cuộn tem 60x40mm, lề trên 1.5mm, ba cạnh còn lại 1mm.
      */
     'quarantine_label' => [
         'width_mm' => 58,
-        'height_mm' => 38,
+        'height_mm' => 37.5,
         'media_width_mm' => 60,
         'media_height_mm' => 40,
+        // Lề trên (mm), phần còn lại là lề dưới. Không khai thì canh giữa tem.
+        'margin_top_mm' => 1.5,
         'qr_size_mm' => 12,
         'dpi' => 300,
     ],

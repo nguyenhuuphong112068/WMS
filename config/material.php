@@ -131,12 +131,14 @@ return [
     'label' => [
         'sop_no' => 'QC-SOP-031',
         'form_no' => 'QC/F/106-03',
-        // Khung nhãn - nhỏ hơn cuộn tem, canh giữa nên chừa lề trắng đều 1mm.
+        // Khung nhãn - nhỏ hơn cuộn tem: lề trên 1.5mm, ba cạnh còn lại 1mm.
         'width_mm' => 58,
-        'height_mm' => 38,
+        'height_mm' => 37.5,
         // Khổ cuộn tem thực đang nạp trên máy in.
         'media_width_mm' => 60,
         'media_height_mm' => 40,
+        // Lề trên (mm), phần còn lại là lề dưới. Không khai thì canh giữa tem.
+        'margin_top_mm' => 1.5,
         // Cạnh phần MÃ QR (mm, chưa tính vùng trắng). QR Model 2, mức sửa lỗi Q,
         // nằm ở góc dưới bên phải nhãn, giữa QR có logo Stella. 12mm như nhãn hoá chất
         // (đã quét ổn) để nhường chỗ cho bảng thông tin.

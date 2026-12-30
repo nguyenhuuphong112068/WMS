@@ -2,7 +2,7 @@
 | NHẬP - IN NHÃN DÁN LÔ VẬT TƯ
 |
 | Trang in độc lập, KHÔNG dùng layout.master. Khung nhãn khai ở config/material.php,
-| in vào giữa cuộn tem thực (media_*_mm) nên chừa lề trắng đều ~1mm.
+| in lên cuộn tem thực (media_*_mm) có chừa lề trắng (lề trên margin_top_mm).
 |
 | Bố cục kẻ ô 3 tầng:
 |   1. TÊN VẬT TƯ (chữ to, canh giữa) - chia đều chiều cao còn lại với ô Mục đích, ô nào
@@ -30,6 +30,7 @@
     $lblHeight = $label['height_mm'];
     $mediaW = $label['media_width_mm'] ?? $lblWidth;
     $mediaH = $label['media_height_mm'] ?? $lblHeight;
+    $marginTop = $label['margin_top_mm'] ?? ($mediaH - $lblHeight) / 2;
 
     // $qrSize = cạnh phần MÃ QR (mm), chưa tính vùng trắng - cùng cho mọi nhãn
     $qrSize = $label['qr_size_mm'] ?? 16;
@@ -253,7 +254,7 @@
                 margin: 0;
             }
 
-            /* Giấy = khổ cuộn tem; khung canh giữa -> lề trắng đều (tem - khung) / 2 */
+            /* Giấy = khổ cuộn tem; khung canh giữa theo bề ngang, lề trên theo margin_top_mm */
             html, body {
                 width: {{ $mediaW }}mm;
                 height: {{ $mediaH }}mm;
@@ -261,7 +262,7 @@
             }
 
             .label {
-                margin: {{ ($mediaH - $lblHeight) / 2 }}mm {{ ($mediaW - $lblWidth) / 2 }}mm;
+                margin: {{ $marginTop }}mm {{ ($mediaW - $lblWidth) / 2 }}mm {{ $mediaH - $lblHeight - $marginTop }}mm;
                 box-shadow: none;
             }
         }
@@ -279,6 +280,7 @@
         'lblHeight' => $lblHeight,
         'mediaW' => $mediaW,
         'mediaH' => $mediaH,
+        'marginTop' => $marginTop,
         'dpi' => $label['dpi'] ?? 203,
     ])
 

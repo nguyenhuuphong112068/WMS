@@ -4,8 +4,8 @@
 | Bố cục: trên cùng là tên hoá chất (dài thì xuống dòng); dưới bên trái là mã QR, bên phải là
 | mã xuất nhập nằm trên định khu. Mã QR giống nhãn lô: nội dung = mã xuất nhập, có logo Stella.
 |
-| Khổ nhãn khai ở config('chemical.sub_label'), mọi kích thước tính theo mm. Cỡ chữ từng ô
-| tự thu nhỏ cho vừa ô (script cuối trang). Mỗi lần in ghi audit log qua labelPrinted?type=sub.
+| Khung nhãn + khổ cuộn tem (media_*_mm) khai ở config('chemical.sub_label'), mọi kích thước
+| tính theo mm. Cỡ chữ từng ô tự thu nhỏ cho vừa ô (labelFit.blade.php). Mỗi lần in ghi audit log qua labelPrinted?type=sub.
 |
 | In một hoặc GỘP nhiều mã xuất nhập: $items = [['import', 'qr', 'copies'], ...], mỗi mã một
 | khối .lbl-item (thanh công cụ chế độ $batch), có nút đổi sang Nhãn lô cùng các mã. Cỡ ô QR
@@ -15,6 +15,9 @@
 @php
     $lblWidth = $label['width_mm'];
     $lblHeight = $label['height_mm'];
+    $mediaW = $label['media_width_mm'] ?? $lblWidth;
+    $mediaH = $label['media_height_mm'] ?? $lblHeight;
+    $marginTop = $label['margin_top_mm'] ?? ($mediaH - $lblHeight) / 2;
 
     // Ảnh SVG gồm cả vùng trắng: nới ra để phần MÃ in đúng qr_size_mm (cùng cách nhãn lô)
     $qrSize = $label['qr_size_mm'];
@@ -163,23 +166,22 @@
             color: #B91C1C;
         }
 
-        /* ---------- Khi in: đúng khổ nhãn, không lề, không thanh công cụ ---------- */
+        /* ---------- Khi in: đúng khổ cuộn tem, không thanh công cụ ---------- */
         @media print {
             @page {
-                size: {{ $lblWidth }}mm {{ $lblHeight }}mm;
+                size: {{ $mediaW }}mm {{ $mediaH }}mm;
                 margin: 0;
             }
 
+            /* Giấy = khổ cuộn tem; khung canh giữa theo bề ngang, lề trên theo margin_top_mm */
             html, body {
-                width: {{ $lblWidth }}mm;
-                height: {{ $lblHeight }}mm;
+                width: {{ $mediaW }}mm;
+                height: {{ $mediaH }}mm;
                 background: #fff;
             }
 
             .label {
-                width: 100%;
-                height: 100%;
-                margin: 0;
+                margin: {{ $marginTop }}mm {{ ($mediaW - $lblWidth) / 2 }}mm {{ $mediaH - $lblHeight - $marginTop }}mm;
                 box-shadow: none;
             }
         }
@@ -199,6 +201,9 @@
         'maxCopies' => $maxCopies,
         'lblWidth' => $lblWidth,
         'lblHeight' => $lblHeight,
+        'mediaW' => $mediaW,
+        'mediaH' => $mediaH,
+        'marginTop' => $marginTop,
         'dpi' => $label['dpi'],
         'printerNote' => 'Nhãn phụ - chọn máy in nhãn Zebra ZD421.',
     ])
@@ -251,33 +256,7 @@
         @endforeach
     </div>
 
-    {{-- Chạy ngay khi dựng xong các nhãn gốc (trước DOMContentLoaded) để thanh công cụ nhân bản /
-         chụp in Zebra đúng cỡ chữ đã thu nhỏ (tối thiểu ~1mm) --}}
-    <script>
-        (function () {
-            var MIN_PX = 3.8;
-
-            document.querySelectorAll('#labelItems [data-fit]').forEach(function (cell) {
-                var text = cell.firstElementChild;
-                var style = getComputedStyle(cell);
-                var px = function (prop) { return parseFloat(style[prop]) || 0; };
-                var box = cell.getBoundingClientRect();
-                // Đo số lẻ và chừa 1px: làm tròn sẽ tưởng dòng chữ đầy ngang ô là tràn rồi ép về 1 dòng
-                var maxW = box.width - px('paddingLeft') - px('paddingRight') - px('borderLeftWidth') - px('borderRightWidth') + 1;
-                var maxH = box.height - px('paddingTop') - px('paddingBottom') - px('borderTopWidth') - px('borderBottomWidth') + 1;
-                var size = px('fontSize');
-                var over = function () {
-                    var t = text.getBoundingClientRect();
-                    return t.width > maxW || t.height > maxH || text.scrollWidth > Math.ceil(maxW);
-                };
-
-                while (size > MIN_PX && over()) {
-                    size -= 0.3;
-                    cell.style.fontSize = size + 'px';
-                }
-            });
-        })();
-    </script>
+    @include('pages.import.ChemicalImport.labelFit')
 
 </body>
 

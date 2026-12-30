@@ -126,14 +126,19 @@ return [
     /*
      | NHÃN DÁN LÔ HOÁ CHẤT - in từ màn hình Nhập Hoá Chất.
      |
-     | Khổ nhãn tính bằng mm, khớp với cuộn nhãn đang nạp trên máy in Zebra ZD421.
-     | Đổi khổ nhãn thì sửa ở đây, trang in tự co giãn theo.
+     | Khung nhãn (width/height_mm) nhỏ hơn cuộn tem đang nạp trên máy in Zebra ZD421
+     | (media_*_mm): lề trên 1.5mm, ba cạnh còn lại 1mm - khung bằng đúng khổ tem thì in
+     | mất viền. Đổi khổ nhãn thì sửa ở đây, trang in tự co giãn theo.
      */
     'label' => [
         // Nhãn chỉ in số biểu mẫu, không in số SOP
         'form_no' => 'QC/F/106-03',
-        'width_mm' => 60,
-        'height_mm' => 40,
+        'width_mm' => 58,
+        'height_mm' => 37.5,
+        'media_width_mm' => 60,
+        'media_height_mm' => 40,
+        // Lề trên (mm), phần còn lại là lề dưới. Không khai thì canh giữa tem.
+        'margin_top_mm' => 1.5,
         // Cạnh phần MÃ QR (mm, chưa tính vùng trắng) ở góc dưới bên phải nhãn, giữa có logo
         // Stella - cùng kiểu nhãn vật tư nhưng nhỏ hơn 25% (vật tư 16mm).
         'qr_size_mm' => 12,
@@ -146,22 +151,27 @@ return [
      | định khu và mã QR.
      */
     'sub_label' => [
-        'width_mm' => 60,
-        'height_mm' => 40,
+        'width_mm' => 58,
+        'height_mm' => 37.5,
+        'media_width_mm' => 60,
+        'media_height_mm' => 40,
+        'margin_top_mm' => 1.5,
         'qr_size_mm' => 18,
         'dpi' => 300,
     ],
 
     /*
      | NHÃN LOẠI BỎ - CHỜ HUỶ - in ở tab "Cách ly - Loại bỏ - Huỷ › Đã loại bỏ - chờ huỷ" của Sử Dụng
-     | Hoá Chất (pages.export.shared.quarantineLabel). Cùng khung với nhãn cấp phát vật tư: khung 58x38mm
-     | canh giữa cuộn tem 60x40mm.
+     | Hoá Chất (pages.export.shared.quarantineLabel). Cùng khung với nhãn cấp phát vật tư: khung 58x37.5mm
+     | trên cuộn tem 60x40mm, lề trên 1.5mm, ba cạnh còn lại 1mm.
      */
     'quarantine_label' => [
         'width_mm' => 58,
-        'height_mm' => 38,
+        'height_mm' => 37.5,
         'media_width_mm' => 60,
         'media_height_mm' => 40,
+        // Lề trên (mm), phần còn lại là lề dưới. Không khai thì canh giữa tem.
+        'margin_top_mm' => 1.5,
         'qr_size_mm' => 12,
         'dpi' => 300,
     ],

@@ -2,8 +2,9 @@
 | NHẬP - IN NHÃN DÁN LÔ HOÁ CHẤT
 |
 | Trang in độc lập, KHÔNG dùng layout.master để bản in không dính menu / topNAV.
-| Khổ giấy đặt đúng bằng khổ nhãn khai ở config/chemical.php nên bấm In là ra thẳng
-| nhãn trên máy in nhãn (Zebra ZD421), không phải căn lại trên khổ A4.
+| Khổ giấy = khổ cuộn tem khai ở config/chemical.php (media_*_mm), khung nhãn nhỏ hơn nên
+| chừa lề trắng quanh nhãn (lề trên margin_top_mm) cho khỏi mất viền; bấm In là ra
+| thẳng nhãn trên máy in nhãn (Zebra ZD421), không phải căn lại trên khổ A4.
 |
 | Mọi kích thước bên trong tính theo mm để in ra đúng bằng nhãn thật, không phụ thuộc
 | độ phân giải màn hình. Mã QR là SVG co giãn nên in ở 203dpi hay 300dpi đều sắc nét.
@@ -27,6 +28,9 @@
 
     $lblWidth = $label['width_mm'];
     $lblHeight = $label['height_mm'];
+    $mediaW = $label['media_width_mm'] ?? $lblWidth;
+    $mediaH = $label['media_height_mm'] ?? $lblHeight;
+    $marginTop = $label['margin_top_mm'] ?? ($mediaH - $lblHeight) / 2;
 
     $lblSafetyWarnings = \App\Support\ChemicalCompatibility::labels();
 
@@ -34,10 +38,10 @@
     $qrSize = $label['qr_size_mm'] ?? 12;
     $qrLogoMm = round($qrSize * 0.2, 2);     // logo Stella ~20% cạnh mã (an toàn với ECC Q)
 
-    // Giá trị dài (người nhập) thì thu nhỏ chữ, cho xuống 2 dòng thay vì bị cắt
+    // Giá trị dài (người nhập) thì thu nhỏ chữ, cho xuống 2 dòng; còn tràn ô thì labelFit thu tiếp
     $lblValSize = function ($value) {
         $n = mb_strlen(trim((string) $value));
-        return $n > 30 ? 1.7 : ($n > 22 ? 1.9 : ($n > 16 ? 2.2 : 2.5));
+        return $n > 30 ? 1.7 : ($n > 22 ? 1.9 : ($n > 16 ? 2.0 : 2.5));
     };
 
     $lblFirst = $items->first()['import'];
@@ -249,25 +253,22 @@
             padding: 0 0.5mm;
         }
 
-        /* ---------- Khi in: đúng khổ nhãn, không lề, không thanh công cụ ---------- */
+        /* ---------- Khi in: đúng khổ cuộn tem, không thanh công cụ ---------- */
         @media print {
             @page {
-                size: {{ $lblWidth }}mm {{ $lblHeight }}mm;
+                size: {{ $mediaW }}mm {{ $mediaH }}mm;
                 margin: 0;
             }
 
+            /* Giấy = khổ cuộn tem; khung canh giữa theo bề ngang, lề trên theo margin_top_mm */
             html, body {
-                width: {{ $lblWidth }}mm;
-                height: {{ $lblHeight }}mm;
+                width: {{ $mediaW }}mm;
+                height: {{ $mediaH }}mm;
                 background: #fff;
             }
 
-            /* Khung nhãn phủ kín đúng khổ giấy (box-sizing: border-box nên viền nằm
-               gọn trong khổ), không chừa lề để Chrome khỏi tràn sang tờ thứ 2 */
             .label {
-                width: 100%;
-                height: 100%;
-                margin: 0;
+                margin: {{ $marginTop }}mm {{ ($mediaW - $lblWidth) / 2 }}mm {{ $mediaH - $lblHeight - $marginTop }}mm;
                 box-shadow: none;
             }
         }
@@ -287,6 +288,9 @@
         'maxCopies' => $maxCopies,
         'lblWidth' => $lblWidth,
         'lblHeight' => $lblHeight,
+        'mediaW' => $mediaW,
+        'mediaH' => $mediaH,
+        'marginTop' => $marginTop,
         'dpi' => $label['dpi'] ?? 203,
         'printerNote' => 'Chọn máy in nhãn Zebra ZD421.',
     ])
@@ -329,7 +333,7 @@
                     </div>
 
                     <div class="row" style="height: 8mm">
-                        <div class="cell name" style="font-size: {{ $lblNameSize }}mm">{{ $lblName ?: '—' }}</div>
+                        <div class="cell name" data-fit style="font-size: {{ $lblNameSize }}mm"><span>{{ $lblName ?: '—' }}</span></div>
                     </div>
 
                     <div class="row">
@@ -352,13 +356,13 @@
                             </div>
                             <div class="line">
                                 <div class="cell"><span class="caption">Người Nhập</span></div>
-                                <div class="cell">
+                                <div class="cell" data-fit>
                                     <span class="value" style="font-size: {{ $lblValSize($import->imported_by) }}mm">{{ $import->imported_by }}</span>
                                 </div>
                             </div>
                             <div class="line">
                                 <div class="cell"><span class="caption">Vị Trí</span></div>
-                                <div class="cell">
+                                <div class="cell" data-fit>
                                     <span class="value" style="font-size: {{ $lblValSize($import->location_code) }}mm">{{ $import->location_code ?: '—' }}</span>
                                 </div>
                             </div>
@@ -382,6 +386,8 @@
             </div>
         @endforeach
     </div>
+
+    @include('pages.import.ChemicalImport.labelFit')
 
 </body>
 

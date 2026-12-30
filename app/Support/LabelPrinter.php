@@ -49,7 +49,7 @@ class LabelPrinter
         }
     }
 
-    /** In ảnh nhãn. $image: bytes_per_row, height, hex, media_width, media_height (chấm). */
+    /** In ảnh nhãn. $image: bytes_per_row, height, hex, media_width, media_height, offset_y (chấm). */
     public static function printImage(string $key, array $printer, array $image, int $copies): void
     {
         $zpl = self::buildZpl($image, $copies);
@@ -89,11 +89,11 @@ class LabelPrinter
             throw new RuntimeException('Ảnh nhãn không hợp lệ.');
         }
 
-        // Khung nhãn canh giữa cuộn tem, cùng cách ZebraPrint.elementToZpl
+        // Khung nhãn canh giữa cuộn tem, có offset_y thì theo lề trên đó - cùng cách ZebraPrint.elementToZpl
         $mediaWidth = min(self::MAX_WIDTH, max($width, (int) $image['media_width']));
         $mediaHeight = min(self::MAX_HEIGHT, max($height, (int) $image['media_height']));
         $x = intdiv($mediaWidth - $width + 1, 2);
-        $y = intdiv($mediaHeight - $height + 1, 2);
+        $y = min($mediaHeight - $height, (int) ($image['offset_y'] ?? intdiv($mediaHeight - $height + 1, 2)));
 
         return "^XA^CI28^PW{$mediaWidth}^LL{$mediaHeight}^LH0,0"
             ."^FO{$x},{$y}^GFA,{$total},{$total},{$row},{$hex}^FS"
