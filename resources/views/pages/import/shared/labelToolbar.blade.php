@@ -7,7 +7,8 @@
 |     html2canvas rồi gửi thẳng lệnh ^GFA tới máy in qua Zebra Browser Print. Không
 |     mở hộp thoại in, không header/footer, khổ luôn đúng, tiếng Việt có dấu.
 |     Ô Máy in gồm máy in MẠNG (config/label_printers.php, server gửi lệnh tới IP máy in -
-|     tablet cũng in được) và máy in cắm USB qua Browser Print. Thiết bị nhớ máy đã chọn.
+|     tablet cũng in được) và máy in cắm USB qua Browser Print, chia 2 nhóm. Nhóm USB luôn
+|     hiện, chưa có máy thì ghi lý do (USB_REASON). Thiết bị nhớ máy đã chọn.
 |
 |  2. "In bằng trình duyệt" - cách cũ: window.print(). Dùng khi máy trạm chưa cài
 |     Zebra Browser Print. Nhân bản nhãn ngay trên trang (#labelStack) để xem trước
@@ -520,6 +521,17 @@
 
         var NETWORK_PRINTERS = @json($lblNetPrinters);
         var zebraDevices = [];
+        var usbState = 'ok';         // ok | empty (Browser Print không thấy máy in) | off (không gọi được Browser Print)
+        var USB_REASON = {
+            off: {
+                option: 'Chưa kết nối được Browser Print',
+                hint: 'In qua USB: chưa kết nối được Zebra Browser Print trên máy tính này. Cài hoặc mở phần mềm, cho phép trình duyệt truy cập nếu được hỏi, rồi bấm ↻.'
+            },
+            empty: {
+                option: 'Chưa thấy máy in cắm USB',
+                hint: 'In qua USB: Browser Print đang chạy nhưng chưa thấy máy in. Kiểm tra nguồn và cáp USB, mở lại Browser Print, rồi bấm ↻.'
+            }
+        };
         var alreadyLogged = false;   // tránh ghi nhật ký 2 lần khi bấm nút rồi beforeprint lại chạy
         var busy = false;            // đang gửi máy in: khoá các nút
 
@@ -772,31 +784,50 @@
             printerState.textContent = text;
         }
 
-        function fillPrinters(devices) {
-            zebraDevices = devices || [];
-            selPrinter.innerHTML = '';
+        function addOption(parent, value, text) {
+            var opt = document.createElement('option');
+            opt.value = value;
+            opt.textContent = text;
+            parent.appendChild(opt);
+            return opt;
+        }
 
-            if (!zebraDevices.length) {
-                selPrinter.innerHTML = '<option value="">— không thấy máy in —</option>';
-                btnPrint.disabled = true;
-                return;
-            }
+        function addGroup(label) {
+            var group = document.createElement('optgroup');
+            group.label = label;
+            selPrinter.appendChild(group);
+            return group;
+        }
+
+        // Máy USB đứng trước: máy trạm đang in USB không tự đổi sang máy in mạng
+        function fillPrinters(usb) {
+            zebraDevices = usb.concat(NETWORK_PRINTERS);
+            selPrinter.innerHTML = '';
 
             var saved = null;
             try { saved = localStorage.getItem(PRINTER_KEY); } catch (e) {}
 
             // Máy đã nhớ đang không thấy: bắt chọn lại, không tự chuyển sang máy in ở chỗ khác
-            if (saved && !zebraDevices.some(function (d) { return d.uid === saved; })) {
-                selPrinter.innerHTML = '<option value="">— chọn máy in —</option>';
+            var pick = 0;
+            if (saved) pick = zebraDevices.findIndex(function (d) { return d.uid === saved; });
+
+            if (!zebraDevices.length) {
+                addOption(selPrinter, '', '— không thấy máy in —');
+            } else if (pick < 0) {
+                addOption(selPrinter, '', '— chọn máy in —');
             }
 
+            var usbGroup = addGroup('USB - máy tính này');
+            if (!usb.length) addOption(usbGroup, '', USB_REASON[usbState].option).disabled = true;
+
+            var netGroup = NETWORK_PRINTERS.length ? addGroup('Máy in mạng') : null;
+
             zebraDevices.forEach(function (d, i) {
-                var opt = document.createElement('option');
-                opt.value = String(i);
-                opt.textContent = ZebraPrint.deviceLabel(d);
-                if (saved && d.uid === saved) opt.selected = true;
-                selPrinter.appendChild(opt);
+                addOption(d.network ? netGroup : usbGroup, String(i), ZebraPrint.deviceLabel(d));
             });
+
+            selPrinter.value = zebraDevices.length && pick >= 0 ? String(pick) : '';
+            if (selPrinter.selectedIndex < 0) selPrinter.selectedIndex = 0;
 
             btnPrint.disabled = busy || !selectedDevice() || !jobs.length;
         }
@@ -813,18 +844,35 @@
             showPrinterState();
         });
 
+        // Chưa có máy nào in được thì mới báo vì sao thiếu máy USB; đang in thì giữ câu báo của lần in
+        function sayUsbReason() {
+            if (usbState !== 'ok' && !busy) say(USB_REASON[usbState].hint, false);
+        }
+
+        // Chỉ xoá câu báo thiếu máy USB, không xoá câu báo kết quả in
+        function clearUsbReason() {
+            var text = logState.textContent;
+            if (text === USB_REASON.off.hint || text === USB_REASON.empty.hint) say('', true);
+        }
+
         // Máy in mạng: hỏi server trạng thái thật (hết tem, mở nắp, mất mạng...)
         function showPrinterState() {
             var d = selectedDevice();
+            clearUsbReason();
 
-            if (!d) return setPrinterState('wait', 'chưa chọn máy in');
+            if (!d) {
+                setPrinterState('wait', zebraDevices.length ? 'chưa chọn máy in' : 'chưa có máy in');
+                return sayUsbReason();
+            }
             if (!d.network) return setPrinterState('ok', 'USB');
 
             setPrinterState('wait', 'đang kiểm tra…');
             ZebraPrint.networkStatus(d).then(function () {
                 if (selectedDevice() === d) setPrinterState('ok', 'sẵn sàng');
             }).catch(function (e) {
-                if (selectedDevice() === d) setPrinterState('bad', e.message);
+                if (selectedDevice() !== d) return;
+                setPrinterState('bad', e.message);
+                sayUsbReason();
             });
         }
 
@@ -833,21 +881,20 @@
             btnPrint.disabled = true;
             selPrinter.innerHTML = '<option value="">— đang dò —</option>';
 
-            // Máy cắm USB đứng trước: máy trạm đang in USB không tự đổi sang máy in mạng.
             // Không chờ Browser Print quá 3 giây (tablet không có dịch vụ này).
             Promise.race([
                 ZebraPrint.listDevices(),
-                new Promise(function (resolve) { setTimeout(function () { resolve([]); }, 3000); })
-            ])
-                .catch(function () { return []; })
-                .then(function (usb) {
-                    fillPrinters(usb.concat(NETWORK_PRINTERS));
-
-                    if (zebraDevices.length) return showPrinterState();
-
-                    setPrinterState('bad', 'không kết nối Browser Print');
-                    say('Không thấy Zebra Browser Print trên máy này. Dùng nút "In bằng trình duyệt".', false);
-                });
+                new Promise(function (resolve, reject) { setTimeout(reject, 3000); })
+            ]).then(function (usb) {
+                usbState = usb.length ? 'ok' : 'empty';
+                return usb;
+            }, function () {
+                usbState = 'off';
+                return [];
+            }).then(function (usb) {
+                fillPrinters(usb);
+                showPrinterState();
+            });
         }
 
         btnRescan.addEventListener('click', scanPrinters);
